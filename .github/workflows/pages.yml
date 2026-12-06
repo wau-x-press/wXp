@@ -1,0 +1,74 @@
+# Free web hosting on GitHub Pages (no credits, never paused).
+#   https://<user>.github.io/<repo>/app/   = STABLE: the newest published release (same code as the .exe / APK)
+#   https://<user>.github.io/<repo>/beta/  = BETA:   the newest code on main, for testing before a release.
+#                                            It keeps its own data, so testing never touches real projects.
+# One-time setup: repository Settings > Pages > Build and deployment > Source: "GitHub Actions".
+name: Web (GitHub Pages)
+on:
+  push:
+    branches: [main]
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Build BETA from main
+        run: |
+          npm ci
+          WXP_CHANNEL=beta npm run build
+          mkdir -p site && mv dist site/beta
+
+      - name: Build STABLE from the newest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG=$(gh release view --json tagName -q .tagName 2>/dev/null || true)
+          echo "Newest release: ${TAG:-none (using main)}"
+          if [ -n "$TAG" ]; then git checkout --quiet "$TAG"; fi
+          npm ci
+          npm run build
+          mv dist site/app
+          git checkout --quiet main
+
+      - name: Landing page
+        run: |
+          cat > site/index.html <<'HTML'
+          <!doctype html><meta charset="utf-8"><title>wXp</title>
+          <meta http-equiv="refresh" content="0; url=./app/">
+          <p><a href="./app/">Open wXp</a> · <a href="./beta/">Test version (beta)</a></p>
+          HTML
+          touch site/.nojekyll
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}app/
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

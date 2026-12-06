@@ -1,3 +1,4 @@
+import { getViewChoice, setViewChoice, resolveViewMode, type ViewChoice } from './platform/viewMode';
 import { kv } from '@/platform/kv';
 import { useState, useEffect, useCallback, useRef, MouseEvent as ReactMouseEvent } from 'react';
 import SplitPackagePreview from './components/SplitPackagePreview';
@@ -80,7 +81,8 @@ export default function App() {
 }
 
 function AppMain() {
-  const [state, setState] = useState<AppState>(() => recalculate(getInitialState()));
+  const [state, setState] = useState<AppState>(() => recalculate({ ...getInitialState(), viewMode: resolveViewMode() }));
+  const [viewChoice, setViewChoiceState] = useState<ViewChoice>(() => getViewChoice());
   // Large sessions overflow to IndexedDB — start reading immediately (before any auto-save) and swap in the full copy
   const [overflowLoad] = useState(() => loadOverflowSession());
   useEffect(() => {
@@ -106,6 +108,16 @@ function AppMain() {
     return () => window.removeEventListener('keydown', onKey, { capture: true });
   }, []);
   useEffect(() => { window.dispatchEvent(new Event('resize')); }, [state.viewMode]);
+  // The layout belongs to this device: a project, import or save file can never switch it.
+  useEffect(() => { const want = resolveViewMode(viewChoice); if (state.viewMode !== want) setState(prev => recalculate({ ...prev, viewMode: want })); }, [state.viewMode, viewChoice]);
+  useEffect(() => {
+    if (viewChoice !== 'auto') return;
+    let t: ReturnType<typeof setTimeout> | undefined;
+    const onResize = () => { clearTimeout(t); t = setTimeout(() => { const want = resolveViewMode('auto'); setState(prev => prev.viewMode === want ? prev : recalculate({ ...prev, viewMode: want })); }, 350); };
+    window.addEventListener('resize', onResize); window.addEventListener('orientationchange', onResize);
+    return () => { clearTimeout(t); window.removeEventListener('resize', onResize); window.removeEventListener('orientationchange', onResize); };
+  }, [viewChoice]);
+  const chooseView = (c: ViewChoice) => { setViewChoice(c); setViewChoiceState(c); const want = resolveViewMode(c); setState(prev => recalculate({ ...prev, viewMode: want })); };
   // Single user, no sign-in: change-log entries carry no author.
   const authorRef = useRef<string | undefined>(undefined);
   
@@ -162,7 +174,7 @@ function AppMain() {
   const skipHistoryRef = useRef(false);
 
   setBoqCategories(state.categories);
-  useEffect(() => { saveState(state); kv.setItem('wxp_viewMode', state.viewMode); stateRef.current = state; setAutoSaveStatus('unsaved'); }, [state]);
+  useEffect(() => { saveState(state); stateRef.current = state; setAutoSaveStatus('unsaved'); }, [state]);
 
   // Background auto-save every 30 seconds
   useEffect(() => {
@@ -214,12 +226,6 @@ function AppMain() {
   }, []);
 
   useEffect(() => {
-    const saved = kv.getItem('wxp_viewMode');
-    if (!saved && window.innerWidth < 768 && state.viewMode === 'desktop') {
-      setState(prev => recalculate({ ...prev, viewMode: 'mobile' }));
-    } else if (!saved && window.innerWidth >= 768 && window.innerWidth < 1280 && state.viewMode === 'desktop') {
-      setState(prev => recalculate({ ...prev, viewMode: 'laptop' }));
-    }
     // Weekly backup prompt check — show only if 7+ days since last backup AND 7+ days since last dismiss
     const lastBackup = getLastBackupDate();
     const lastDismiss = getLastDismissDate();
@@ -1206,7 +1212,7 @@ function AppMain() {
       <input ref={projectsOnlyRef} type="file" accept=".json,application/json" className="hidden" onChange={e => { const f = e.target.files?.[0]; if (f) handleImportProjectsOnly(f); e.target.value = ''; }} />
       <input ref={jsonFallbackRef} type="file" accept=".json" className="hidden"
         onChange={e => { const f = e.target.files?.[0]; if (f) handleImportRequest(f); e.target.value = ''; }} />
-      <Header state={state} onViewMode={m => update({ viewMode: m })} onNewProject={() => setShowNewConfirm(true)}
+      <Header state={state} onViewMode={m => chooseView(m)} viewChoice={viewChoice} onNewProject={() => setShowNewConfirm(true)}
         onPrint={() => setPrintSheet('summary')} onPrintSheet={setPrintSheet} onSave={handleSave} onOpenProjects={() => setShowProjects(true)}
         onUndo={handleUndo} onRedo={handleRedo} canUndo={canUndo} canRedo={canRedo}
         undoSteps={historyRef.current.map(h => ({ label: h.label, at: h.at }))} undoIndex={historyIndexRef.current}

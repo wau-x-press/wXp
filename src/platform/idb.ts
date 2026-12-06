@@ -5,7 +5,8 @@
  *   snapshots  big restore-point lists (not mirrored in memory).
  * The service worker opens the same database to serve /wxp-files/<id> (see public sw template).
  */
-export const DB_NAME = 'wxp';
+// The beta web version keeps its own database, so testing can never touch real projects.
+export const DB_NAME = (typeof __WXP_CHANNEL__ !== 'undefined' && __WXP_CHANNEL__ === 'beta') ? 'wxp-beta' : 'wxp';
 export const DB_VERSION = 1;
 export type StoreName = 'kv' | 'files' | 'snapshots';
 
