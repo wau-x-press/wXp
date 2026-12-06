@@ -54,7 +54,7 @@ export const HELP_TOPICS: { title: string; keywords: string }[] = [
   { title: 'Project Settings', keywords: 'gst margins versions' },
   { title: 'Keyboard Shortcuts & Fast Entry', keywords: 'shortcuts tab enter keyboard' },
   { title: 'Qty formulas', keywords: 'formula link row excel' },
-  { title: 'Mobile Navigation', keywords: 'mobile phone menu bar overview prices edge layout' },
+  { title: 'Mobile Navigation', keywords: 'mobile phone app view edit cards section page dropdown bottom bar menu overview prices package layout' },
   { title: 'Team Data Transfer', keywords: 'team handover share save file' },
 ];
 
@@ -137,6 +137,9 @@ const Sub = ({ children }: { children: React.ReactNode }) => (
 
 /* What's New — newest first. One short line each. Add a line with every update. */
 const WHATS_NEW: { v: string; items: string[] }[] = [
+  { v: '5.4.0', items: [
+    'Phone works like an app: View | Edit switch on every page, big BOQ cards with − / + quantity in Edit, Section ▾ and Page ▾ drop-downs, and a bottom bar (Overview · Work · Prices · Package · Menu).',
+  ] },
   { v: '5.3.1', items: [
     'Phone laid out like the computer: same menu bar, same section tabs, Overview on the left edge, Prices on the right edge.',
   ] },
@@ -546,13 +549,14 @@ export default function HelpGuide({ open, onOpenChange, onOpenShortcuts, initial
 
             {/* ── Mobile ── */}
             <Section icon={<Smartphone className="w-4 h-4" />} title="Mobile Navigation">
-              <Sub>v5.3.1: the phone is laid out like the computer, so the same moves work everywhere:</Sub>
-              <R l="Menu bar" d="Under the project name: File · Edit · View · Backup · Final Package · Print · Help — the same menus, in the same order, as on the computer. Slide it sideways for the rest." />
-              <R l="Sections" d="Estimate · Drawings · Publish · Marketing across the top, then the sub-tabs (category ▾, Timber, Compare, Dashboard…) — the same as on the computer." />
-              <R l="Overview (left edge)" d="Tap the OVERVIEW strip on the left for the Project Overview; ⚙ above it opens Project Settings." />
-              <R l="Prices (right edge)" d="Tap the PRICES strip on the right for the Price Database." />
-              <R l="Layout" d="Automatic by default: Phone on a phone, Laptop/Desktop on bigger screens. Change it under View." />
-              <Tip>Anything new on the computer screens shows up on the phone too, because both use the same screens.</Tip>
+              <Sub>v5.4.0: on a phone wXp works like an app (think Facebook or WhatsApp on a phone): the same screens as the computer, made easy to reach with a thumb.</Sub>
+              <R l="Top row" d="Section ▾ (Estimate · Drawings · Publish · Marketing) and Page ▾ (the BOQ categories, Timber, Compare, Dashboard, or that section's pages). Page ▾ also renames, moves, duplicates, deletes and adds categories." />
+              <R l="View | Edit" d="Top right on every page. View = the computer-style table, or the finished document (cover, invoice, poster, photo ID, 3D draft, timber). Edit = big cards you can tap." />
+              <R l="Edit cards" d="Each BOQ item is a card: tap it to change anything, then Save. Use − and + to change the quantity straight away (locked or formula rows can't be stepped)." />
+              <R l="⋯ Tools" d="Print / PDF, Summary, Materials list, Refresh Links, Templates, grouping and Calc for the page you are on." />
+              <R l="Bottom bar" d="Overview (project overview + Project Settings) · Work (the pages) · Prices (price database) · Package (Final Package) · Menu (File, Edit, View, Backup, Print, Help — the same menus as the computer)." />
+              <R l="Layout" d="Automatic by default: Phone on a phone, Laptop/Desktop on bigger screens. Change it in Menu ▸ View. Turning the phone sideways keeps the phone layout and slims the bottom bar." />
+              <Tip>View or Edit is remembered on this phone. Anything new on the computer screens shows up on the phone too, because both use the same screens.</Tip>
             </Section>
 
             {/* ── Team Workflow ── */}

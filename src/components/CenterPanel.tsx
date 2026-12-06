@@ -20,7 +20,7 @@ import RateSearchDropdown from './RateSearchDropdown';
 import ItemStepWizard, { getWizardAutoOpen } from './ItemStepWizard';
 import { useLinkConfirm } from './useLinkConfirm';
 import { useConfirmedLinks, linkMatches, getMyLinksSettings } from '../myLinks';
-import { Link2 as LinkRateIcon, ListTree } from 'lucide-react';
+import { Link2 as LinkRateIcon, ListTree, MoreHorizontal, ListChecks, Minus } from 'lucide-react';
 import StickyNote from './StickyNote';
 import { flashWhenReady, useFocusRecord } from '../lib/focusRecord';
 import { useBoqGrouping, groupItems, rowStatus, rowHasWarning, RowStatus } from '../lib/boqGrouping';
@@ -40,6 +40,10 @@ function BoqGroupHeader({ status, label, count, collapsed, onToggle }: { status:
   );
 }
 import MobileEditDialog from './MobileEditDialog';
+import SplitPackagePreview from './SplitPackagePreview';
+import { usePhoneMode } from '../lib/phoneMode';
+/** Phone "View" shows these pages as the finished document instead of the editor */
+const PHONE_PREVIEW_PAGES = ['cover', 'invoice', 'rentInvoice', 'poster', 'photoId', '3dDraft', 'timber'];
 import InvoiceEditor from './InvoiceEditor';
 import RentInvoiceEditor from './RentInvoiceEditor';
 import CoverPageEditor from './CoverPageEditor';
@@ -107,6 +111,7 @@ export default function CenterPanel({ state, onChange, highlightedItemId, onPrin
   const activeCatIndex = state.categories.findIndex(c => c.id === state.activeCategoryId);
   const activeCatColor = CHART_COLORS[Math.max(0, activeCatIndex) % CHART_COLORS.length];
   const isMobile = state.viewMode === 'mobile';
+  const [phoneMode, setPhoneMode] = usePhoneMode();
   const grouping = useBoqGrouping();
   const versions = state.buildVersions;
   const dense = useViewport() === 'laptop';
@@ -750,10 +755,45 @@ export default function CenterPanel({ state, onChange, highlightedItemId, onPrin
   return (
     <QtyFormulaContext.Provider value={formulaCtx}>
     <div className="h-full min-h-0 flex flex-col overflow-hidden">
-      <CategoryTabs state={state} onChange={onChange} onMoveCategory={moveCategory} onDuplicateCategory={duplicateCategory} merged={!isMobile} />
+      {isMobile ? (
+        <CategoryTabs state={state} onChange={onChange} onMoveCategory={moveCategory} onDuplicateCategory={duplicateCategory} phone
+          phoneRight={<>
+            {/* ⋯ Tools — the computer's toolbar (Preview, Summary, Materials, Refresh Links, Templates, Group, Calc, Print) */}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button className="h-9 w-9 shrink-0 rounded-lg grid place-items-center text-muted-foreground hover:bg-muted/60" aria-label="Tools"><MoreHorizontal className="w-5 h-5" /></button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="min-w-[210px]">
+                {onPrintSheet && <DropdownMenuItem className="gap-2 py-2.5 text-sm" onClick={() => { const s2 = getPreviewSheet(); if (s2) onPrintSheet(s2); }}><Printer className="w-4 h-4 text-primary" /> Print / PDF</DropdownMenuItem>}
+                {onPrintSheet && isBoqView && <>
+                  <DropdownMenuItem className="gap-2 py-2.5 text-sm" onClick={() => onPrintSheet('summary')}><FileText className="w-4 h-4" /> Summary</DropdownMenuItem>
+                  <DropdownMenuItem className="gap-2 py-2.5 text-sm" onClick={() => onPrintSheet('materials')}><ListChecks className="w-4 h-4" /> Materials list</DropdownMenuItem>
+                </>}
+                {isBoqView && <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem className="gap-2 py-2.5 text-sm" onClick={refreshLinks}><RefreshCw className="w-4 h-4" /> Refresh Links</DropdownMenuItem>
+                  <DropdownMenuItem className="gap-2 py-2.5 text-sm" onClick={() => setShowTemplates(true)}><FileText className="w-4 h-4" /> Templates</DropdownMenuItem>
+                  <DropdownMenuItem className="gap-2 py-2.5 text-sm" onClick={() => grouping.setGrouped(!grouping.grouped)}><ListTree className="w-4 h-4" /> {grouping.grouped ? 'Number order' : 'Group rows'}</DropdownMenuItem>
+                </>}
+                {onOpenCalc && <><DropdownMenuSeparator /><DropdownMenuItem className="gap-2 py-2.5 text-sm" onClick={onOpenCalc}><Database className="w-4 h-4" /> Calc</DropdownMenuItem></>}
+              </DropdownMenuContent>
+            </DropdownMenu>
+            {/* View | Edit — always in reach */}
+            {!isCompare && !isDashboard && (
+              <div role="group" aria-label="View or edit" className="flex shrink-0 rounded-lg bg-muted/60 p-0.5">
+                <button onClick={() => setPhoneMode('view')} aria-pressed={phoneMode === 'view'} aria-label="View"
+                  className={`h-8 px-2 rounded-md flex items-center gap-1 text-xs font-semibold ${phoneMode === 'view' ? 'bg-card text-primary shadow-sm' : 'text-muted-foreground'}`}><Eye className="w-4 h-4" /><span className="hidden min-[380px]:inline">View</span></button>
+                <button onClick={() => setPhoneMode('edit')} aria-pressed={phoneMode === 'edit'} aria-label="Edit"
+                  className={`h-8 px-2 rounded-md flex items-center gap-1 text-xs font-semibold ${phoneMode === 'edit' ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground'}`}><Pencil className="w-4 h-4" /><span className="hidden min-[380px]:inline">Edit</span></button>
+              </div>
+            )}
+          </>} />
+      ) : (
+        <CategoryTabs state={state} onChange={onChange} onMoveCategory={moveCategory} onDuplicateCategory={duplicateCategory} merged />
+      )}
 
-      {/* Preview & Print bar — shows for all sections */}
-      {onPrintSheet && (
+      {/* Preview & Print bar — computer only (the phone has it under ⋯) */}
+      {onPrintSheet && !isMobile && (
         <div className="relative flex items-center gap-0.5 px-2.5 py-1 tier-4 shrink-0 overflow-x-auto scrollbar-none [&>*]:shrink-0 [&_button]:whitespace-nowrap">
           <Button variant="ghost" size="sm"
             onClick={() => {
@@ -811,7 +851,9 @@ export default function CenterPanel({ state, onChange, highlightedItemId, onPrin
 
       {(isMobile || !onPrintSheet) && isBoqView && <CategoryProgressBar items={activeCat.items} onJumpToUnlinked={jumpToItem} />}
 
-      {isDashboard ? <DashboardView state={state} />
+      {isMobile && phoneMode === 'view' && PHONE_PREVIEW_PAGES.includes(state.activeCategoryId) ? (
+        <div className="flex-1 min-h-0 overflow-hidden bg-muted/20"><SplitPackagePreview state={state} onChange={onChange} sheet={getPreviewSheet() || 'full'} onClose={() => setPhoneMode('edit')} /></div>
+      ) : isDashboard ? <DashboardView state={state} />
        : is3dDraft ? <div className="h-full overflow-auto p-3"><DraftSketchEditor state={state} onChange={onChange} onOpenPrintPreview={() => onPrintSheet?.('3dDraft')} /></div>
        : isDrawings ? <div className="h-full overflow-auto p-3"><DrawingRegister drawings={mergedDrawings(state)} projectName={state.project.name} onChange={drawings => onChange(applyDrawingsChange(state, drawings))} onPrintSheet={onPrintSheet || (() => {})} titleBlock={state.titleBlock} paperSize={state.paperSize} project={state.project} state={state} onStateChange={onChange} /></div>
        : isPoster ? <div className="h-full overflow-auto"><PosterEditor state={state} onChange={onChange} onPrintSheet={onPrintSheet} /></div>
@@ -957,6 +999,7 @@ export default function CenterPanel({ state, onChange, highlightedItemId, onPrin
                 </div>
               </div>
               <MobileSpreadsheetView
+                mode={phoneMode}
                 items={activeCat.items}
                 searchTerm={mobileSearch}
                 onMoveItem={moveItem}
@@ -1706,7 +1749,9 @@ onRateUnconfirmed={() => onUpdate(item.overrides?.rateOverridden ? { rateSource:
 }
 
 /* ---- Mobile Spreadsheet View (compact rows + popup edit) ---- */
-function MobileSpreadsheetView({ items, searchTerm, onMoveItem, onUpdateItem, onDeleteItem, onDuplicateItem, onMoveItemToCategory, categories, highlightedItemId, activeVersion, onVersionQtyChange, priceDatabase, materials, getItemMaterial, onSaveSize, onSaveAlias, onCreateAndLink, categoryColor, onSavePriceEntry, onCreateMaterial, autoEditId, onAutoEditDone }: {
+function MobileSpreadsheetView({ mode = 'view', items, searchTerm, onMoveItem, onUpdateItem, onDeleteItem, onDuplicateItem, onMoveItemToCategory, categories, highlightedItemId, activeVersion, onVersionQtyChange, priceDatabase, materials, getItemMaterial, onSaveSize, onSaveAlias, onCreateAndLink, categoryColor, onSavePriceEntry, onCreateMaterial, autoEditId, onAutoEditDone }: {
+  /** 'view' = compact rows like the computer; 'edit' = big tap-friendly cards with a quick Qty stepper */
+  mode?: 'view' | 'edit';
   items: EstimateItem[]; searchTerm: string;
   autoEditId?: string | null; onAutoEditDone?: () => void;
   onMoveItem: (id: string, dir: 'up' | 'down') => void;
@@ -1757,13 +1802,13 @@ function MobileSpreadsheetView({ items, searchTerm, onMoveItem, onUpdateItem, on
     <>
       <div className="flex-1 overflow-auto">
         {/* Compact header */}
-        <div className="flex items-center text-[9px] text-muted-foreground uppercase tracking-wider px-2 py-1 border-b border-border/40 bg-muted/20 shrink-0 sticky top-0 z-[5]">
+        {mode === 'view' && <div className="flex items-center text-[9px] text-muted-foreground uppercase tracking-wider px-2 py-1 border-b border-border/40 bg-muted/20 shrink-0 sticky top-0 z-[5]">
           <span className="w-6 shrink-0">#</span>
           <span className="flex-1 min-w-0">Description</span>
           <span className="w-12 text-right shrink-0">Qty</span>
           <span className="w-14 text-right shrink-0">Rate</span>
           <span className="w-16 text-right shrink-0">Total</span>
-        </div>
+        </div>}
         {(grouping.grouped ? groupItems(filteredItems) : [{ key: null as RowStatus | null, label: '', items: filteredItems }]).map(sec => (
           <Fragment key={sec.key || 'all'}>
             {sec.key && <BoqGroupHeader status={sec.key} label={sec.label} count={sec.items.length}
@@ -1776,6 +1821,49 @@ function MobileSpreadsheetView({ items, searchTerm, onMoveItem, onUpdateItem, on
           const isLocked = item.locked ?? false;
           const isUnlinked = item.unlinked === true;
           const hasRateSource = !!(item.overrides?.rateSource || item.rateSource);
+
+          if (mode === 'edit') {
+            const q = showVersion ? vQty : item.qty;
+            const hasFormula = !showVersion && !!item.qtyFormula;
+            const canStep = item.enabled && !isLocked && !hasFormula;
+            const setQty = (n: number) => {
+              const v = Math.max(0, Math.round(n * 1000) / 1000);
+              if (showVersion) onVersionQtyChange!(item.id, v);
+              else onUpdateItem(item.id, { qty: v, qtyFormula: undefined, qtyFormulaError: undefined, qtyFormulaBroken: undefined } as Partial<EstimateItem>);
+            };
+            const stop = (e: React.SyntheticEvent) => e.stopPropagation();
+            return (
+              <div key={item.id} data-item-id={item.id} role="button" tabIndex={0}
+                onClick={() => setEditingItem(item)}
+                onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); setEditingItem(item); } }}
+                aria-label={`${item.displayNo || item.itemNo} ${item.description} — tap to edit`}
+                className={`mx-2 my-1.5 rounded-xl border border-border/60 bg-card px-3 py-2.5 shadow-sm active:scale-[0.99] transition-transform cursor-pointer
+                  ${!item.enabled ? 'opacity-55' : ''} ${highlightedItemId === item.id ? 'animate-highlight' : ''}`}
+                style={{ borderLeft: isLocked && item.enabled ? '4px solid hsl(var(--success))' : isUnlinked ? '4px dashed hsl(var(--warning))' : `4px solid ${categoryColor}` }}>
+                <div className="flex items-start gap-2">
+                  <span className="mt-0.5 shrink-0 rounded-md bg-muted px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground">{item.displayNo || item.itemNo}</span>
+                  <div className="flex-1 min-w-0">
+                    <div className={`text-sm font-semibold leading-snug line-clamp-2 ${item.description ? '' : 'italic text-muted-foreground'}`}>{item.description || 'Custom Item — tap to fill in'}</div>
+                    <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-muted-foreground min-w-0">
+                      {isLocked && <Lock className="w-3 h-3 text-success shrink-0" />}
+                      {hasRateSource && <Link2 className="w-3 h-3 text-success shrink-0" />}
+                      <span className="truncate">{[item.size && item.size !== '-' ? item.size : '', item.unit].filter(Boolean).join(' · ') || 'No size yet'}</span>
+                    </div>
+                  </div>
+                  <Pencil className="w-4 h-4 text-primary/70 shrink-0 mt-0.5" />
+                </div>
+                <div className="mt-2 flex items-center gap-2">
+                  <div className="flex items-center rounded-lg border border-border/70 bg-muted/40" onClick={stop} onKeyDown={stop}>
+                    <button className="h-9 w-9 grid place-items-center disabled:opacity-30" disabled={!canStep || q <= 0} onClick={() => setQty(q - 1)} aria-label="Less"><Minus className="w-4 h-4" /></button>
+                    <span className="min-w-[44px] text-center font-mono text-sm font-bold tabular-nums">{hasFormula && <span className="italic font-serif text-primary/70 mr-0.5">ƒ</span>}{q}</span>
+                    <button className="h-9 w-9 grid place-items-center disabled:opacity-30" disabled={!canStep} onClick={() => setQty(q + 1)} aria-label="More"><Plus className="w-4 h-4" /></button>
+                  </div>
+                  <span className="text-xs text-muted-foreground font-mono">× {item.rate > 0 ? CURRENCY_FORMAT(item.rate) : '—'}</span>
+                  <span className="ml-auto font-mono text-sm font-bold">{displayTotal}</span>
+                </div>
+              </div>
+            );
+          }
 
           return (
             <div
@@ -2134,8 +2222,10 @@ const TOP_TABS: { id: TopGroup; label: string; icon: typeof ClipboardList }[] = 
   { id: 'marketing', label: 'Marketing', icon: Newspaper },
 ];
 
-function CategoryTabs({ state, onChange, onMoveCategory, onDuplicateCategory, merged = false }: {
+function CategoryTabs({ state, onChange, onMoveCategory, onDuplicateCategory, merged = false, phone = false, phoneRight }: {
   state: AppState; onChange: (p: Partial<AppState>) => void;
+  /** Phone: one row of two drop-downs — Section ▾ and Page ▾ — plus the caller's tools on the right */
+  phone?: boolean; phoneRight?: React.ReactNode;
   onMoveCategory: (catId: string, direction: 'left' | 'right') => void;
   onDuplicateCategory: (catId: string) => void;
   /** Desktop/laptop: main tabs and sub-tabs share one compact row */
@@ -2187,6 +2277,94 @@ function CategoryTabs({ state, onChange, onMoveCategory, onDuplicateCategory, me
     else if (g === 'publish') onChange({ activeCategoryId: 'invoice' });
     else if (g === 'marketing') onChange({ activeCategoryId: 'poster' });
   };
+
+  if (phone) {
+    const SUB: Record<TopGroup, { id: string; label: string; icon: typeof ClipboardList }[]> = {
+      estimate: [{ id: 'timber', label: 'Timber', icon: TreePine }, { id: 'compare', label: 'Compare', icon: Eye }, { id: 'dashboard', label: 'Dashboard', icon: LayoutGrid }],
+      drawings: [{ id: 'cover', label: 'Cover Page', icon: FileImage }, { id: 'drawings', label: 'Drawing Register', icon: Layers }, { id: '3dDraft', label: '3D Draft', icon: Eye }],
+      publish: [{ id: 'invoice', label: 'Invoice', icon: Receipt }, { id: 'rentInvoice', label: 'Rent Invoice', icon: Home }],
+      marketing: [{ id: 'poster', label: 'Poster', icon: Newspaper }, { id: 'photoId', label: 'Photo ID', icon: FileImage }],
+    };
+    const top = TOP_TABS.find(t => t.id === topGroup)!;
+    const sub = SUB[topGroup].find(x => x.id === state.activeCategoryId);
+    const pageLabel = isEstimateBOQ ? activeLabel : (sub?.label || 'Page');
+    const catColor = CHART_COLORS[Math.max(0, activeCatIndex) % CHART_COLORS.length];
+    const trig = 'h-9 px-2.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 min-w-0 transition-colors';
+    const item = (on: boolean) => `gap-2 py-2.5 text-sm ${on ? 'text-primary font-semibold' : ''}`;
+    return (
+      <div data-tour="top-tabs" className="flex items-center gap-1.5 px-2 py-1.5 tier-2 shrink-0 border-b border-border/50">
+        {/* Section ▾ — the same four sections as the computer's tabs */}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button className={`${trig} bg-primary/10 text-primary shrink-0`} aria-label="Section">
+              <top.icon className="w-4 h-4" /> {top.label} <ChevronDown className="w-3.5 h-3.5 opacity-70" />
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" className="min-w-[200px]">
+            {TOP_TABS.map(t => (
+              <DropdownMenuItem key={t.id} onClick={() => switchToGroup(t.id)} className={item(t.id === topGroup)}>
+                <t.icon className="w-4 h-4" /> {t.label} {t.id === topGroup && <Check className="w-4 h-4 ml-auto" />}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+        {/* Page ▾ — the sub-tabs of that section */}
+        {renaming ? (
+          <div className="flex items-center gap-1 min-w-0 flex-1">
+            <input value={renameVal} onChange={e => setRenameVal(e.target.value)} autoFocus aria-label="Category name"
+              onKeyDown={e => { if (e.key === 'Enter') confirmRename(); if (e.key === 'Escape') setRenaming(null); }}
+              className="h-9 flex-1 min-w-0 rounded-lg bg-muted/60 px-2 text-sm outline-none border border-primary" />
+            <button onClick={confirmRename} className="h-9 w-9 grid place-items-center text-primary" aria-label="Confirm rename"><Check className="w-4 h-4" /></button>
+            <button onClick={() => setRenaming(null)} className="h-9 w-9 grid place-items-center text-muted-foreground" aria-label="Cancel rename"><X className="w-4 h-4" /></button>
+          </div>
+        ) : (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button className={`${trig} flex-1 justify-between`} aria-label="Page"
+                style={isEstimateBOQ ? { backgroundColor: catColor, color: contrastTextColor(catColor) } : { backgroundColor: 'hsl(var(--muted) / 0.6)' }}>
+                <span className="truncate">{pageLabel}</span><ChevronDown className="w-3.5 h-3.5 opacity-70 shrink-0" />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="min-w-[240px] max-h-[70vh] overflow-y-auto">
+              {topGroup === 'estimate' && (<>
+                <div className="px-2 pt-1.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">BOQ</div>
+                {state.categories.map((cat, idx) => (
+                  <DropdownMenuItem key={cat.id} onClick={() => onChange({ activeCategoryId: cat.id })} className={item(cat.id === state.activeCategoryId)}>
+                    <span className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: CHART_COLORS[idx % CHART_COLORS.length] }} />
+                    <span className="truncate">{cat.label}</span>{cat.id === state.activeCategoryId && <Check className="w-4 h-4 ml-auto shrink-0" />}
+                  </DropdownMenuItem>
+                ))}
+                <DropdownMenuSeparator />
+              </>)}
+              {SUB[topGroup].map(x => (
+                <DropdownMenuItem key={x.id} onClick={() => onChange({ activeCategoryId: x.id })} className={item(x.id === state.activeCategoryId)}>
+                  <x.icon className="w-4 h-4" /> {x.label} {x.id === state.activeCategoryId && <Check className="w-4 h-4 ml-auto" />}
+                </DropdownMenuItem>
+              ))}
+              {topGroup === 'estimate' && (<>
+                <DropdownMenuSeparator />
+                {isEstimateBOQ && <>
+                  <DropdownMenuItem onClick={() => startRename(state.activeCategoryId, activeLabel)} className="gap-2 py-2 text-xs"><Pencil className="w-3.5 h-3.5" /> Rename "{activeLabel}"</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => onMoveCategory(state.activeCategoryId, 'left')} disabled={activeCatIndex <= 0} className="gap-2 py-2 text-xs"><ChevronLeft className="w-3.5 h-3.5" /> Move up</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => onMoveCategory(state.activeCategoryId, 'right')} disabled={activeCatIndex >= state.categories.length - 1} className="gap-2 py-2 text-xs"><ChevronRight className="w-3.5 h-3.5" /> Move down</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => onDuplicateCategory(state.activeCategoryId)} className="gap-2 py-2 text-xs"><Copy className="w-3.5 h-3.5" /> Duplicate</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setDeleteId(state.activeCategoryId)} className="gap-2 py-2 text-xs text-destructive"><Trash2 className="w-3.5 h-3.5" /> Delete</DropdownMenuItem>
+                </>}
+                <DropdownMenuItem onClick={addCategory} className="gap-2 py-2 text-xs"><Plus className="w-3.5 h-3.5" /> Add category</DropdownMenuItem>
+              </>)}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
+        {phoneRight}
+        <AlertDialog open={!!deleteId} onOpenChange={() => setDeleteId(null)}>
+          <AlertDialogContent>
+            <AlertDialogHeader><AlertDialogTitle>Delete Category?</AlertDialogTitle><AlertDialogDescription>This will permanently delete this category and all its items.</AlertDialogDescription></AlertDialogHeader>
+            <AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel><AlertDialogAction onClick={confirmDelete}>Delete</AlertDialogAction></AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      </div>
+    );
+  }
 
   return (
     <div data-tour={merged ? 'top-tabs' : undefined} className={merged ? 'flex items-center tier-3 shrink-0 pr-1.5 gap-0.5 overflow-x-auto scrollbar-hide [&_button]:shrink-0 [&_button]:whitespace-nowrap' : 'contents'}>

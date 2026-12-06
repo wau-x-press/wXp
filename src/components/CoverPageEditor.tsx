@@ -425,7 +425,7 @@ function MobileCoverEditor(props: Props) {
   const { state, onChange } = props;
   const c = useCover(props);
   const { cp, cs } = c;
-  const [tab, setTab] = useState('preview');
+  const [tab, setTab] = useState('edit'); // phone Edit mode opens straight on the editor (View shows the finished page)
   const [edit, setEdit] = useState<CoverArea | 'layout' | null>(null);
   const close = (v: boolean) => { if (!v) setEdit(null); };
   const tapArea = (a: CoverArea) => setEdit(a);
@@ -435,8 +435,8 @@ function MobileCoverEditor(props: Props) {
   return (
     <Tabs value={tab} onValueChange={setTab} className="flex flex-col">
       <TabsList className="mx-3 mt-3 grid grid-cols-2">
-        <TabsTrigger value="preview" className="gap-1.5"><Eye className="w-3.5 h-3.5" /> Preview</TabsTrigger>
-        <TabsTrigger value="edit" className="gap-1.5"><Pencil className="w-3.5 h-3.5" /> Edit</TabsTrigger>
+        <TabsTrigger value="preview" className="gap-1.5"><Eye className="w-3.5 h-3.5" /> Tap the page</TabsTrigger>
+        <TabsTrigger value="edit" className="gap-1.5"><Pencil className="w-3.5 h-3.5" /> List</TabsTrigger>
       </TabsList>
       <TabsContent value="preview" className="p-3 space-y-2">
         <ScaledCover state={state} onAreaClick={tapArea} onRenderChange={c.setRender} />

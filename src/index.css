@@ -756,3 +756,8 @@ input.wxp-cell-input:focus-visible { outline: none; }
   .wxp-phone-center { overflow-y: auto !important; }
   .wxp-phone-center > * { min-height: 620px; flex: none; }
 }
+
+/* Phone on its side: thumb bar becomes one slim row (icon beside label) so the work area keeps its height */
+@media (max-height: 480px) {
+  .wxp-thumbbar > button { min-height: 40px; flex-direction: row; gap: 6px; }
+}
