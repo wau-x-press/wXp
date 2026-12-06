@@ -771,7 +771,7 @@ function AppMain() {
       try { result = await withDriveRetry(() => backupToDrive({ fileUrl })); }
       catch (e) {
         if (!isNetErr(e)) throw e;
-        toast.loading('Connection dropped — retrying Drive copy…', { id: toastId });
+        toast.loading('Connection dropped — retrying the wXp folder copy…', { id: toastId });
         await new Promise(r => setTimeout(r, 3000));
         result = await withDriveRetry(() => backupToDrive({ fileUrl }));
       }
@@ -795,7 +795,7 @@ function AppMain() {
       } else if (handleNotPublished('Backup', err, 'backup')) {
         // publish message shown
       } else if (msg.includes('Failed to fetch')) {
-        notify('error', 'Backup failed — network problem or the backup may be too large to send. Your data is safe: use Export JSON as the reliable alternative, then try Drive again on a better connection.', { details, category: 'backup' });
+        notify('error', 'Backup failed — network problem or the backup may be too large to send. Your data is safe: use Export JSON as the reliable alternative, then try the wXp folder backup again.', { details, category: 'backup' });
         toast.error('Backup failed after 3 retries', {
           description: 'Your data is safe. Save a copy to this device instead.',
           duration: 15000,
@@ -1398,7 +1398,7 @@ function AppMain() {
           { id: 'export', label: 'Export Workspace', hint: 'Ctrl+Shift+E', run: () => shortcutActionsRef.current.exportWorkspace() },
           { id: 'json', label: 'Export JSON backup', run: handleExport },
           { id: 'restore', label: 'Restore from the wXp folder', run: handleRestoreDriveRequest },
-          { id: 'archives', label: 'Browse Drive archives', run: () => setShowArchives(true) },
+          { id: 'archives', label: 'Browse backup archives', run: () => setShowArchives(true) },
           { id: 'projects', label: 'Open Projects', run: () => setShowProjects(true) },
           { id: 'new', label: 'New project', run: () => setShowNewConfirm(true) },
           { id: 'undo', label: 'Undo', hint: 'Ctrl+Z', run: handleUndo },
