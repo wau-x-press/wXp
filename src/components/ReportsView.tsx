@@ -1,10 +1,10 @@
 import { useState, useMemo } from 'react';
-import { Download, Loader2, FileText, Printer, BarChart3 } from 'lucide-react';
+import { Download, Loader2, FileText, BarChart3 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { toast } from 'sonner';
-import { AppState, CURRENCY_FORMAT, SavedProject } from '../types';
+import { AppState, CURRENCY_FORMAT } from '../types';
 import { getCategorySubtotal, getMaterialsTotal, getGrandTotal, computeDDT } from '../engine';
 import { getSavedProjects } from '../store';
 import { CHART_COLORS } from './ProjectDashboard';

@@ -13,7 +13,7 @@ const runUpdateCheck = async () => {
   else toast.info('Update checks are not available in this copy of wXp.');
 };
 import { useRef, useState } from 'react';
-import { Plus, Save, FolderOpen, Undo2, Redo2, Menu, Download, Upload, Monitor, Laptop, Smartphone, CloudUpload, CloudDownload, Loader2, Archive, HelpCircle, StickyNote, Bell, Camera, CheckCircle2, AlertCircle, FileText, ClipboardList, TreePine, Receipt, ListChecks, PackageCheck, Newspaper, ChevronDown, Check, Pencil, Eye, Cloud, Printer, Clock, PackageOpen, Search, Keyboard } from 'lucide-react';
+import { Plus, Save, FolderOpen, Undo2, Redo2, Menu, Download, Upload, Monitor, Laptop, Smartphone, CloudUpload, CloudDownload, Loader2, Archive, HelpCircle, StickyNote, Bell, CheckCircle2, AlertCircle, FileText, ClipboardList, TreePine, Receipt, ListChecks, PackageCheck, Newspaper, ChevronDown, Check, Pencil, Eye, Cloud, Printer, Clock, PackageOpen, Search, Keyboard } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { Separator } from '@/components/ui/separator';
@@ -22,7 +22,6 @@ import { AppState, PrintSheet, SavedProject } from '../types';
 import { getUnreadErrorCount } from '../notificationStore';
 import ProjectSwitcher from './ProjectSwitcher';
 import DriveStatusDot, { testDriveConnection } from './DriveStatusDot';
-import IdeasButton from './IdeasButton';
 import ZoomControl from './ZoomControl';
 import { UndoHistoryButtons, type UndoStep } from './UndoHistory';
 
@@ -52,25 +51,20 @@ interface HeaderProps {
   notepadOpen: boolean;
   onToggleNotepad: () => void;
   notepadCount: number;
-  onSaveSnapshot: () => void;
-  onOpenSnapshots: () => void;
   autoSaveStatus: 'saved' | 'unsaved' | 'saving';
   lastSavedAt: string | null;
   isDriveBackingUp?: boolean;
   isDriveRestoring?: boolean;
   onOpenVersionHistory: () => void;
-  onExportWorkspace: () => void;
-  isExportingWorkspace?: boolean;
   savedProjects: SavedProject[];
   onSwitchProject: (id: string) => void;
   undoSteps: UndoStep[];
   undoIndex: number;
   onJumpHistory: (i: number) => void;
-  onOpenHistoryPanel: () => void;
 }
 
 export default function Header(props: HeaderProps) {
-  const { state, onViewMode, onNewProject, onPrint, onPrintSheet, onSave, onOpenProjects, onUndo, onRedo, canUndo, canRedo, onExport, onImport, onBackupDrive, onRestoreDrive, onOpenArchives, onOpenHelp, onOpenShortcuts, onOpenSearch, onOpenNotifications, notepadOpen, onToggleNotepad, notepadCount, onSaveSnapshot, onOpenSnapshots, autoSaveStatus, lastSavedAt, isDriveBackingUp, isDriveRestoring, onOpenVersionHistory, onExportWorkspace, isExportingWorkspace, savedProjects, onSwitchProject } = props;
+  const { state, onViewMode, onNewProject, onPrintSheet, onSave, onOpenProjects, onUndo, onRedo, canUndo, canRedo, onExport, onImport, onBackupDrive, onRestoreDrive, onOpenArchives, onOpenHelp, onOpenShortcuts, onOpenSearch, onOpenNotifications, notepadOpen, onToggleNotepad, notepadCount, autoSaveStatus, isDriveBackingUp, isDriveRestoring, onOpenVersionHistory, savedProjects, onSwitchProject } = props;
   const fileRef = useRef<HTMLInputElement>(null);
   const [isSaving, setIsSaving] = useState(false);
   const unreadErrors = getUnreadErrorCount();
@@ -114,11 +108,9 @@ export default function Header(props: HeaderProps) {
             <DropdownMenuItem onClick={handleSave} disabled={isSaving} className="gap-2 text-xs">
               {isSaving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />} Save
             </DropdownMenuItem>
-            <DropdownMenuItem onClick={onSaveSnapshot} className="gap-2 text-xs"><Camera className="w-3.5 h-3.5" /> Save Snapshot</DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={onExport} className="gap-2 text-xs"><Download className="w-3.5 h-3.5" /> Export JSON</DropdownMenuItem>
             <DropdownMenuItem onClick={() => fileRef.current?.click()} className="gap-2 text-xs"><Upload className="w-3.5 h-3.5" /> Import JSON</DropdownMenuItem>
-            <DropdownMenuItem onClick={() => window.dispatchEvent(new Event('wxp:import-projects-only'))} className="gap-2 text-xs"><Upload className="w-3.5 h-3.5" /> Import projects only (keep my quotes)…</DropdownMenuItem>
             <DropdownMenuItem onClick={openProjectsFolder} className="gap-2 text-xs"><FolderOpen className="w-3.5 h-3.5" /> wXp folder (backups, projects)…</DropdownMenuItem>
             <DropdownMenuItem onClick={openRescueImages} className="gap-2 text-xs"><Download className="w-3.5 h-3.5" /> Save Zite images into wXp…</DropdownMenuItem>
             <DropdownMenuSeparator />
@@ -138,9 +130,6 @@ export default function Header(props: HeaderProps) {
               <span className="flex items-center gap-2"><Redo2 className="w-3.5 h-3.5" /> Redo</span>
               <span className="text-[10px] text-muted-foreground ml-4">Ctrl+Shift+Z</span>
             </DropdownMenuItem>
-            <DropdownMenuItem onClick={props.onOpenHistoryPanel} className="gap-2 text-xs"><Clock className="w-3.5 h-3.5" /> Change History…</DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={onOpenSnapshots} className="gap-2 text-xs"><Archive className="w-3.5 h-3.5" /> Snapshots</DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
 
@@ -194,7 +183,6 @@ export default function Header(props: HeaderProps) {
           onClick={() => { window.dispatchEvent(new Event('wxp:reset-layout')); toast.success('Layout reset to default'); }}>
           <RotateCcw className="w-3.5 h-3.5" />
         </Button>
-        <IdeasButton state={props.state} />
         <Button variant="ghost" size="sm" className="h-7 gap-1.5 text-xs shrink-0" data-tour="final-package" title="Final Package — all documents as one PDF"
           onClick={() => window.dispatchEvent(new Event('wxp:open-final-package'))}>
           <PackageCheck className="w-3.5 h-3.5 text-primary" />Final Package
@@ -218,7 +206,6 @@ export default function Header(props: HeaderProps) {
             <DropdownMenuItem onClick={() => onPrintSheet('3dDraft')} className="gap-2 text-xs"><ClipboardList className="w-3.5 h-3.5" /> 3D Draft Sketches</DropdownMenuItem>
             <DropdownMenuItem onClick={() => onPrintSheet('poster')} className="gap-2 text-xs"><Newspaper className="w-3.5 h-3.5" /> Poster</DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={() => onPrintSheet('package')} className="gap-2 text-xs font-semibold"><PackageCheck className="w-3.5 h-3.5" /> Print Package (All)</DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
 
@@ -236,20 +223,7 @@ export default function Header(props: HeaderProps) {
               {unreadErrors > 0 && <span className="ml-auto text-[10px] bg-destructive text-destructive-foreground px-1.5 py-0.5 rounded-full font-bold">{unreadErrors}</span>}
             </DropdownMenuItem>
             <DropdownMenuSeparator />
-          </DropdownMenuContent>
-        </DropdownMenu>
-
-        {/* Workspace */}
-        <DropdownMenu>
-          <DropdownMenuTrigger className={menuBtn}>
-            {isExportingWorkspace && <Loader2 className="w-3 h-3 animate-spin" />}
-            <PackageOpen className="w-3.5 h-3.5 text-primary" />Workspace
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="min-w-[200px]">
             <DropdownMenuItem onClick={onOpenVersionHistory} className="gap-2 text-xs"><Clock className="w-3.5 h-3.5" /> Version History</DropdownMenuItem>
-            <DropdownMenuItem onClick={onExportWorkspace} disabled={isExportingWorkspace} className="gap-2 text-xs">
-              {isExportingWorkspace ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <PackageOpen className="w-3.5 h-3.5" />} Export Workspace
-            </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
 
@@ -274,7 +248,7 @@ export default function Header(props: HeaderProps) {
               <Search className="w-3.5 h-3.5" /> <span className="hidden 2xl:inline">Search</span> <kbd className="hidden 2xl:inline font-mono text-[10px] opacity-70">Ctrl K</kbd>
             </Button>
           )}
-          <UndoHistoryButtons steps={props.undoSteps} index={props.undoIndex} onUndo={onUndo} onRedo={onRedo} onJump={props.onJumpHistory} onOpenPanel={props.onOpenHistoryPanel} />
+          <UndoHistoryButtons steps={props.undoSteps} index={props.undoIndex} onUndo={onUndo} onRedo={onRedo} onJump={props.onJumpHistory} />
           <div className="flex items-center gap-1 text-[10px]">
             {autoSaveStatus === 'saved' && <span className="flex items-center gap-1 text-success"><CheckCircle2 className="w-3 h-3" /> Saved</span>}
             {autoSaveStatus === 'unsaved' && <span className="flex items-center gap-1 text-warning"><AlertCircle className="w-3 h-3" /> Unsaved</span>}
@@ -303,7 +277,6 @@ export default function Header(props: HeaderProps) {
       <div className="flex md:hidden items-center gap-0.5 flex-1 min-w-0 justify-end">
        <div className="flex items-center gap-0.5 min-w-0 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         <DriveStatusDot poll={false} />
-        <IdeasButton state={props.state} />
         <Button variant="ghost" size="icon" className="h-9 w-9" aria-label="Final Package" onClick={() => window.dispatchEvent(new Event('wxp:open-final-package'))}><PackageCheck className="w-4 h-4 text-primary" /></Button>
         {onOpenSearch && <Button variant="ghost" size="icon" className="h-9 w-9" onClick={onOpenSearch} aria-label="Quick search"><Search className="w-4 h-4" /></Button>}
         {props.onOpenPageHelp && <Button variant="ghost" size="icon" className="h-9 w-9 text-primary" onClick={props.onOpenPageHelp} aria-label="Help for this page"><HelpCircle className="w-4 h-4" /></Button>}
@@ -316,7 +289,7 @@ export default function Header(props: HeaderProps) {
           <Bell className="w-4 h-4" />
           {unreadErrors > 0 && <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-destructive" />}
         </Button>
-        <UndoHistoryButtons compact steps={props.undoSteps} index={props.undoIndex} onUndo={onUndo} onRedo={onRedo} onJump={props.onJumpHistory} onOpenPanel={props.onOpenHistoryPanel} />
+        <UndoHistoryButtons compact steps={props.undoSteps} index={props.undoIndex} onUndo={onUndo} onRedo={onRedo} onJump={props.onJumpHistory} />
        </div>
 
         <MobileMenuSheet
@@ -333,30 +306,26 @@ export default function Header(props: HeaderProps) {
           onPrintSheet={onPrintSheet}
           onOpenNotifications={onOpenNotifications}
           onOpenHelp={onOpenHelp}
-          onSaveSnapshot={onSaveSnapshot}
-          onOpenSnapshots={onOpenSnapshots}
           autoSaveStatus={autoSaveStatus}
           isDriveBackingUp={isDriveBackingUp}
           isDriveRestoring={isDriveRestoring}
           unreadErrors={unreadErrors}
           onOpenVersionHistory={onOpenVersionHistory}
-          onExportWorkspace={onExportWorkspace}
-          isExportingWorkspace={isExportingWorkspace}
         />
       </div>
     </header>
   );
 }
 
-function MobileMenuSheet({ viewChoice, onViewMode, fileRef, onSave, onOpenProjects, onNewProject, onExport, onBackupDrive, onRestoreDrive, onOpenArchives, onPrintSheet, onOpenNotifications, onOpenHelp, onSaveSnapshot, onOpenSnapshots, autoSaveStatus, isDriveBackingUp, isDriveRestoring, unreadErrors, onOpenVersionHistory, onExportWorkspace, isExportingWorkspace }: {
+function MobileMenuSheet({ viewChoice, onViewMode, fileRef, onSave, onOpenProjects, onNewProject, onExport, onBackupDrive, onRestoreDrive, onOpenArchives, onPrintSheet, onOpenNotifications, onOpenHelp, autoSaveStatus, isDriveBackingUp, isDriveRestoring, unreadErrors, onOpenVersionHistory }: {
   viewChoice: 'desktop' | 'laptop' | 'mobile' | 'auto'; onViewMode: (m: 'desktop' | 'laptop' | 'mobile' | 'auto') => void;
   fileRef: React.RefObject<HTMLInputElement | null>;
   onSave: () => void | Promise<void>; onOpenProjects: () => void; onNewProject: () => void;
   onExport: () => void; onBackupDrive: () => void; onRestoreDrive: () => void; onOpenArchives: () => void;
   onPrintSheet: (sheet: PrintSheet) => void; onOpenNotifications: () => void; onOpenHelp: () => void;
-  onSaveSnapshot: () => void; onOpenSnapshots: () => void; autoSaveStatus: 'saved' | 'unsaved' | 'saving';
+  autoSaveStatus: 'saved' | 'unsaved' | 'saving';
   isDriveBackingUp?: boolean; isDriveRestoring?: boolean; unreadErrors: number;
-  onOpenVersionHistory: () => void; onExportWorkspace: () => void; isExportingWorkspace?: boolean;
+  onOpenVersionHistory: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const act = (fn: () => void) => () => { setOpen(false); fn(); };
@@ -380,7 +349,6 @@ function MobileMenuSheet({ viewChoice, onViewMode, fileRef, onSave, onOpenProjec
           </MobileGroup>
           <MobileGroup label="Project" icon={<FolderOpen className="w-3.5 h-3.5 text-primary" />} defaultOpen>
             <MobileAction icon={<Save className="w-4 h-4" />} label="Save" onClick={act(onSave)} />
-            <MobileAction icon={<Camera className="w-4 h-4" />} label="Save Snapshot" onClick={act(onSaveSnapshot)} />
             <MobileAction icon={<FolderOpen className="w-4 h-4" />} label="Open Projects" onClick={act(onOpenProjects)} />
             <MobileAction icon={<Plus className="w-4 h-4" />} label="New Project" onClick={act(onNewProject)} />
           </MobileGroup>
@@ -409,15 +377,12 @@ function MobileMenuSheet({ viewChoice, onViewMode, fileRef, onSave, onOpenProjec
             <MobileAction icon={<ClipboardList className="w-4 h-4" />} label="Drawing Transmittal" onClick={act(() => onPrintSheet('drawings'))} />
             <MobileAction icon={<ClipboardList className="w-4 h-4" />} label="3D Draft Sketches" onClick={act(() => onPrintSheet('3dDraft'))} />
             <MobileAction icon={<FileText className="w-4 h-4" />} label="Poster" onClick={act(() => onPrintSheet('poster'))} />
-            <MobileAction icon={<PackageCheck className="w-4 h-4" />} label="Print Package (All)" onClick={act(() => onPrintSheet('package'))} />
           </MobileGroup>
           <MobileGroup label="Workspace" icon={<PackageOpen className="w-3.5 h-3.5 text-primary" />} defaultOpen>
             <MobileAction icon={<Clock className="w-4 h-4" />} label="Version History" onClick={act(onOpenVersionHistory)} />
-            <MobileAction icon={isExportingWorkspace ? <Loader2 className="w-4 h-4 animate-spin" /> : <PackageOpen className="w-4 h-4" />} label="Export Workspace" onClick={act(onExportWorkspace)} />
           </MobileGroup>
           <Separator className="my-2" />
           <MobileAction icon={<Bell className="w-4 h-4" />} label={`Activity Log${unreadErrors > 0 ? ` (${unreadErrors} error${unreadErrors > 1 ? 's' : ''})` : ''}`} onClick={act(onOpenNotifications)} />
-          <MobileAction icon={<Archive className="w-4 h-4" />} label="Snapshots" onClick={act(onOpenSnapshots)} />
           <MobileAction icon={<HelpCircle className="w-4 h-4" />} label="Help Guide" onClick={act(onOpenHelp)} />
         </div>
       </SheetContent>

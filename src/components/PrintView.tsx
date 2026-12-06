@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import { Share2, Download, Loader2, ZoomIn, ZoomOut, Printer, FileText, X } from 'lucide-react';
 import { buildCutList, displayTimberSize, timberGroups, timberLengthOf } from '../lib/timberCut';
-import { AppState, BuildVersion, CURRENCY_FORMAT, DrawingEntry, EstimateItem, PrintSheet, RateSource, TitleBlockData, PaperSize, defaultDraftSettings, resolveDraftPage, draftPageDims, draftPerPage, draftCombinedLayout, DraftSketch, draftExtras, draftGeneralNotesBlock, draftContactLines, draftNoteLines, coverPageDims, resolveCoverSettings } from '../types';
+import { AppState, CURRENCY_FORMAT, EstimateItem, PrintSheet, RateSource, PaperSize, defaultDraftSettings, resolveDraftPage, draftPageDims, draftPerPage, draftCombinedLayout, DraftSketch, draftExtras, draftGeneralNotesBlock, draftContactLines, draftNoteLines, coverPageDims, resolveCoverSettings } from '../types';
 import CoverSheet from './CoverSheet';
 import { applyEstimateSource, getPackageSettings } from '../lib/finalPackage';
 
@@ -238,7 +238,7 @@ export default function PrintView({ state, sheet, onClose, embedded }: PrintView
         const el = previewRef.current;
         if (!el) { toast.error('Preview not ready'); return; }
         const innerHTML = el.innerHTML;
-        const pageSize = (sheet === 'transmittal' || sheet === 'package') ? '420mm 297mm'
+        const pageSize = sheet === 'transmittal' ? '420mm 297mm'
           : sheet === 'cover' ? coverPageSize
           : sheet === 'poster' && isA3 ? '297mm 420mm'
           : sheet === 'poster' ? '210mm 297mm'
@@ -246,7 +246,7 @@ export default function PrintView({ state, sheet, onClose, embedded }: PrintView
           : '210mm 297mm';
         const html = `<!doctype html><html><head><meta charset="utf-8"/>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;700&family=Montserrat:wght@400;600;700&family=Outfit:wght@400;600;700&display=swap" rel="stylesheet"/>
-<style>@page{size:${pageSize};margin:${isReview ? '6mm 0' : (sheet === 'summary' || sheet === 'full' || sheet === 'materials' || sheet === 'timber' || sheet === 'package') ? '10mm 8mm 10mm 15mm' : '0'};}*{box-sizing:border-box;}body{margin:0;padding:0;font-family:'Montserrat','Helvetica Neue',sans-serif;color:#000000;font-size:11px;line-height:1.5;}.page-break-before{page-break-before:always;break-before:page;}.print-table{width:100%;border-collapse:collapse;}.print-row{}.print-section{}.print-header{}.print-footer{}.print-single-page{}</style>
+<style>@page{size:${pageSize};margin:${isReview ? '6mm 0' : (sheet === 'summary' || sheet === 'full' || sheet === 'materials' || sheet === 'timber') ? '10mm 8mm 10mm 15mm' : '0'};}*{box-sizing:border-box;}body{margin:0;padding:0;font-family:'Montserrat','Helvetica Neue',sans-serif;color:#000000;font-size:11px;line-height:1.5;}.page-break-before{page-break-before:always;break-before:page;}.print-table{width:100%;border-collapse:collapse;}.print-row{}.print-section{}.print-header{}.print-footer{}.print-single-page{}</style>
 </head><body>${innerHTML}</body></html>`;
         const fileName = computeFileName();
         const result = await generateGenericPdf({ html, fileName });
@@ -339,7 +339,6 @@ export default function PrintView({ state, sheet, onClose, embedded }: PrintView
               </div>
             )}
             {sheet === 'transmittal' && <div style={{ width: '420mm', minHeight: '297mm', background: '#fff' }}><TransmittalSheet state={state} /></div>}
-            {sheet === 'package' && <div style={{ width: '420mm', minHeight: '297mm', background: '#fff' }}><PackageSheet state={state} /></div>}
           </div>
         </div>
       </div>
@@ -353,7 +352,7 @@ export default function PrintView({ state, sheet, onClose, embedded }: PrintView
         sheet === 'cover' ? coverPageSize
           : sheet === 'drawingsPreview' || sheet === '3dDraft'
           ? (isA3 ? '420mm 297mm' : '297mm 210mm')
-          : sheet === 'transmittal' || sheet === 'package'
+          : sheet === 'transmittal'
           ? '420mm 297mm'
           : sheet === 'rentInvoice'
           ? '210mm 297mm'
@@ -442,7 +441,6 @@ export default function PrintView({ state, sheet, onClose, embedded }: PrintView
                 </div>
               )}
               {sheet === 'transmittal' && <div style={{ width: '420mm', minHeight: '297mm', background: '#fff' }}><TransmittalSheet state={state} /></div>}
-              {sheet === 'package' && <div style={{ width: '420mm', minHeight: '297mm', background: '#fff' }}><PackageSheet state={state} /></div>}
             </div>
           </div>
         </div>
@@ -466,7 +464,6 @@ export default function PrintView({ state, sheet, onClose, embedded }: PrintView
             </div>
           )}
           {sheet === 'transmittal' && <div className="print-single-page"><TransmittalSheet state={state} /></div>}
-          {sheet === 'package' && <PackageSheet state={state} />}
         </div>
       </>
     </div>
@@ -1974,199 +1971,6 @@ export function DraftSketchPreviewPages({ state, print }: { state: AppState; pap
   );
 }
 
-function PackageSheet({ state }: { state: AppState }) {
-  const drawings = mergedDrawings(state);
-  const drawingsWithFiles = drawings.filter(d => d.driveFileId || d.fileUrl);
-  const tb = state.titleBlock;
-  const cp = state.coverPage;
-  const tx = state.transmittal;
-  const navy = '#1e3a5f';
-  const companyName = tb.companyName || 'wXp';
-  const projectName = state.project.name || 'Untitled Project';
-
-  return (
-    <div>
-      {/* ── PAGE 1: Cover + Transmittal side-by-side on landscape A3 ── */}
-      <div className="grid grid-cols-2 gap-6" style={{ minHeight: '277mm' }}>
-        {/* LEFT: Cover Page Content */}
-        <div className="flex flex-col">
-          {/* Company Header */}
-          <div className="text-center mb-3 mt-2">
-            {cp.logoUrl && (
-              <img src={cp.logoUrl} alt="Company Logo" className="h-10 mx-auto mb-2 object-contain" />
-            )}
-            <h1 className="text-xl font-bold text-black mb-0.5">{cp.companyName || 'wXp'}</h1>
-            <p className="text-xs text-black">Drafting · Quantity Surveying · Estimating · Project Management</p>
-          </div>
-
-          {/* 3D Render Image */}
-          {cp.renderImageUrl && (
-            <div className="mb-3 rounded-lg overflow-hidden border border-gray-200">
-              <img src={cp.renderImageUrl} alt="3D Render" className="w-full object-contain" style={{ maxHeight: '140px' }} />
-            </div>
-          )}
-
-          {/* Project Description */}
-          {cp.projectDescription && (
-            <div className="mb-3">
-              <h3 className="text-xs font-bold mb-1 p-1.5 rounded" style={{ backgroundColor: navy, color: 'white' }}>Project Description</h3>
-              <p className="text-xs text-black leading-relaxed whitespace-pre-wrap">{cp.projectDescription}</p>
-            </div>
-          )}
-
-          {/* Project Details */}
-          <div className="mb-3">
-            <h3 className="text-xs font-bold mb-1.5 p-1.5 rounded" style={{ backgroundColor: navy, color: 'white' }}>Project Details</h3>
-            <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
-              <DetailRow label="Project" value={state.project.name} />
-              <DetailRow label="Client" value={state.project.client} />
-              <DetailRow label="Contractor" value={state.project.contractor} />
-              <DetailRow label="Location" value={state.project.location} />
-              <DetailRow label="Date" value={state.project.date} />
-              <DetailRow label="Reference" value={state.project.referenceNo} />
-              <DetailRow label="Floor Area" value={`${(state.dimensions.length * state.dimensions.width).toFixed(2)} m²`} />
-              <DetailRow label="Dimensions" value={`${state.dimensions.length}m × ${state.dimensions.width}m × ${state.dimensions.height}m`} />
-            </div>
-          </div>
-
-          {/* Contact Info */}
-          {(cp.contactPhone || cp.contactEmail || cp.contactAddress) && (
-            <div className="mb-3 p-2 bg-gray-50 rounded border border-gray-200">
-              <h4 className="text-[10px] font-bold text-black mb-1">Contact</h4>
-              <div className="text-[10px] text-black space-y-0.5">
-                {cp.contactPhone && <p>Phone: <strong>{cp.contactPhone}</strong></p>}
-                {cp.contactEmail && <p>Email: <strong>{cp.contactEmail}</strong></p>}
-                {cp.contactAddress && <p>Address: <strong>{cp.contactAddress}</strong></p>}
-              </div>
-            </div>
-          )}
-
-          {/* Signatures */}
-          <div className="mt-auto grid grid-cols-2 gap-4">
-            <div>
-              <div className="border-b border-gray-400 mb-0.5 h-5"></div>
-              <p className="text-[10px] text-black">Prepared by</p>
-            </div>
-            <div>
-              <div className="border-b border-gray-400 mb-0.5 h-5"></div>
-              <p className="text-[10px] text-black">Date</p>
-            </div>
-          </div>
-        </div>
-
-        {/* RIGHT: Transmittal Content */}
-        <div className="flex flex-col border-l border-gray-300 pl-6">
-          <div className="text-center mb-3">
-            <h1 className="text-lg font-extrabold tracking-widest uppercase" style={{ color: navy, borderBottom: `3px solid ${navy}`, paddingBottom: '4px', marginBottom: '4px' }}>
-              Document Transmittal
-            </h1>
-            <p className="text-[10px] text-black">{companyName}</p>
-          </div>
-
-          <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 mb-3 border border-gray-300 rounded p-2 text-xs">
-            <div className="flex gap-1.5"><span className="font-bold text-black text-[10px] uppercase min-w-[50px]">To:</span><span className="font-semibold">{tx.to || '—'}</span></div>
-            <div className="flex gap-1.5"><span className="font-bold text-black text-[10px] uppercase min-w-[50px]">From:</span><span className="font-semibold">{tx.from || '—'}</span></div>
-            <div className="flex gap-1.5"><span className="font-bold text-black text-[10px] uppercase min-w-[50px]">Date:</span><span className="font-semibold">{tx.date || '—'}</span></div>
-            <div className="flex gap-1.5"><span className="font-bold text-black text-[10px] uppercase min-w-[50px]">Ref:</span><span className="font-semibold">{tx.projectRef || '—'}</span></div>
-            <div className="flex gap-1.5"><span className="font-bold text-black text-[10px] uppercase min-w-[50px]">Project:</span><span className="font-semibold">{projectName}</span></div>
-            <div className="flex gap-1.5">
-              <span className="font-bold text-black text-[10px] uppercase min-w-[50px]">Purpose:</span>
-              <span className="inline-block px-2 py-0.5 border-2 font-extrabold text-[10px] rounded uppercase" style={{ borderColor: navy, color: navy }}>{tx.purpose}</span>
-            </div>
-          </div>
-
-          <table className="w-full text-[10px] border-collapse print-table mb-3">
-            <thead>
-              <tr style={{ backgroundColor: navy, color: 'white' }}>
-                <th className="text-left p-1.5 font-medium">#</th>
-                <th className="text-left p-1.5 font-medium">Drawing No.</th>
-                <th className="text-left p-1.5 font-medium">Title</th>
-                <th className="text-center p-1.5 font-medium">Rev</th>
-                <th className="text-left p-1.5 font-medium">Date</th>
-                <th className="text-left p-1.5 font-medium">Size</th>
-                <th className="text-left p-1.5 font-medium">Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {drawings.map((d, i) => (
-                <tr key={d.id} className={`print-row ${i % 2 === 0 ? 'bg-gray-50' : ''}`}>
-                  <td className="p-1.5 text-black">{i + 1}</td>
-                  <td className="p-1.5 font-mono font-bold" style={{ color: navy }}>{d.number}</td>
-                  <td className="p-1.5">{d.title || 'Untitled'}</td>
-                  <td className="p-1.5 text-center font-mono">{d.revision}</td>
-                  <td className="p-1.5">{d.date}</td>
-                  <td className="p-1.5">{d.paperSize || state.paperSize}</td>
-                  <td className="p-1.5">{d.status}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-
-          {tx.notes && (
-            <div className="mb-3 border border-gray-300 rounded p-2">
-              <h4 className="text-[10px] font-bold text-black mb-1 uppercase">Notes / Instructions</h4>
-              <p className="text-xs text-black whitespace-pre-wrap">{tx.notes}</p>
-            </div>
-          )}
-
-          <div className="mt-auto grid grid-cols-2 gap-6">
-            <div>
-              <div className="text-[10px] font-bold text-black uppercase mb-1">Issued By</div>
-              <div className="mt-6 border-b border-gray-400" />
-              <div className="mt-1 text-[9px] text-black">Name: {tx.from || '________________'}</div>
-              <div className="text-[9px] text-black">Signature: ________________</div>
-              <div className="text-[9px] text-black">Date: {tx.date || '________________'}</div>
-            </div>
-            <div>
-              <div className="text-[10px] font-bold text-black uppercase mb-1">Received By</div>
-              <div className="mt-6 border-b border-gray-400" />
-              <div className="mt-1 text-[9px] text-black">Name: {tx.to || '________________'}</div>
-              <div className="text-[9px] text-black">Signature: ________________</div>
-              <div className="text-[9px] text-black">Date: ________________</div>
-            </div>
-          </div>
-
-          <div className="mt-3 text-center text-[9px] text-black border-t border-gray-200 pt-2">
-            {companyName} · {projectName} · Ref: {tx.projectRef || '—'}
-          </div>
-        </div>
-      </div>
-
-      {/* ── PAGES 2+: Each drawing on its own sheet ── */}
-      {drawingsWithFiles.map((d, idx) => (
-        <div key={d.id} className="page-break-before">
-          <div className="border border-gray-300 rounded-lg overflow-hidden">
-            <div className="w-full bg-gray-50 flex flex-col items-center justify-center py-16 gap-3">
-              <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
-                <span className="text-primary font-bold text-lg">{d.number}</span>
-              </div>
-              <div className="text-sm font-semibold text-black">{d.title || 'Untitled Drawing'}</div>
-              <div className="text-xs text-black">
-                {d.driveFileId ? 'Stored in the wXp folder — use Download PDF for full-quality output' : 'Preview available in Drawing Register'}
-              </div>
-              <div className="text-[10px] text-black font-mono">Rev {d.revision} · {d.status} · {d.scale || 'NTS'}</div>
-            </div>
-            <TitleBlockBar
-              titleBlock={tb}
-              drawing={d}
-              project={state.project}
-              sheetOf={`${String(idx + 1).padStart(2, '0')}/${String(drawingsWithFiles.length).padStart(2, '0')}`}
-            />
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function DetailRow({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex gap-2">
-      <span className="text-black font-medium w-32 shrink-0">{label}:</span>
-      <span className="text-black font-semibold">{value || '—'}</span>
-    </div>
-  );
-}
 
 function TransmittalSheet({ state, docs }: { state: AppState; docs?: string[] }) {
   const tx = state.transmittal;
@@ -2275,230 +2079,7 @@ function TransmittalSheet({ state, docs }: { state: AppState; docs?: string[] })
   );
 }
 
-function DrawingRegisterSheet({ state }: { state: AppState }) {
-  const drawings = mergedDrawings(state);
-  const inv = state.invoice;
-  const tb = state.titleBlock;
 
-  return (
-    <div>
-      <h2 className="text-lg font-bold mb-1 text-center text-black uppercase tracking-wider">Document Transmittal</h2>
-      <p className="text-center text-[10px] text-black mb-3">Drawing Register & Issue Record</p>
-
-      <div className="grid grid-cols-2 gap-x-6 gap-y-1 mb-3 text-[10px]">
-        <div><span className="text-black">Project:</span> <strong>{state.project.name || '—'}</strong></div>
-        <div><span className="text-black">Reference:</span> <strong>{state.project.referenceNo || '—'}</strong></div>
-        <div><span className="text-black">Client:</span> <strong>{state.project.client || '—'}</strong></div>
-        <div><span className="text-black">Date:</span> <strong>{state.project.date || '—'}</strong></div>
-        <div><span className="text-black">Location:</span> <strong>{state.project.location || '—'}</strong></div>
-        <div><span className="text-black">Contractor:</span> <strong>{state.project.contractor || '—'}</strong></div>
-        <div><span className="text-black">Issued by:</span> <strong>{inv.companyName || 'wXp'}</strong></div>
-      </div>
-
-      <table className="w-full text-[10px] border-collapse print-table">
-        <thead>
-          <tr style={{ backgroundColor: '#1e3a5f', color: 'white' }}>
-            <th className="text-left p-1.5 font-medium w-14">No.</th>
-            <th className="text-left p-1.5 font-medium">Drawing Title</th>
-            <th className="text-center p-1.5 font-medium w-12">Rev</th>
-            <th className="text-left p-1.5 font-medium w-16">Scale</th>
-            <th className="text-left p-1.5 font-medium w-20">Date</th>
-            <th className="text-left p-1.5 font-medium w-24">Status</th>
-            <th className="text-center p-1.5 font-medium w-14">Copies</th>
-          </tr>
-        </thead>
-        <tbody>
-          {drawings.length > 0 ? drawings.map((d, i) => (
-            <tr key={d.id} className={`print-row ${i % 2 === 0 ? 'bg-gray-50' : ''}`}>
-              <td className="p-1.5 font-mono font-medium">{d.number}</td>
-              <td className="p-1.5">{d.title}</td>
-              <td className="p-1.5 text-center font-mono">{d.revision}</td>
-              <td className="p-1.5 font-mono">{d.scale || '—'}</td>
-              <td className="p-1.5">{d.date}</td>
-              <td className="p-1.5">{d.status}</td>
-              <td className="p-1.5 text-center">
-                <div className="w-5 h-5 border border-gray-300 rounded mx-auto"></div>
-              </td>
-            </tr>
-          )) : (
-            <tr>
-              <td colSpan={7} className="p-4 text-center text-black">No drawings registered</td>
-            </tr>
-          )}
-          {/* Empty rows for hand-writing */}
-          {[...Array(Math.max(0, 2 - drawings.length))].map((_, i) => (
-            <tr key={`empty-${i}`} className="print-row">
-              <td className="p-1.5 h-6 border-b border-gray-200"></td>
-              <td className="p-1.5 h-6 border-b border-gray-200"></td>
-              <td className="p-1.5 h-6 border-b border-gray-200"></td>
-              <td className="p-1.5 h-6 border-b border-gray-200"></td>
-              <td className="p-1.5 h-6 border-b border-gray-200"></td>
-              <td className="p-1.5 h-6 border-b border-gray-200"></td>
-              <td className="p-1.5 h-6 border-b border-gray-200"></td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-
-      {/* Transmittal notes */}
-      <div className="mt-3 border border-gray-200 rounded p-2">
-        <h4 className="text-[10px] font-bold text-black mb-1">Purpose of Issue</h4>
-        <div className="grid grid-cols-3 gap-1.5 text-[10px] text-black">
-          {['For Construction', 'For Approval', 'For Information', 'For Review', 'As Built', 'Preliminary'].map(purpose => (
-            <label key={purpose} className="flex items-center gap-1">
-              <div className="w-3 h-3 border border-gray-400 rounded-sm"></div>
-              {purpose}
-            </label>
-          ))}
-        </div>
-      </div>
-
-      <div className="mt-2 border border-gray-200 rounded p-2">
-        <h4 className="text-[10px] font-bold text-black mb-0.5">Notes / Instructions</h4>
-        <div className="h-8 border-b border-dashed border-gray-300 mt-1"></div>
-        <div className="h-8 border-b border-dashed border-gray-300"></div>
-      </div>
-
-      {/* Uploaded Drawings with Title Blocks — each on their own page */}
-      {drawings.some(d => d.driveFileId || d.fileUrl) && (
-        <div className="mt-4">
-          <h3 className="text-xs font-bold mb-2 p-1.5 rounded no-print" style={{ backgroundColor: '#1e3a5f', color: 'white' }}>
-            Drawing Sheets — Use "Download PDF" button for full-quality output with title blocks
-          </h3>
-          {drawings.filter(d => d.driveFileId || d.fileUrl).map((d, idx) => (
-            <div key={d.id} className="mb-4 page-break-before">
-              {/* Drawing content — placeholder since files are in the wXp folder */}
-              <div className="border border-gray-300 rounded-lg overflow-hidden">
-                <div className="w-full bg-gray-50 flex flex-col items-center justify-center py-16 gap-3">
-                  <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
-                    <span className="text-primary font-bold text-lg">{d.number}</span>
-                  </div>
-                  <div className="text-sm font-semibold text-black">{d.title || 'Untitled Drawing'}</div>
-                  <div className="text-xs text-black">
-                    {d.driveFileId ? 'Stored in the wXp folder — use Download PDF for full-quality output' : 'Preview available in Drawing Register'}
-                  </div>
-                  <div className="text-[10px] text-black font-mono">Rev {d.revision} · {d.status} · {d.scale || 'NTS'}</div>
-                </div>
-                {/* Title Block at bottom */}
-                <TitleBlockBar titleBlock={tb} drawing={d} project={state.project} sheetOf={`${String(idx + 1).padStart(2, '0')}/${String(drawings.filter(x => x.driveFileId || x.fileUrl).length).padStart(2, '0')}`} />
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {/* Signatures */}
-      <div className="mt-4 grid grid-cols-2 gap-4">
-        <div>
-          <div className="border-b border-gray-400 mb-0.5 h-5"></div>
-          <p className="text-[10px] text-black">Issued by (Signature)</p>
-        </div>
-        <div>
-          <div className="border-b border-gray-400 mb-0.5 h-5"></div>
-          <p className="text-[10px] text-black">Received by (Signature)</p>
-        </div>
-        <div>
-          <div className="border-b border-gray-400 mb-0.5 h-5"></div>
-          <p className="text-[10px] text-black">Name & Date</p>
-        </div>
-        <div>
-          <div className="border-b border-gray-400 mb-0.5 h-5"></div>
-          <p className="text-[10px] text-black">Name & Date</p>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/** Professional title block — clean hierarchy, proper sizing */
-function TitleBlockBar({ titleBlock, drawing, project, sheetOf }: {
-  titleBlock: TitleBlockData;
-  drawing: DrawingEntry;
-  project: AppState['project'];
-  sheetOf?: string;
-}) {
-  const navy = '#0f2b46';
-  const gold = '#c9a84c';
-  const warmBg = '#f8f7f5';
-
-  return (
-    <div style={{ border: `1.5px solid ${navy}`, background: '#fff', fontSize: '9px', lineHeight: 1.35 }}>
-      {/* Top header row — company branding */}
-      <div style={{ display: 'flex', background: navy, color: '#fff', alignItems: 'center', padding: '4px 8px', gap: '8px' }}>
-        {titleBlock.companyLogoUrl && (
-          <img src={titleBlock.companyLogoUrl} alt="" style={{ height: '14px', objectFit: 'contain' }} />
-        )}
-        <span style={{ fontWeight: 800, fontSize: '12px', letterSpacing: '0.5px' }}>{titleBlock.companyName || 'wXp'}</span>
-        <span style={{ fontSize: '8px', opacity: 0.6, marginLeft: '4px' }}>Drafting / QS / Estimating / PM</span>
-        <span style={{ marginLeft: 'auto', fontSize: '8px', opacity: 0.7 }}>Sheet {sheetOf || titleBlock.sheetNo || '—'}</span>
-      </div>
-
-      {/* Main grid: Project Info | Drawing Info | Personnel + Issue | Job Info */}
-      <div style={{ display: 'grid', gridTemplateColumns: '38% 24% 14% 24%' }}>
-
-        {/* ── COL 1: Project + Client ── */}
-        <div style={{ borderRight: `1px solid ${navy}` }}>
-          <div style={{ borderBottom: `1px solid #ccc`, padding: '4px 8px', background: warmBg }}>
-            <div style={{ fontSize: '7px', color: '#000000', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Project</div>
-            <div style={{ fontWeight: 700, fontSize: '11px', color: navy, lineHeight: 1.3 }}>{titleBlock.projectName || project.name || '—'}</div>
-          </div>
-          <div style={{ borderBottom: `1px solid #ccc`, padding: '4px 8px' }}>
-            <div style={{ fontSize: '7px', color: '#000000', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Client</div>
-            <div style={{ fontWeight: 600, fontSize: '10px', color: navy }}>{titleBlock.client || project.client || '—'}</div>
-          </div>
-          <div style={{ padding: '3px 8px', display: 'flex', gap: '16px' }}>
-            <span><span style={{ fontSize: '7px', color: '#000000' }}>Scale: </span><span style={{ fontWeight: 600, fontSize: '9px' }}>{drawing.scale || titleBlock.scale || '—'}</span></span>
-            <span><span style={{ fontSize: '7px', color: '#000000' }}>Date: </span><span style={{ fontWeight: 600, fontSize: '9px' }}>{drawing.date || titleBlock.date || '—'}</span></span>
-          </div>
-        </div>
-
-        {/* ── COL 2: Drawing Title ── */}
-        <div style={{ borderRight: `1px solid ${navy}`, display: 'flex', flexDirection: 'column' }}>
-          <div style={{ borderBottom: `1px solid #ccc`, padding: '4px 8px', background: warmBg, flex: 1 }}>
-            <div style={{ fontSize: '7px', color: '#000000', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Drawing Title</div>
-            <div style={{ fontWeight: 700, fontSize: '10px', color: navy, marginTop: '2px' }}>{drawing.title || titleBlock.drawingTitle || '—'}</div>
-          </div>
-          <div style={{ padding: '3px 8px', display: 'flex', gap: '12px' }}>
-            <span><span style={{ fontSize: '7px', color: '#000000' }}>Dwg No: </span><span style={{ fontWeight: 700, fontSize: '10px', color: navy }}>{drawing.number}</span></span>
-            <span><span style={{ fontSize: '7px', color: '#000000' }}>Rev: </span><span style={{ fontWeight: 600, fontSize: '9px' }}>{drawing.revision || titleBlock.issue || 'A'}</span></span>
-          </div>
-        </div>
-
-        {/* ── COL 3: Personnel ── */}
-        <div style={{ borderRight: `1px solid ${navy}` }}>
-          <div style={{ borderBottom: `1px solid #ccc`, padding: '3px 6px', background: warmBg }}>
-            <div style={{ fontSize: '7px', color: '#000000', textTransform: 'uppercase' }}>Designed</div>
-            <div style={{ fontWeight: 700, fontSize: '9px', color: navy }}>{titleBlock.designedBy || '—'}</div>
-          </div>
-          <div style={{ borderBottom: `1px solid #ccc`, padding: '3px 6px' }}>
-            <div style={{ fontSize: '7px', color: '#000000', textTransform: 'uppercase' }}>Drawn</div>
-            <div style={{ fontWeight: 700, fontSize: '9px', color: navy }}>{titleBlock.drawnBy || '—'}</div>
-          </div>
-          <div style={{ padding: '3px 6px', background: warmBg }}>
-            <div style={{ fontSize: '7px', color: '#000000', textTransform: 'uppercase' }}>Checked</div>
-            <div style={{ fontWeight: 700, fontSize: '9px', color: navy }}>{titleBlock.checkedBy || '—'}</div>
-          </div>
-        </div>
-
-        {/* ── COL 4: Job Info + Issue/Status ── */}
-        <div>
-          <div style={{ borderBottom: `1px solid #ccc`, padding: '3px 8px', background: warmBg }}>
-            <div style={{ fontSize: '7px', color: '#000000', textTransform: 'uppercase' }}>Job No.</div>
-            <div style={{ fontWeight: 700, fontSize: '10px', color: navy }}>{titleBlock.jobNo || '—'}</div>
-          </div>
-          <div style={{ borderBottom: `1px solid #ccc`, padding: '3px 8px' }}>
-            <div style={{ fontSize: '7px', color: '#000000', textTransform: 'uppercase' }}>Issue / Amendment</div>
-            <div style={{ fontWeight: 600, fontSize: '9px' }}>{titleBlock.issue || drawing.revision || 'A'} — {drawing.status === 'For Construction' ? 'FOR CONST.' : drawing.status?.toUpperCase() || ''}</div>
-          </div>
-          <div style={{ padding: '3px 8px', background: warmBg }}>
-            <div style={{ fontSize: '7px', color: '#000000', textTransform: 'uppercase' }}>Status</div>
-            <div style={{ fontWeight: 700, fontSize: '9px', color: drawing.status === 'For Construction' ? '#166534' : drawing.status === 'Final' ? '#1e40af' : navy }}>{drawing.status || '—'}</div>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
 
 /* ========== Photo ID Sheet — 3×3 passport photos on A4 ========== */
 function PhotoIdSheet({ state }: { state: AppState }) {

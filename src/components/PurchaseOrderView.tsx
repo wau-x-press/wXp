@@ -1,12 +1,12 @@
-import { useMemo, useState, useRef } from 'react';
-import { ShoppingCart, Download, Loader2, FileText, Printer } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { ShoppingCart, Download, Loader2, FileText } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { toast } from 'sonner';
-import { AppState, CURRENCY_FORMAT, PriceEntry, EstimateItem, SupplierQuote } from '../types';
+import { AppState, CURRENCY_FORMAT, SupplierQuote } from '../types';
 import { generateGenericPdf } from '@/platform/api';
 
 interface Props {

@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { useRevealField } from '../lib/focusRecord';
-import { ChevronDown, ChevronRight, Plus, Trash2, Pencil } from 'lucide-react';
+import { ChevronDown, Plus, Trash2, Pencil } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { AppState, Dimensions, Opening, CostToggles, CladdingConfig, QuoteReference, CURRENCY_FORMAT } from '../types';
+import { AppState, Dimensions, Opening, CostToggles, CladdingConfig } from '../types';
 import { computeDDT } from '../engine';
 import MobileEditDialog from './MobileEditDialog';
 

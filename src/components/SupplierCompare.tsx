@@ -1,8 +1,7 @@
 import { useState, useMemo } from 'react';
-import { CheckCircle2, ArrowDown, TrendingDown, Zap, ChevronDown, ChevronRight, AlertTriangle, Scale, Database } from 'lucide-react';
+import { CheckCircle2, TrendingDown, Zap, AlertTriangle, Scale, Database } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { AppState, PriceEntry, SupplierQuote, CURRENCY_FORMAT, normalizeSize, Material, getBestPrice, RateSource } from '../types';
+import { AppState, PriceEntry, CURRENCY_FORMAT, normalizeSize } from '../types';
 import { toast } from 'sonner';
 
 interface Props {
@@ -26,7 +25,6 @@ interface ComparisonRow {
 }
 
 export default function SupplierCompare({ state, onChange }: Props) {
-  const [expandedSupplier, setExpandedSupplier] = useState<string | null>(null);
   const [selectedRows, setSelectedRows] = useState<Set<string>>(new Set());
 
   const suppliers = useMemo(() => {

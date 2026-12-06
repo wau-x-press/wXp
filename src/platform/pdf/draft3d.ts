@@ -1,5 +1,4 @@
 import { inkBlack } from './inkBlack';
-import { z } from 'zod';
 import { renderHtmlToPdf } from './renderHtml';
 
 const escapeHtml = (s: unknown) =>
@@ -7,8 +6,6 @@ const escapeHtml = (s: unknown) =>
     .replace(/&/g, '&amp;').replace(/</g, '&lt;')
     .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
-const paperEnum = z.enum(['A4', 'A3']);
-const orientEnum = z.enum(['landscape', 'portrait']);
 
 const dims = (p: 'A4' | 'A3', o: 'landscape' | 'portrait') => {
   const [short, long] = p === 'A3' ? [297, 420] : [210, 297];

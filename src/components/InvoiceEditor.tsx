@@ -6,7 +6,7 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { AppState, InvoiceData, InvoiceExtraCharge, InvoiceLineItem, PaymentReceived, CURRENCY_FORMAT } from '../types';
-import { getInvoiceBase, getMaterialsTotal, getGrandTotal } from '../engine';
+import { getInvoiceBase } from '../engine';
 import { EditableCell, EditableNumber } from './EditableCell';
 import SignaturePad from './SignaturePad';
 import MobileEditDialog from './MobileEditDialog';

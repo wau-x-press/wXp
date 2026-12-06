@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect, useMemo } from 'react';
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { ChevronDown, ChevronRight, Save, Ruler, Zap, Link2, X, Plus } from 'lucide-react';
+import { ChevronDown, ChevronRight, Save, Ruler, Zap, Link2, Plus } from 'lucide-react';
 import ConfirmPricePanel from './ConfirmPricePanel';
 import { findUsedElsewhere } from '../lib/usedElsewhere';
 import { Material, PriceEntry, TIMBER_SIZES, CURRENCY_FORMAT, extractCrossSection, parseLengthFromSize, RateSource, IMPERIAL_SIZE_MAP, normalizeSize, interpolatePrice } from '../types';
@@ -108,7 +108,7 @@ function buildSizeGroups(material: Material | null | undefined, priceDatabase: P
   return result;
 }
 
-export default function MaterialSizeDropdown({ value, onChange, material, allMaterials = [], priceDatabase = [], onRateResolved, onSaveSize, onRateUnconfirmed, currentRate = 0, onAddPriceEntry, onLinkEntry, description, disabled, className = '', width = 'w-[180px]' }: Props) {
+export default function MaterialSizeDropdown({ value, onChange, material, allMaterials = [], priceDatabase = [], onRateResolved, onSaveSize, onRateUnconfirmed, onAddPriceEntry, onLinkEntry, description, disabled, className = '', width = 'w-[180px]' }: Props) {
   const [open, setOpen] = useState(false);
   const [inputText, setInputText] = useState('');
   const [confirm, setConfirm] = useState<{ size: string } | null>(null);
@@ -136,7 +136,6 @@ export default function MaterialSizeDropdown({ value, onChange, material, allMat
     const matches = ownEntries.filter(e => normalizeSize(e.size) === n);
     return matches.find(e => e.rate > 0) || matches[0];
   };
-  const [manualRate, setManualRate] = useState('');
   /** v3.52 "Set rate" opens the full Confirm price box: searches quotes, manual prices, links and estimates, plus own description + rate */
   const openRateForm = (size: string) => { setOpen(false); setConfirm({ size }); };
 
@@ -161,7 +160,6 @@ export default function MaterialSizeDropdown({ value, onChange, material, allMat
   const crossMaterialSizes = useMemo(() => {
     if (allMaterials.length === 0) return [];
     const s = search.trim() ? normalize(search.trim()) : '';
-    const currentIds = new Set(materialSizes.map(ms => normalize(ms)));
     const seen = new Set<string>();
     const results: { label: string; materialName: string; materialId: string }[] = [];
     for (const mat of allMaterials) {

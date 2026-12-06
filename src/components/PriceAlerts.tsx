@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
-import { AlertTriangle, TrendingUp, TrendingDown, Minus, ArrowRight } from 'lucide-react';
+import { AlertTriangle, TrendingUp, TrendingDown, ArrowRight } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
-import { AppState, CURRENCY_FORMAT, PriceEntry } from '../types';
+import { AppState, CURRENCY_FORMAT } from '../types';
 
 interface Props {
   state: AppState;

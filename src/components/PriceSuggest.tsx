@@ -82,7 +82,6 @@ function normMatName(name: string): string {
 function buildMaterialSuggestions(query: string, materials: Material[], priceDatabase: PriceEntry[]): MaterialSuggestion[] {
   if (query.length < 2 || materials.length === 0) return [];
   const q = query.toLowerCase().trim();
-  const descWords = stripSizesFromText(q).split(/[\s,./()×x\-@#&]+/).filter(t => t.length >= 2);
   const results: MaterialSuggestion[] = [];
 
   for (const mat of materials) {
@@ -284,7 +283,7 @@ export default function PriceSuggest({ value, onChange, onSelect: onSelectProp, 
   }, [openLinkRateSignal, value]);
   const [query, setQuery] = useState('');
   const [selectedIdx, setSelectedIdx] = useState(-1);
-  const [expandedIdx, setExpandedIdx] = useState<number | null>(null);
+  const [, setExpandedIdx] = useState<number | null>(null);
   const [isMobile, setIsMobile] = useState(() => window.innerWidth < 768);
 
   // Multi-step state
@@ -293,7 +292,7 @@ export default function PriceSuggest({ value, onChange, onSelect: onSelectProp, 
   // Extended flow state (Create → Pick Material → Size → Unit → Rate)
   const [extendedFlow, setExtendedFlow] = useState(false);
   const [stepSize, setStepSize] = useState('');
-  const [stepSizeEntry, setStepSizeEntry] = useState<PriceEntry | undefined>(undefined);
+  const [, setStepSizeEntry] = useState<PriceEntry | undefined>(undefined);
   const [stepUnit, setStepUnit] = useState('');
   const [unitSearch, setUnitSearch] = useState('');
   const [rateInput, setRateInput] = useState('');
@@ -997,7 +996,7 @@ export default function PriceSuggest({ value, onChange, onSelect: onSelectProp, 
                 <FileText className="w-3 h-3 text-muted-foreground shrink-0" />
                 <span className="text-[9px] font-semibold text-muted-foreground uppercase tracking-wider">From Quotes</span>
               </div>
-              {unmatchedEntries.map(({ entry, matchedAlias, material: entryMat }, i) => {
+              {unmatchedEntries.map(({ entry, material: entryMat }, i) => {
                 const globalIdx = flatRows.length + i;
                 const isSelected = selectedIdx === globalIdx;
                 return (
