@@ -9,6 +9,7 @@ import type { Plugin } from 'vite';
  *  - serves /wxp-files/<id> from IndexedDB (uploads)
  *  - `__BUILD__` changes with the content, so the browser sees a new worker => "Update available" banner.
  */
+const channel = () => (process.env.WXP_CHANNEL === 'beta' ? 'beta' : 'stable');
 export function wxpServiceWorker(): Plugin {
   const tpl = () => fs.readFileSync(path.resolve(__dirname, 'sw-template.js'), 'utf8');
   return {
@@ -18,7 +19,7 @@ export function wxpServiceWorker(): Plugin {
       server.middlewares.use((req, res, next) => {
         if (req.url?.split('?')[0] !== '/sw.js') return next();
         res.setHeader('Content-Type', 'text/javascript'); res.setHeader('Service-Worker-Allowed', '/');
-        res.end(tpl().replace('__PRECACHE__', '[]').replace('__BUILD__', '"dev"'));
+        res.end(tpl().replace('__PRECACHE__', '[]').replace('__BUILD__', '"dev"').replace('__CHANNEL__', JSON.stringify(channel())));
       });
     },
     generateBundle(_o, bundle) {
@@ -28,7 +29,13 @@ export function wxpServiceWorker(): Plugin {
       const build = hash.digest('hex').slice(0, 10);
       const extra = ['./', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/favicon.svg'];
       const list = [...new Set([...files, ...extra])];
-      this.emitFile({ type: 'asset', fileName: 'sw.js', source: tpl().replace('__PRECACHE__', JSON.stringify(list)).replace('__BUILD__', JSON.stringify(build)) });
+      this.emitFile({ type: 'asset', fileName: 'sw.js', source: tpl().replace('__PRECACHE__', JSON.stringify(list)).replace('__BUILD__', JSON.stringify(build)).replace('__CHANNEL__', JSON.stringify(channel())) });
+      if (channel() === 'beta') {
+        // separate installable app for the test version
+        const man = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../public/manifest.webmanifest'), 'utf8'));
+        man.name = 'wXp BETA — test version'; man.short_name = 'wXp BETA'; man.id = './?beta';
+        this.emitFile({ type: 'asset', fileName: 'manifest.webmanifest', source: JSON.stringify(man, null, 2) });
+      }
     },
   };
 }

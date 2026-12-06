@@ -28,7 +28,8 @@ import { UndoHistoryButtons, type UndoStep } from './UndoHistory';
 
 interface HeaderProps {
   state: AppState;
-  onViewMode: (m: 'desktop' | 'laptop' | 'mobile') => void;
+  onViewMode: (m: 'desktop' | 'laptop' | 'mobile' | 'auto') => void;
+  viewChoice?: 'desktop' | 'laptop' | 'mobile' | 'auto';
   onNewProject: () => void;
   onPrint: () => void;
   onPrintSheet: (sheet: PrintSheet) => void;
@@ -98,6 +99,7 @@ export default function Header(props: HeaderProps) {
           <span className="text-primary">X</span>
           <span className="text-muted-foreground">p</span>
         </span>
+        {__WXP_CHANNEL__ === 'beta' && <span className="text-[9px] font-bold tracking-wider px-1.5 py-0.5 rounded bg-warning text-black" title="Test version: its data is kept separate from your real wXp">BETA</span>}
       </div>
 
       {/* Desktop/laptop menu bar */}
@@ -145,18 +147,23 @@ export default function Header(props: HeaderProps) {
         {/* View */}
         <DropdownMenu>
           <DropdownMenuTrigger className={menuBtn}><Eye className="w-3.5 h-3.5 text-primary" />View</DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="min-w-[200px]">
+          <DropdownMenuContent align="start" className="min-w-[220px]">
+            <DropdownMenuItem onClick={() => onViewMode('auto')} className="gap-2 text-xs justify-between">
+              <span className="flex items-center gap-2"><Eye className="w-3.5 h-3.5" /> Automatic (fits this screen)</span>
+              {(props.viewChoice ?? 'auto') === 'auto' && <Check className="w-3.5 h-3.5 text-primary" />}
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
             <DropdownMenuItem onClick={() => onViewMode('desktop')} className="gap-2 text-xs justify-between">
               <span className="flex items-center gap-2"><Monitor className="w-3.5 h-3.5" /> Desktop</span>
-              {state.viewMode === 'desktop' && <Check className="w-3.5 h-3.5 text-primary" />}
+              {props.viewChoice === 'desktop' && <Check className="w-3.5 h-3.5 text-primary" />}
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => onViewMode('laptop')} className="gap-2 text-xs justify-between">
               <span className="flex items-center gap-2"><Laptop className="w-3.5 h-3.5" /> Laptop</span>
-              {state.viewMode === 'laptop' && <Check className="w-3.5 h-3.5 text-primary" />}
+              {props.viewChoice === 'laptop' && <Check className="w-3.5 h-3.5 text-primary" />}
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => onViewMode('mobile')} className="gap-2 text-xs justify-between">
-              <span className="flex items-center gap-2"><Smartphone className="w-3.5 h-3.5" /> Mobile</span>
-              {state.viewMode === 'mobile' && <Check className="w-3.5 h-3.5 text-primary" />}
+              <span className="flex items-center gap-2"><Smartphone className="w-3.5 h-3.5" /> Phone</span>
+              {props.viewChoice === 'mobile' && <Check className="w-3.5 h-3.5 text-primary" />}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -293,13 +300,14 @@ export default function Header(props: HeaderProps) {
       </nav>
 
       {/* Mobile: undo/redo + hamburger */}
-      <div className="flex md:hidden items-center gap-0.5 shrink-0 ml-auto">
+      <div className="flex md:hidden items-center gap-0.5 flex-1 min-w-0 justify-end">
+       <div className="flex items-center gap-0.5 min-w-0 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         <DriveStatusDot poll={false} />
         <IdeasButton state={props.state} />
         <Button variant="ghost" size="icon" className="h-9 w-9" aria-label="Final Package" onClick={() => window.dispatchEvent(new Event('wxp:open-final-package'))}><PackageCheck className="w-4 h-4 text-primary" /></Button>
         {onOpenSearch && <Button variant="ghost" size="icon" className="h-9 w-9" onClick={onOpenSearch} aria-label="Quick search"><Search className="w-4 h-4" /></Button>}
         {props.onOpenPageHelp && <Button variant="ghost" size="icon" className="h-9 w-9 text-primary" onClick={props.onOpenPageHelp} aria-label="Help for this page"><HelpCircle className="w-4 h-4" /></Button>}
-        <Button variant="ghost" size="icon" className="h-9 w-9" onClick={onOpenShortcuts} aria-label="Keyboard shortcuts"><Keyboard className="w-4 h-4" /></Button>
+        <Button variant="ghost" size="icon" className="h-9 w-9 hidden sm:inline-flex" onClick={onOpenShortcuts} aria-label="Keyboard shortcuts"><Keyboard className="w-4 h-4" /></Button>
         <Button variant={notepadOpen ? 'secondary' : 'ghost'} size="icon" className="h-9 w-9 relative" onClick={onToggleNotepad} aria-label="Notepad">
           <StickyNote className="w-4 h-4" />
           {!notepadOpen && notepadCount > 0 && <span className="absolute top-1 right-1 min-w-[14px] h-[14px] flex items-center justify-center rounded-full bg-primary text-primary-foreground text-[8px] font-bold px-0.5">{notepadCount}</span>}
@@ -309,8 +317,11 @@ export default function Header(props: HeaderProps) {
           {unreadErrors > 0 && <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-destructive" />}
         </Button>
         <UndoHistoryButtons compact steps={props.undoSteps} index={props.undoIndex} onUndo={onUndo} onRedo={onRedo} onJump={props.onJumpHistory} onOpenPanel={props.onOpenHistoryPanel} />
+       </div>
 
         <MobileMenuSheet
+          viewChoice={props.viewChoice ?? 'auto'}
+          onViewMode={onViewMode}
           fileRef={fileRef}
           onSave={onSave}
           onOpenProjects={onOpenProjects}
@@ -337,7 +348,8 @@ export default function Header(props: HeaderProps) {
   );
 }
 
-function MobileMenuSheet({ fileRef, onSave, onOpenProjects, onNewProject, onExport, onBackupDrive, onRestoreDrive, onOpenArchives, onPrintSheet, onOpenNotifications, onOpenHelp, onSaveSnapshot, onOpenSnapshots, autoSaveStatus, isDriveBackingUp, isDriveRestoring, unreadErrors, onOpenVersionHistory, onExportWorkspace, isExportingWorkspace }: {
+function MobileMenuSheet({ viewChoice, onViewMode, fileRef, onSave, onOpenProjects, onNewProject, onExport, onBackupDrive, onRestoreDrive, onOpenArchives, onPrintSheet, onOpenNotifications, onOpenHelp, onSaveSnapshot, onOpenSnapshots, autoSaveStatus, isDriveBackingUp, isDriveRestoring, unreadErrors, onOpenVersionHistory, onExportWorkspace, isExportingWorkspace }: {
+  viewChoice: 'desktop' | 'laptop' | 'mobile' | 'auto'; onViewMode: (m: 'desktop' | 'laptop' | 'mobile' | 'auto') => void;
   fileRef: React.RefObject<HTMLInputElement | null>;
   onSave: () => void | Promise<void>; onOpenProjects: () => void; onNewProject: () => void;
   onExport: () => void; onBackupDrive: () => void; onRestoreDrive: () => void; onOpenArchives: () => void;
@@ -361,6 +373,11 @@ function MobileMenuSheet({ fileRef, onSave, onOpenProjects, onNewProject, onExpo
             {autoSaveStatus === 'unsaved' && <span className="flex items-center gap-1 text-warning"><AlertCircle className="w-3 h-3" /> Unsaved changes</span>}
             {autoSaveStatus === 'saving' && <span className="flex items-center gap-1 text-muted-foreground"><Loader2 className="w-3 h-3 animate-spin" /> Saving…</span>}
           </div>
+          <MobileGroup label="Screen layout" icon={<Eye className="w-3.5 h-3.5 text-primary" />} defaultOpen>
+            {([['auto', 'Automatic (fits this screen)', <Eye key="a" className="w-4 h-4" />], ['mobile', 'Phone', <Smartphone key="m" className="w-4 h-4" />], ['laptop', 'Laptop', <Laptop key="l" className="w-4 h-4" />], ['desktop', 'Desktop', <Monitor key="d" className="w-4 h-4" />]] as const).map(([v, l, ic]) => (
+              <MobileAction key={v} icon={viewChoice === v ? <Check className="w-4 h-4 text-primary" /> : ic} label={l} onClick={act(() => onViewMode(v))} />
+            ))}
+          </MobileGroup>
           <MobileGroup label="Project" icon={<FolderOpen className="w-3.5 h-3.5 text-primary" />} defaultOpen>
             <MobileAction icon={<Save className="w-4 h-4" />} label="Save" onClick={act(onSave)} />
             <MobileAction icon={<Camera className="w-4 h-4" />} label="Save Snapshot" onClick={act(onSaveSnapshot)} />

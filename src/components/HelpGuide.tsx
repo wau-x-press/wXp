@@ -527,7 +527,7 @@ export default function HelpGuide({ open, onOpenChange, onOpenShortcuts, initial
 
             {/* ── Mobile ── */}
             <Section icon={<Smartphone className="w-4 h-4" />} title="Mobile Navigation">
-              <Sub>On mobile (or when you switch to Mobile view), the app uses a bottom navigation bar with 4 groups:</Sub>
+              <Sub>On a phone (or when you choose the Phone layout), the app uses a bottom navigation bar with 4 groups:</Sub>
               <R l="Estimate" d="Overview, Setup, BOQ, Prices, and Timber." />
               <R l="Drawings" d="Cover Page and Drawing Register." />
               <R l="Publish" d="Invoice and Rent Invoice." />
@@ -547,7 +547,7 @@ export default function HelpGuide({ open, onOpenChange, onOpenShortcuts, initial
               <R l="Drive" d="Backup to the wXp folder, Restore from the wXp folder, and browse Archives." />
               <R l="Print Sheets" d="All print sheets are available from the menu." />
               <R l="Other" d="Activity Log and Help Guide." />
-              <Tip>You can switch between Desktop and Mobile view anytime using the toggle in the header.</Tip>
+              <Tip>Screen layout (v5.2.1): wXp picks Phone, Laptop or Desktop by itself to fit the screen. To choose one yourself use View (computer) or ☰ Menu → Screen layout (phone); 'Automatic' goes back to fitting the screen. The layout belongs to each device — opening a project or a save file never changes it.</Tip>
             </Section>
 
             {/* ── Team Workflow ── */}

@@ -1,7 +1,11 @@
 /* wXp service worker. Generated into /sw.js at build time (see scripts/vite-sw-plugin.ts). */
 const BUILD = __BUILD__;
 const PRECACHE = __PRECACHE__;
-const CACHE = 'wxp-app-' + BUILD;
+const CHANNEL = __CHANNEL__;
+// Beta and stable can live on the same web address: each keeps (and only cleans) its own cache and database.
+const PREFIX = CHANNEL === 'beta' ? 'wxp-beta-app-' : 'wxp-app-';
+const DB = CHANNEL === 'beta' ? 'wxp-beta' : 'wxp';
+const CACHE = PREFIX + BUILD;
 const FILES_SEG = 'wxp-files/';
 
 self.addEventListener('install', e => {
@@ -14,13 +18,13 @@ self.addEventListener('message', e => {
 });
 self.addEventListener('activate', e => {
   e.waitUntil((async () => {
-    for (const k of await caches.keys()) if (k.startsWith('wxp-app-') && k !== CACHE) await caches.delete(k);
+    for (const k of await caches.keys()) if (k.startsWith(PREFIX) && k !== CACHE) await caches.delete(k);
     await self.clients.claim();
   })());
 });
 
 function openDb() {
-  return new Promise((res, rej) => { const r = indexedDB.open('wxp'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+  return new Promise((res, rej) => { const r = indexedDB.open(DB); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
 }
 async function serveFile(id) {
   try {

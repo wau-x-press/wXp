@@ -8,7 +8,7 @@ import pkg from './package.json' with { type: 'json' };
 // static host, Electron (file/app protocol) and Capacitor (https://localhost).
 export default defineConfig({
   base: './',
-  define: { __APP_VERSION__: JSON.stringify(pkg.version) },
+  define: { __APP_VERSION__: JSON.stringify(pkg.version), __WXP_CHANNEL__: JSON.stringify(process.env.WXP_CHANNEL === 'beta' ? 'beta' : 'stable') },
   build: { target: 'es2022', sourcemap: false, reportCompressedSize: false, chunkSizeWarningLimit: 2500 },
   server: { host: true, port: 8080 },
   plugins: [react(), wxpServiceWorker()],
