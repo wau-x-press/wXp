@@ -12,7 +12,8 @@ const runUpdateCheck = async () => {
   else if (r === 'up-to-date') toast.success(`wXp is up to date (v${APP_VERSION}).`);
   else toast.info('Update checks are not available in this copy of wXp.');
 };
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import { Plus, Save, FolderOpen, Undo2, Redo2, Download, Upload, Monitor, Laptop, Smartphone, CloudUpload, CloudDownload, Loader2, Archive, HelpCircle, StickyNote, Bell, CheckCircle2, AlertCircle, FileText, ClipboardList, TreePine, Receipt, ListChecks, PackageCheck, Newspaper, Check, Pencil, Eye, Cloud, Printer, Clock, Search, Keyboard } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
@@ -80,6 +81,15 @@ export default function Header(props: HeaderProps) {
 
   // Phone layout follows the chosen screen layout (not just the width), so a phone turned sideways keeps it
   const phone = state.viewMode === 'mobile';
+  const [phoneMenu, setPhoneMenu] = useState(false);
+  useEffect(() => { const h = () => setPhoneMenu(true); window.addEventListener('wxp:open-phone-menu', h); return () => window.removeEventListener('wxp:open-phone-menu', h); }, []);
+  // Choosing anything from the Menu page closes it, so you land straight on what you picked
+  useEffect(() => {
+    if (!phoneMenu) return;
+    const h = (e: Event) => { const t = e.target as HTMLElement | null; if (t?.closest('[role=menuitem]:not([data-disabled]), [data-tour=final-package], [data-close-menu]')) setTimeout(() => setPhoneMenu(false), 60); };
+    document.addEventListener('click', h, true);
+    return () => document.removeEventListener('click', h, true);
+  }, [phoneMenu]);
   const menuBtn = 'px-2 2xl:px-3 py-1 shrink-0 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-accent/60 rounded-md transition-colors cursor-pointer h-8 flex items-center gap-1.5';
 
   // The SAME menus are used on desktop, laptop and phone, so the phone works by muscle memory.
@@ -312,14 +322,24 @@ export default function Header(props: HeaderProps) {
         <div className="shrink-0 [&_button[aria-label=Redo]]:hidden"><UndoHistoryButtons compact steps={props.undoSteps} index={props.undoIndex} onUndo={onUndo} onRedo={onRedo} onJump={props.onJumpHistory} /></div>
       </div>
      </div>
-      {/* Phone, row 2: the desktop menu bar, same order — scroll sideways for more */}
-      <nav aria-label="Menu" className={`${phone ? 'flex' : 'hidden'} h-10 items-center gap-0.5 px-1.5 border-t border-border/30 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>*]:shrink-0`}>
-        {menusA}
-        {menusB}
-        {props.onOpenPageHelp && (
-          <button onClick={props.onOpenPageHelp} className={menuBtn + ' text-primary'} aria-label="Help for this page"><HelpCircle className="w-3.5 h-3.5" />Page help</button>
-        )}
-      </nav>
+      {/* Phone: the computer's menu bar as a "Menu" page (opened from the bottom bar's Menu button) */}
+      {phone && (
+        <Sheet open={phoneMenu} onOpenChange={setPhoneMenu}>
+          <SheetContent side="right" className="w-full sm:max-w-sm p-0 flex flex-col gap-0">
+            <div className="px-4 pt-4 pb-3 border-b border-border/50">
+              <SheetTitle className="text-lg font-bold">Menu</SheetTitle>
+              <p className="text-xs text-muted-foreground mt-0.5 truncate">{state.project.name || 'Untitled Project'} · wXp v{APP_VERSION}</p>
+            </div>
+            <p className="px-4 pt-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Same menus as the computer</p>
+            <div className="px-2 pb-4 flex flex-col gap-1 overflow-y-auto [&>button]:w-full [&>button]:h-12 [&>button]:justify-start [&>button]:text-sm [&>button]:px-3 [&>button]:rounded-lg [&>button]:bg-muted/40 [&_svg]:w-4 [&_svg]:h-4"
+             >
+              {menusA}
+              {menusB}
+              {props.onOpenPageHelp && <button data-close-menu onClick={props.onOpenPageHelp} className={menuBtn + ' text-primary'}><HelpCircle className="w-3.5 h-3.5" />Help for this page</button>}
+            </div>
+          </SheetContent>
+        </Sheet>
+      )}
     </header>
   );
 }

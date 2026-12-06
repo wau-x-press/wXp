@@ -15,7 +15,7 @@ import { importSearchHistory } from './lib/searchHistory';
 import { importConfirmedLinks, getConfirmedLinks } from './myLinks';
 import { ensureDriveReady, withDriveRetry, isDriveAuthError, reportDriveUnavailable, handleNotPublished, warmUpDrive, getDriveState } from './lib/driveGuard';
 import { formatDistanceToNow } from 'date-fns';
-import { Settings, ChevronLeft, ChevronRight, Database, CloudUpload, CloudDownload, Loader2, Archive, AlertTriangle as AlertTriangleIcon, Download, LayoutDashboard, Monitor, Smartphone, GripVertical } from 'lucide-react';
+import { Menu as MenuIcon, PackageCheck, ClipboardList, Settings, ChevronLeft, ChevronRight, Database, CloudUpload, CloudDownload, Loader2, Archive, AlertTriangle as AlertTriangleIcon, Download, LayoutDashboard, Monitor, Smartphone, GripVertical } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import Header from './components/Header';
 import { useViewport, readPanelPref, writePanelPref, setZoomMode, applyZoom, zoomIn, zoomOut, zoomReset } from './lib/useViewport';
@@ -28,7 +28,6 @@ import type { PackageDocKey } from './components/PrintView';
 import { OPEN_FINAL_LIST_EVENT, openFinalList } from './lib/finalList';
 import { useFocusRecord, useRevealField } from './lib/focusRecord';
 import { revealBoqRow } from './lib/boqGrouping';
-import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import ProjectSettingsDrawer from './components/ProjectSettingsDrawer';
 import CenterPanel from './components/CenterPanel';
 import RightPanel from './components/RightPanel';
@@ -1454,11 +1453,10 @@ function DesktopLayout({ state, onChange, onPrintSheet, highlightedItemId, onOpe
 }
 
 /**
- * Phone layout = the desktop layout folded for a small screen, so the same hands work on both:
- *   left edge  → Project Overview (+ ⚙ Project Settings), exactly where it sits on desktop
- *   centre     → the very same CenterPanel: Estimate · Drawings · Publish · Marketing, then the sub-tabs
- *   right edge → Price Database, exactly where it sits on desktop
- * Anything added to the desktop CenterPanel appears here automatically.
+ * Phone layout — an app on top of the same screens as the computer (think Facebook / WhatsApp on a phone):
+ *   top     → Section ▾ · Page ▾ · ⋯ tools · View | Edit   (inside CenterPanel, same sections as the computer)
+ *   middle  → the very same CenterPanel as desktop (View = computer-style rows/previews, Edit = big cards)
+ *   bottom  → thumb bar: Overview · Work · Prices · Package · Menu (Menu = the computer's menu bar)
  */
 function MobileLayout({ state, onChange, highlightedItemId, onPrintSheet, onOpenCalc }: {
   state: AppState; onChange: (p: Partial<AppState>) => void;
@@ -1466,75 +1464,66 @@ function MobileLayout({ state, onChange, highlightedItemId, onPrintSheet, onOpen
   onPrintSheet: (s: PrintSheet) => void;
   onOpenCalc: () => void;
 }) {
-  const [panel, setPanel] = useState<null | 'overview' | 'prices'>(null);
+  const [tab, setTab] = useState<'work' | 'overview' | 'prices'>('work');
   const [showSettings, setShowSettings] = useState(false);
   useEffect(() => {
-    const prices = () => setPanel('prices');
-    const overview = () => setPanel('overview');
-    const settings = () => { setPanel(null); setShowSettings(true); };
+    const prices = () => setTab('prices');
+    const overview = () => setTab('overview');
+    const settings = () => setShowSettings(true);
     window.addEventListener('wxp:show-prices', prices);
     window.addEventListener('wxp:show-overview', overview);
     window.addEventListener('wxp:show-settings', settings);
     return () => { window.removeEventListener('wxp:show-prices', prices); window.removeEventListener('wxp:show-overview', overview); window.removeEventListener('wxp:show-settings', settings); };
   }, []);
-  // Picking a section somewhere else (search, a link) closes the side panel so you see it
+  // Going to a page (search, a link, Section ▾) always shows the work area
   const lastCat = useRef(state.activeCategoryId);
-  useEffect(() => { if (lastCat.current !== state.activeCategoryId) { lastCat.current = state.activeCategoryId; setPanel(p => (p === 'overview' ? null : p)); } }, [state.activeCategoryId]);
-  useRevealField(f => { if (f.startsWith('project.')) { setPanel(null); setShowSettings(true); } });
+  useEffect(() => { if (lastCat.current !== state.activeCategoryId) { lastCat.current = state.activeCategoryId; setTab('work'); } }, [state.activeCategoryId]);
+  useRevealField(f => { if (f.startsWith('project.')) setShowSettings(true); });
 
-  const rail = 'w-6 shrink-0 bg-card/40 hover:bg-accent/40 active:bg-accent/60 flex flex-col items-center justify-center gap-2 transition-colors group';
-  const railText = 'text-[9px] font-bold uppercase tracking-[0.14em] text-muted-foreground group-hover:text-primary/80';
+  const tabs: { id: string; label: string; icon: typeof Settings; on: boolean; run: () => void }[] = [
+    { id: 'overview', label: 'Overview', icon: LayoutDashboard, on: tab === 'overview', run: () => setTab('overview') },
+    { id: 'work', label: 'Work', icon: ClipboardList, on: tab === 'work', run: () => setTab('work') },
+    { id: 'prices', label: 'Prices', icon: Database, on: tab === 'prices', run: () => setTab('prices') },
+    { id: 'package', label: 'Package', icon: PackageCheck, on: false, run: () => window.dispatchEvent(new Event('wxp:open-final-package')) },
+    { id: 'menu', label: 'Menu', icon: MenuIcon, on: false, run: () => window.dispatchEvent(new Event('wxp:open-phone-menu')) },
+  ];
   return (
-    <main className="flex-1 flex overflow-hidden tier-5">
+    <div className="flex-1 flex flex-col overflow-hidden">
       <ProjectSettingsDrawer open={showSettings} onOpenChange={setShowSettings} state={state} onChange={onChange} />
-      {/* Left rail — Project Overview, same place as on desktop */}
-      <div className="w-6 shrink-0 border-r border-border/30 flex flex-col">
-        <button onClick={() => setShowSettings(true)} className="h-9 shrink-0 flex items-center justify-center hover:bg-accent/40" aria-label="Project Settings" title="Project Settings">
-          <Settings className="w-3.5 h-3.5 text-muted-foreground" />
-        </button>
-        <button onClick={() => setPanel('overview')} className={`${rail} flex-1 w-full`} aria-label="Show project overview">
-          <LayoutDashboard className="w-3.5 h-3.5 text-muted-foreground group-hover:text-primary" />
-          <span className={railText} style={{ writingMode: 'vertical-rl' }}>Overview</span>
-          <ChevronRight className="w-3 h-3 text-muted-foreground" />
-        </button>
-      </div>
-      {/* Centre — the same panel as desktop */}
-      <div className="wxp-phone-center flex-1 min-w-0 overflow-hidden flex flex-col">
-        <CenterPanel state={state} onChange={onChange} highlightedItemId={highlightedItemId} onPrintSheet={onPrintSheet} onOpenCalc={onOpenCalc} />
-      </div>
-      {/* Right rail — Prices, same place as on desktop */}
-      <button onClick={() => setPanel('prices')} className={`${rail} border-l border-border/30`} aria-label="Show price database panel">
-        <Database className="w-3.5 h-3.5 text-muted-foreground group-hover:text-primary" />
-        <span className={railText} style={{ writingMode: 'vertical-rl' }}>Prices</span>
-        <ChevronLeft className="w-3 h-3 text-muted-foreground" />
-      </button>
-
-      <Sheet open={panel === 'overview'} onOpenChange={o => setPanel(o ? 'overview' : null)}>
-        <SheetContent side="left" className="w-[92vw] max-w-[420px] p-0 flex flex-col gap-0 [&>button.absolute]:hidden">
-          <div className="px-3.5 py-2.5 border-b border-border/40 flex items-center justify-between shrink-0 bg-card/50 panel-header">
-            <SheetTitle className="text-[10px] font-bold text-muted-foreground uppercase tracking-[0.15em]">Project Overview</SheetTitle>
-            <div className="flex items-center gap-0.5">
-              <Button variant="ghost" size="icon" className="h-9 w-9" onClick={() => { setPanel(null); setShowSettings(true); }} title="Project Settings" aria-label="Project Settings"><Settings className="w-4 h-4" /></Button>
-              <Button variant="ghost" size="icon" className="h-9 w-9" onClick={() => setPanel(null)} title="Collapse overview" aria-label="Collapse overview"><ChevronLeft className="w-4 h-4" /></Button>
+      <main className="wxp-phone-center flex-1 min-h-0 overflow-hidden tier-5 flex flex-col">
+        {tab === 'work' && <CenterPanel state={state} onChange={onChange} highlightedItemId={highlightedItemId} onPrintSheet={onPrintSheet} onOpenCalc={onOpenCalc} />}
+        {tab === 'overview' && (
+          <div className="flex-1 min-h-0 flex flex-col">
+            <div className="px-3.5 py-2 border-b border-border/40 flex items-center justify-between shrink-0 bg-card/50 panel-header">
+              <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-[0.15em]">Project Overview</span>
+              <Button variant="ghost" size="sm" className="h-9 gap-1.5 text-xs" onClick={() => setShowSettings(true)}><Settings className="w-4 h-4" /> Project Settings</Button>
             </div>
+            <div className="flex-1 overflow-auto"><ProjectDashboard state={state} onChange={onChange} /></div>
           </div>
-          <div className="flex-1 overflow-auto"><ProjectDashboard state={state} onChange={onChange} /></div>
-        </SheetContent>
-      </Sheet>
-      <Sheet open={panel === 'prices'} onOpenChange={o => setPanel(o ? 'prices' : null)}>
-        <SheetContent side="right" className="w-[100vw] sm:max-w-[520px] p-0 flex flex-col gap-0 [&>button.absolute]:hidden">
-          <div className="px-3 py-2 border-b border-border flex items-center justify-between shrink-0 panel-header">
-            <Button variant="ghost" size="icon" className="h-9 w-9" onClick={() => setPanel(null)} aria-label="Hide price database panel"><ChevronRight className="w-4 h-4" /></Button>
-            <SheetTitle className="text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">Price Database</SheetTitle>
-            <span className="w-9" />
+        )}
+        {tab === 'prices' && (
+          <div className="flex-1 min-h-0 flex flex-col">
+            <div className="px-3.5 py-2 border-b border-border flex items-center shrink-0 panel-header">
+              <span className="text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">Price Database</span>
+            </div>
+            <div className="flex-1 overflow-hidden"><PricingDatabaseTab state={state} onChange={onChange} /></div>
           </div>
-          <div className="flex-1 overflow-hidden"><PricingDatabaseTab state={state} onChange={onChange} /></div>
-        </SheetContent>
-      </Sheet>
-    </main>
+        )}
+      </main>
+      {/* Thumb bar */}
+      <nav aria-label="App sections" className="wxp-thumbbar border-t border-border/80 bg-card/95 backdrop-blur-sm flex shrink-0 safe-area-pb">
+        {tabs.map(t => (
+          <button key={t.id} onClick={t.run} aria-label={t.label} aria-current={t.on ? 'page' : undefined}
+            className={`flex-1 flex flex-col items-center justify-center gap-0.5 min-h-[56px] relative transition-colors ${t.on ? 'text-primary' : 'text-muted-foreground active:text-foreground'}`}>
+            {t.on && <span className="absolute top-0 left-3 right-3 h-[2px] bg-primary rounded-full" aria-hidden="true" />}
+            <t.icon className="w-5 h-5" />
+            <span className="text-[11px] font-semibold">{t.label}</span>
+          </button>
+        ))}
+      </nav>
+    </div>
   );
 }
-
 
 function parseArchiveDevice(name: string): 'Desktop' | 'Mobile' | null {
   if (name.includes('-Desktop-')) return 'Desktop';
