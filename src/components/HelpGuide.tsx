@@ -6,7 +6,7 @@
  * │  app. Any time a feature is added, removed, or changed anywhere    │
  * │  in wXp, this file MUST be updated to reflect the change.          │
  * │                                                                     │
- * │  Last updated: 2026-11-20                                          │
+ * │  Last updated: 2026-12-07                                          │
  * └─────────────────────────────────────────────────────────────────────┘
  */
 
@@ -138,6 +138,20 @@ const Sub = ({ children }: { children: React.ReactNode }) => (
 
 /* What's New — newest first. One short line each. Add a line with every update. */
 const WHATS_NEW: { v: string; items: string[] }[] = [
+  { v: '5.2.2', items: [
+    'Phone toolbar buttons no longer overlap; backup messages say wXp folder instead of Drive.',
+  ] },
+  { v: '5.2.1', items: [
+    'Phone, laptop or desktop layout is picked automatically for each screen; change it under View or ☰ → Screen layout.',
+    'Free web version on GitHub Pages: /app/ is the released version, /beta/ is a test version with its own separate data.',
+  ] },
+  { v: '5.2', items: [
+    'Rollover database: restoring a file only adds; newer prices win; things you delete stay deleted.',
+    'Backups are now small save files: your projects and database, without the app\'s own history.',
+  ] },
+  { v: '5.1', items: [
+    'Windows app (.exe) with automatic updates, a start-up password, and an empty app for new users.',
+  ] },
   { v: '3.47', items: [
     'Estimated tab in Prices: tap the wand on any price to work out a missing size or supplier.',
     'Pick single piece or full carton, an optional safety margin, and see the maths step by step.',
@@ -562,7 +576,7 @@ export default function HelpGuide({ open, onOpenChange, onOpenShortcuts, initial
 
             {/* ── footer ── */}
             <div className="border-t border-border mt-5 pt-3 text-[10px] text-muted-foreground text-center pb-2">
-              wXp Help Guide · v{__APP_VERSION__} · Last updated 6 Dec 2026
+              wXp Help Guide · v{__APP_VERSION__} · Last updated 7 Dec 2026
             </div>
           </div>
           </HelpCtx.Provider>

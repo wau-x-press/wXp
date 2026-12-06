@@ -361,7 +361,7 @@ export default function FinalPackageView({ state: rawState, onChange, onClose }:
             {settings.lastSaved && (
               <p className="text-[11px] text-muted-foreground flex items-center gap-1.5 flex-wrap">
                 Last saved · {new Date(settings.lastSaved.at).toLocaleString()} · {settings.lastSaved.pages} pages{settings.lastSaved.bytes ? ` · ${mb(settings.lastSaved.bytes)}` : ''}
-                {settings.lastSaved.link && <a href={settings.lastSaved.link} target="_blank" rel="noreferrer" className="text-primary inline-flex items-center gap-0.5 hover:underline">Open in Drive <ExternalLink className="w-3 h-3" /></a>}
+                {settings.lastSaved.link && <a href={settings.lastSaved.link} target="_blank" rel="noreferrer" className="text-primary inline-flex items-center gap-0.5 hover:underline">Open <ExternalLink className="w-3 h-3" /></a>}
               </p>
             )}
           </div>

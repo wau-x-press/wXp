@@ -755,7 +755,7 @@ export default function CenterPanel({ state, onChange, highlightedItemId, onPrin
 
       {/* Preview & Print bar — shows for all sections */}
       {onPrintSheet && (
-        <div className="relative flex items-center gap-0.5 px-2.5 py-1 tier-4 shrink-0 overflow-x-auto scrollbar-none">
+        <div className="relative flex items-center gap-0.5 px-2.5 py-1 tier-4 shrink-0 overflow-x-auto scrollbar-none [&>*]:shrink-0 [&_button]:whitespace-nowrap">
           <Button variant="ghost" size="sm"
             onClick={() => {
               const s = getPreviewSheet(); if (s) onPrintSheet(s);
