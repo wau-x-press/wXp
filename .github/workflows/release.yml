@@ -1,0 +1,40 @@
+name: Build release
+# Starts when you PUBLISH a release on GitHub (Releases > Draft a new release > tag v5.1.0 > Publish).
+# Builds the Windows installer + portable zip from the same code as the website and attaches them to that release.
+# (The Android .apk job is added in step 8b.)
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Tag must match package.json version
+        shell: bash
+        run: |
+          V="v$(node -p "require('./package.json').version")"
+          echo "package.json says $V, release tag is ${{ github.event.release.tag_name }}"
+          test "$V" = "${{ github.event.release.tag_name }}"
+      - name: Point the app's updater at this repository
+        shell: bash
+        run: node -e "const [o,r]=process.env.GITHUB_REPOSITORY.split('/');require('fs').writeFileSync('electron/release.json',JSON.stringify({owner:o,repo:r}))"
+      - run: npm ci
+      - run: npm run build
+      - run: npm test
+      - name: Build installer + portable zip
+        run: npx electron-builder --config electron-builder.config.cjs --win --publish never
+      - name: Attach to the release
+        shell: bash
+        run: gh release upload "${{ github.event.release.tag_name }}" release/*.exe release/*.zip release/latest.yml release/*.blockmap --clobber
