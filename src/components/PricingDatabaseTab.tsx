@@ -1,6 +1,6 @@
 import { useState, useMemo, useRef, useEffect, useCallback, forwardRef } from 'react';
 import { createPortal } from 'react-dom';
-import { Plus, Trash2, Search, X, Pencil, Check, ChevronDown, ChevronRight, Package, Tag, Ruler, FileText, Calendar, AlertCircle, Weight, AlertTriangle, RefreshCw, ArrowUpDown, Archive, RotateCcw, Phone, Mail, MapPin, Hash, User, Info, Link2, Layers, Unlink, BookOpen, History, Zap, BarChart3, Settings, CheckSquare, Square, FolderInput, RefreshCcw, Wand2 } from 'lucide-react';
+import { Plus, Trash2, Search, X, Pencil, Check, ChevronDown, ChevronRight, Package, Tag, Ruler, FileText, Calendar, AlertCircle, AlertTriangle, RefreshCw, ArrowUpDown, Archive, RotateCcw, Phone, Mail, MapPin, Hash, User, Info, Link2, Layers, Unlink, BookOpen, History, Zap, BarChart3, Settings, CheckSquare, FolderInput, RefreshCcw, Wand2 } from 'lucide-react';
 import MobileEditDialog from './MobileEditDialog';
 import MaterialWizard from './MaterialWizard';
 import { Button } from '@/components/ui/button';
@@ -12,8 +12,8 @@ import { toast } from 'sonner';
 import {
   AppState, Material, MaterialAlias,
   PriceEntry, SupplierQuote, CURRENCY_FORMAT, rebuildMaterials, isPriceEntryAssigned,
-  crossReferenceItems, EstimateItem, Category, MATERIAL_GROUPS, MaterialGroupName, inferMaterialGroup,
-  getAllMaterialGroups, DEFAULT_MATERIAL_GROUPS, UNIT_OPTIONS, generateKeywords, findSimilarMaterials,
+  crossReferenceItems, EstimateItem, Category, MaterialGroupName, inferMaterialGroup,
+  getAllMaterialGroups, DEFAULT_MATERIAL_GROUPS, UNIT_OPTIONS, findSimilarMaterials,
   CategoryMappingRule, DEFAULT_MAPPING_RULES, quoteOnlyEntryIds,
 } from '../types';
 import {
@@ -2260,7 +2260,7 @@ const MaterialRow = forwardRef<HTMLButtonElement, {
 });
 
 /* ─────────── Material Editor Content (shared between popup and mobile sheet) ─────────── */
-function MaterialEditorContent({ material, priceDatabase, onUpdate, allGroups, onAddPriceEntry, supplierQuotes, onUnmerge, childMaterials }: {
+function MaterialEditorContent({ material, priceDatabase, onUpdate, allGroups, onAddPriceEntry, onUnmerge, childMaterials }: {
   material: Material;
   priceDatabase: PriceEntry[];
   onUpdate: (u: Partial<Material>) => void;
@@ -2285,7 +2285,6 @@ function MaterialEditorContent({ material, priceDatabase, onUpdate, allGroups, o
 
   // Auto-save on blur
   const saveName = () => { const v = nameVal.trim(); if (v && v !== material.name) onUpdate({ name: v }); };
-  const saveUnit = () => { const v = unitVal.trim(); if (v && v !== material.unit) onUpdate({ unit: v }); };
   const saveWeight = () => { const w = parseFloat(weightVal) || 0; if (w !== material.weight) onUpdate({ weight: w }); };
   const [newGroup, setNewGroup] = useState<string | null>(null);
   const saveNewGroup = () => {

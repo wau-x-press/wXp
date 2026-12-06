@@ -1,5 +1,4 @@
 import { getViewChoice, setViewChoice, resolveViewMode, type ViewChoice } from './platform/viewMode';
-import { kv } from '@/platform/kv';
 import { useState, useEffect, useCallback, useRef, MouseEvent as ReactMouseEvent } from 'react';
 import SplitPackagePreview from './components/SplitPackagePreview';
 import { useUpload } from '@/platform/upload';
@@ -10,14 +9,13 @@ import { importDescriptionLibrary } from './descriptionLibrary';
 import { ADD_ITEM_EVENT } from './lib/cellNav';
 import ShortcutsGuide from './components/ShortcutsGuide';
 import PageHelpDesk from './components/PageHelpDesk';
-import { importIdeaStates } from './ideasScanner';
 import { importSearchPriority } from './lib/searchPriority';
 import { importCalcData } from './lib/calcStore';
 import { importSearchHistory } from './lib/searchHistory';
 import { importConfirmedLinks, getConfirmedLinks } from './myLinks';
 import { ensureDriveReady, withDriveRetry, isDriveAuthError, reportDriveUnavailable, handleNotPublished, warmUpDrive, getDriveState } from './lib/driveGuard';
 import { formatDistanceToNow } from 'date-fns';
-import { Settings, ClipboardList, FileText, TreePine, Receipt, Printer, ChevronDown, ChevronLeft, ChevronRight, Database, Calculator, Package, CloudUpload, CloudDownload, Loader2, Archive, AlertTriangle as AlertTriangleIcon, Download, LayoutDashboard, FileImage, Monitor, Smartphone, Layers, Newspaper, Home, Eye, GripVertical } from 'lucide-react';
+import { Settings, ClipboardList, TreePine, Receipt, Printer, ChevronDown, ChevronLeft, ChevronRight, Database, Calculator, Package, CloudUpload, CloudDownload, Loader2, Archive, AlertTriangle as AlertTriangleIcon, Download, LayoutDashboard, FileImage, Monitor, Smartphone, Layers, Newspaper, Home, Eye, GripVertical } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import Header from './components/Header';
 import LeftPanel from './components/LeftPanel';
@@ -41,7 +39,6 @@ import HelpGuide from './components/HelpGuide';
 import QuickCalculator from './components/QuickCalculator';
 import NotepadFab, { useNoteCount, TOGGLE_VOICE_NOTE_EVENT } from './components/NotepadFab';
 import NotificationLog from './components/NotificationLog';
-import SnapshotDialog from './components/SnapshotDialog';
 import TimberTab from './components/TimberTab';
 import SupplierCompare from './components/SupplierCompare';
 import PricingDatabaseTab from './components/PricingDatabaseTab';
@@ -54,14 +51,13 @@ import RentInvoiceEditor from './components/RentInvoiceEditor';
 import DashboardView from './components/DashboardView';
 import VersionHistoryDrawer from './components/VersionHistoryDrawer';
 import QuickSearch from './components/QuickSearch';
-import { UndoHistoryPanel } from './components/UndoHistory';
 import { describeChange } from './lib/historyLabel';
 import { appendChange, mergeChangeLogs } from './lib/changeLog';
-import { AppState, HistoryEntry, SavedProject, VersionEntry, crossReferenceItems, rebuildMaterials, PrintSheet } from './types';
+import { AppState, HistoryEntry, SavedProject, crossReferenceItems, rebuildMaterials, PrintSheet } from './types';
 import { recalculate } from './engine';
 import { setBoqCategories } from './lib/usedElsewhere';
 import { getDescriptionLibrary } from './descriptionLibrary';
-import { getInitialState, loadOverflowSession, snapshotsReady, saveState, clearState, defaultState, saveProjectVersion, loadProjectVersion, exportAllData, importProjects, getSavedProjects, migrateState, saveImportProvenance, mergeTeamData, restoreFromBackup, recordBackupDate, getLastBackupDate, dismissBackupPrompt, getLastDismissDate, defaultInvoice, defaultRentInvoice, getNotes, saveNotes, saveSnapshot, restoreSnapshot as restoreSnapshotFn, recordAutoSave, getLastAutoSaveTime, computeExportVersion, recordExportVersion, getLastExportVersion, getDefaultVersionHistory, analyzeBackupSize, formatBytes } from './store';
+import { getInitialState, loadOverflowSession, saveState, clearState, defaultState, saveProjectVersion, loadProjectVersion, exportAllData, importProjects, getSavedProjects, saveImportProvenance, mergeTeamData, restoreFromBackup, recordBackupDate, getLastBackupDate, dismissBackupPrompt, getLastDismissDate, defaultInvoice, getNotes, saveNotes, recordAutoSave, getLastAutoSaveTime, analyzeBackupSize, formatBytes } from './store';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
@@ -140,9 +136,7 @@ function AppMain() {
   const [showNotifications, setShowNotifications] = useState(false);
   const [showNotepad, setShowNotepad] = useState(false);
   const [helpQuery, setHelpQuery] = useState('');
-  const [showUndoHistory, setShowUndoHistory] = useState(false);
   const notepadCount = useNoteCount();
-  const [showSnapshots, setShowSnapshots] = useState(false);
   const [showVersionHistory, setShowVersionHistory] = useState(false);
   const [showSearch, setShowSearch] = useState(false);
   const [finalListOpen, setFinalListOpen] = useState(false);
@@ -158,7 +152,6 @@ function AppMain() {
     return () => window.removeEventListener(OPEN_FINAL_LIST_EVENT, h);
   }, []);
   const [showCalc, setShowCalc] = useState(false);
-  const [isExportingWorkspace, setIsExportingWorkspace] = useState(false);
   const [restoreConfirm, setRestoreConfirm] = useState<{ type: 'drive' | 'json' | 'archive'; file?: File; archiveId?: string } | null>(null);
   const [backupConfirm, setBackupConfirm] = useState(false);
   const [isOnline, setIsOnline] = useState(() => typeof navigator !== 'undefined' ? navigator.onLine : true);
@@ -189,23 +182,6 @@ function AppMain() {
     return () => { if (autoSaveTimerRef.current) clearInterval(autoSaveTimerRef.current); };
   }, []);
 
-  // Automatic safety snapshots: every 10 minutes (only if something changed) and when the tab is hidden/closed.
-  // Stored in IndexedDB, so a full browser session can never wipe them.
-  useEffect(() => {
-    let lastSnapped: AppState | null = null;
-    const autoSnap = () => {
-      const s = stateRef.current;
-      if (!s || s === lastSnapped) return;
-      lastSnapped = s;
-      const t = new Date().toLocaleString([], { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
-      snapshotsReady.then(() => saveSnapshot(s, `Auto-save ${t}`));
-    };
-    const first = setTimeout(() => { lastSnapped = stateRef.current; }, 5000);
-    const timer = setInterval(autoSnap, 10 * 60 * 1000);
-    const onHide = () => { if (document.visibilityState === 'hidden') autoSnap(); };
-    document.addEventListener('visibilitychange', onHide);
-    return () => { clearTimeout(first); clearInterval(timer); document.removeEventListener('visibilitychange', onHide); };
-  }, []);
 
   // Connect to Google Drive straight away, and again whenever the app comes back online or into view
   useEffect(() => {
@@ -301,20 +277,6 @@ function AppMain() {
     skipHistoryRef.current = false;
   }, []);
 
-  /** Go back to a saved point in the continuous change history (works across backups, exports and accounts) */
-  const restoreChange = useCallback((entryId: string) => {
-    setState(prev => {
-      const entry = prev.changeLog?.find(e => e.id === entryId);
-      if (!entry?.snapshot) return prev;
-      const label = `Went back to: ${entry.label}`;
-      let next = recalculate({ ...prev, ...entry.snapshot });
-      next = { ...next, changeLog: appendChange(prev.changeLog, label, next, authorRef.current) };
-      pushHistory(next, next.activeCategoryId, undefined, label);
-      stateRef.current = next;
-      return next;
-    });
-    toast.success('Restored that point — use Undo if you change your mind');
-  }, [pushHistory]);
 
   const printCurrent = () => {
     const s = stateRef.current;
@@ -325,7 +287,7 @@ function AppMain() {
   };
 
   const shortcutActionsRef = useRef({
-    openShortcuts: () => {}, toggleHelp: () => {}, backup: () => {}, exportWorkspace: () => {},
+    openShortcuts: () => {}, toggleHelp: () => {}, backup: () => {}, exportJson: () => {},
     toggleNotepad: () => {}, toggleLog: () => {}, goCategory: (_i: number) => {}, stepCategory: (_d: number) => {},
   });
   useEffect(() => {
@@ -369,7 +331,7 @@ function AppMain() {
         if (k === 'u') { e.preventDefault(); a.backup(); return; }
         if (k === 'o') { e.preventDefault(); a.toggleNotepad(); return; }
         if (k === 'l') { e.preventDefault(); a.toggleLog(); return; }
-        if (k === 'e') { e.preventDefault(); a.exportWorkspace(); return; }
+        if (k === 'e') { e.preventDefault(); a.exportJson(); return; }
       }
       const typing = !!(e.target as HTMLElement)?.closest?.('input,textarea,[contenteditable="true"]');
       if (k === 'z') {
@@ -480,23 +442,6 @@ function AppMain() {
   const handleSaveRef = useRef(handleSave);
   handleSaveRef.current = handleSave;
 
-  const handleSaveSnapshot = () => {
-    const snap = saveSnapshot(state);
-    notify('success', `Snapshot saved: "${snap.name}"`, { category: 'project' });
-  };
-
-  const handleRestoreSnapshot = (id: string) => {
-    const restored = restoreSnapshotFn(id);
-    if (restored) {
-      const r = recalculate(restored);
-      setState(r);
-      saveState(r);
-      historyRef.current = [{ state: r, changedTab: r.activeCategoryId }];
-      historyIndexRef.current = 0;
-      notify('success', 'Snapshot restored', { category: 'project' });
-    }
-  };
-
   const handleLoadProject = (id: string) => {
     const loaded = loadProjectVersion(id);
     if (loaded) {
@@ -557,32 +502,6 @@ function AppMain() {
     recordBackupDate();
   };
 
-  /** Import ONLY projects from a file; quotes, prices, materials and notes are merged in (never replaced or rolled back). */
-  const handleImportProjectsOnly = (file: File) => {
-    const reader = new FileReader();
-    reader.onload = e => {
-      try {
-        const data = upgradeBackup(JSON.parse(e.target?.result as string)).data;
-        const n = Array.isArray(data.projects) ? importProjects(data.projects as SavedProject[]) : 0;
-        const merged = mergeTeamData(stateRef.current, {
-          priceDatabase: data.priceDatabase || data.session?.priceDatabase || [],
-          supplierQuotes: data.supplierQuotes || data.session?.supplierQuotes || [],
-          materials: data.materials || data.session?.materials || [],
-        });
-        const ns = { ...stateRef.current, priceDatabase: merged.priceDatabase, supplierQuotes: merged.supplierQuotes, materials: merged.materials };
-        const added = (merged.priceDatabase.length - (stateRef.current.priceDatabase || []).length) + (merged.materials.length - (stateRef.current.materials || []).length);
-        setState(ns); saveState(ns);
-        notify('success', `${n} project(s) added. Your own quotes, prices and notes were kept${added > 0 ? ` (${added} missing item(s) filled in from the file)` : ''}.`, { category: 'restore' });
-      } catch (err: any) { notify('error', `Could not read that file: ${err?.message || 'invalid backup'}`, { category: 'restore' }); }
-    };
-    reader.readAsText(file);
-  };
-  const projectsOnlyRef = useRef<HTMLInputElement>(null);
-  useEffect(() => {
-    const h = () => projectsOnlyRef.current?.click();
-    window.addEventListener('wxp:import-projects-only', h);
-    return () => window.removeEventListener('wxp:import-projects-only', h);
-  }, []);
   // Rollover: when the app starts, whatever the wXp folder's database holds that this app does not is ADDED (never replaces).
   useEffect(() => {
     let cancelled = false;
@@ -666,7 +585,6 @@ function AppMain() {
 
         importErrorLog(data.errorLog);
         importDescriptionLibrary(data.descriptionLibrary);
-        importIdeaStates(data.ideaStates);
       importSearchPriority(data.searchPriority);
       importSearchHistory(data.searchHistory);
       importCalcData(data.calculator);
@@ -985,7 +903,6 @@ function AppMain() {
 
       importErrorLog(data.errorLog);
       importDescriptionLibrary(data.descriptionLibrary);
-      importIdeaStates(data.ideaStates);
       importSearchPriority(data.searchPriority);
       importSearchHistory(data.searchHistory);
       importCalcData(data.calculator);
@@ -1030,151 +947,12 @@ function AppMain() {
     }
   };
 
-  // Workspace Export — Save + Version Check + Backup to Drive + Export JSON in sequence
-  const [unsyncedDrawings, setUnsyncedDrawings] = useState<AppState['drawingRegister']>([]);
-  const [syncingDrawings, setSyncingDrawings] = useState(false);
-
-  const handleExportWorkspace = () => {
-    const unsynced = (stateRef.current.drawingRegister || []).filter(d => d.fileUrl && !d.driveFileId && !d.fileUrl.startsWith('data:'));
-    if (unsynced.length > 0) { setUnsyncedDrawings(unsynced); return; }
-    runExportWorkspace();
-  };
-
-  const syncDrawingsThenExport = async () => {
-    setSyncingDrawings(true);
-    try { await ensureDriveReady(); }
-    catch (e) {
-      reportDriveUnavailable('Drawing upload', e, 'backup');
-      setSyncingDrawings(false);
-      setUnsyncedDrawings([]);
-      runExportWorkspace();
-      return;
-    }
-    const { uploadDrawingToDrive } = await import('@/platform/api');
-    let register = [...(stateRef.current.drawingRegister || [])];
-    let failed = 0;
-    for (const d of unsyncedDrawings) {
-      try {
-        const res = await withDriveRetry(() => uploadDrawingToDrive({
-          fileUrl: d.fileUrl!,
-          fileName: [d.number, d.title].filter(Boolean).join(' - ') || 'Drawing',
-          projectName: stateRef.current.project.name || 'Untitled Project',
-          mimeType: d.fileType === 'pdf' ? 'application/pdf' : /\.png(\?|$)/i.test(d.fileUrl!) ? 'image/png' : 'image/jpeg',
-        }));
-        register = register.map(r => r.id === d.id ? { ...r, driveFileId: res.driveFileId, ...(res.thumbnailUrl ? { thumbnailUrl: res.thumbnailUrl } : {}) } : r);
-      } catch { failed++; }
-    }
-    update({ drawingRegister: register });
-    stateRef.current = recalculate({ ...stateRef.current, drawingRegister: register });
-    setSyncingDrawings(false);
-    setUnsyncedDrawings([]);
-    if (failed > 0) notify('warning', `${failed} drawing(s) could not be uploaded to the wXp folder — their files are kept as links in this backup.`, { category: 'backup' });
-    else notify('success', `${unsyncedDrawings.length} drawing(s) uploaded to the wXp folder`, { category: 'backup' });
-    runExportWorkspace();
-  };
-
-  const runExportWorkspace = async () => {
-    setIsExportingWorkspace(true);
-    const toastId = toast('Exporting workspace…', {
-      duration: Infinity,
-      description: '① Checking version…',
-      icon: <Loader2 className="w-4 h-4 animate-spin text-primary" />,
-    });
-
-    try {
-      // Step 0: Version auto-bump
-      const versionInfo = computeExportVersion(stateRef.current);
-      const sizeAnalysis = analyzeBackupSize(exportAllData(stateRef.current));
-      const sizeLabel = formatBytes(sizeAnalysis.totalBytes);
-      const sizeTop = sizeAnalysis.parts.filter(p => p.bytes > 0).slice(0, 4).map(p => `${p.label} ${formatBytes(p.bytes)}`).join(' · ');
-      const versionLabel = versionInfo.bumpType === 'none'
-        ? `v${versionInfo.version}`
-        : `v${versionInfo.version} (${versionInfo.bumpType} bump — ${versionInfo.newEntries} new update${versionInfo.newEntries !== 1 ? 's' : ''})`;
-
-      toast('Exporting workspace…', {
-        id: toastId,
-        duration: Infinity,
-        description: `✓ Version ${versionLabel} · ${sizeLabel}  ② Saving project…`,
-        icon: <Loader2 className="w-4 h-4 animate-spin text-primary" />,
-      });
-
-      // Step 1: Save
-      handleSave();
-      toast('Exporting workspace…', {
-        id: toastId,
-        duration: Infinity,
-        description: `✓ ${versionLabel}  ✓ Saved  ③ Backing up to the wXp folder…`,
-        icon: <Loader2 className="w-4 h-4 animate-spin text-primary" />,
-      });
-
-      // Step 2: Backup to Drive
-      const driveOk = await performBackupDrive();
-      const driveMark = driveOk ? '✓ Backup' : '✗ Backup failed';
-      toast('Exporting workspace…', {
-        id: toastId,
-        duration: Infinity,
-        description: `✓ ${versionLabel}  ✓ Saved  ${driveMark}  ④ Exporting JSON…`,
-        icon: <Loader2 className="w-4 h-4 animate-spin text-primary" />,
-      });
-
-      // Step 3: Merge any new hardcoded version history entries, record version, and add export entry BEFORE exporting JSON
-      let currentHistory = [...(stateRef.current.versionHistory || [])];
-      // Merge new default entries that may have been added in code but not yet synced to state
-      const existingIds = new Set(currentHistory.map(e => e.id));
-      for (const entry of getDefaultVersionHistory()) {
-        if (!existingIds.has(entry.id)) {
-          currentHistory.push(entry);
-        }
-      }
-      recordExportVersion(versionInfo.version, currentHistory.length + 1);
-
-      const exportEntry: VersionEntry = {
-        id: `vh_export_${Date.now()}`,
-        version: versionInfo.version,
-        timestamp: new Date().toISOString(),
-        title: `WXP v${versionInfo.version} — WS61 Export`,
-        description: `WXP workspace export — project saved, backed up to the wXp folder, and JSON exported.${versionInfo.bumpType !== 'none' ? ` Version ${versionInfo.bumpType} bump (${versionInfo.newEntries} new update${versionInfo.newEntries !== 1 ? 's' : ''} since last export).` : ''}`,
-        conversationLog: '',
-        continuationPrompt: '',
-      };
-      update({ versionHistory: [...currentHistory, exportEntry] });
-
-      // Step 4: Export JSON (now includes the version entry via stateRef)
-      handleExport();
-
-      if (!driveOk) {
-        toast.warning(`Workspace exported without Backup — ${versionLabel}`, {
-          id: toastId,
-          description: '✓ Version stamped  ✓ Saved  ✗ Backup failed  ✓ JSON exported',
-          duration: 8000,
-        });
-        notify('warning', `Workspace export (${versionLabel}) saved and exported JSON, but the the wXp folder backup failed — see the Activity Log for details`, { category: 'backup' });
-        return;
-      }
-      toast.success(`Workspace exported — ${versionLabel}`, {
-        id: toastId,
-        description: `✓ Version stamped  ✓ Saved  ✓ Backup  ✓ JSON exported · ${sizeLabel} — largest: ${sizeTop}`,
-        duration: 8000,
-      });
-      notify('success', `Workspace export complete (${versionLabel}) — project saved, backed up to the wXp folder, and JSON exported`, { category: 'backup' });
-    } catch (err: any) {
-      toast.error('Workspace export failed', {
-        id: toastId,
-        description: `Error: ${err?.message || 'Unknown error'}`,
-        duration: 8000,
-      });
-      notify('error', `Workspace export failed: ${err?.message || 'Unknown error'}`, { details: formatErrorDetails(err), category: 'backup' });
-    } finally {
-      setIsExportingWorkspace(false);
-    }
-  };
-
   // Handle restore confirmation
   const [bringBackDeleted, setBringBackDeleted] = useState(false);
   const handleRestoreConfirm = () => {
     if (!restoreConfirm) return;
     setIgnoreDeletionsOnce(bringBackDeleted); setBringBackDeleted(false);
-    const { type, file, archiveId } = restoreConfirm;
+    const { type, file } = restoreConfirm;
     setRestoreConfirm(null);
     if (type === 'drive') {
       handleRestoreDrive();
@@ -1195,7 +973,7 @@ function AppMain() {
     openShortcuts: () => setShowShortcuts(true),
     toggleHelp: () => setShowHelp(o => !o),
     backup: () => { if (!isDriveBackingUp) handleBackupDrive(); },
-    exportWorkspace: () => { if (!isExportingWorkspace) handleExportWorkspace(); },
+    exportJson: () => handleExport(),
     toggleNotepad: () => setShowNotepad(o => !o),
     toggleLog: () => setShowNotifications(o => !o),
     goCategory: (i: number) => { const c = state.categories[i]; if (c) goTab(c.id); },
@@ -1209,14 +987,13 @@ function AppMain() {
 
   return (
     <div className="h-screen flex flex-col bg-background overflow-hidden">
-      <input ref={projectsOnlyRef} type="file" accept=".json,application/json" className="hidden" onChange={e => { const f = e.target.files?.[0]; if (f) handleImportProjectsOnly(f); e.target.value = ''; }} />
       <input ref={jsonFallbackRef} type="file" accept=".json" className="hidden"
         onChange={e => { const f = e.target.files?.[0]; if (f) handleImportRequest(f); e.target.value = ''; }} />
       <Header state={state} onViewMode={m => chooseView(m)} viewChoice={viewChoice} onNewProject={() => setShowNewConfirm(true)}
         onPrint={() => setPrintSheet('summary')} onPrintSheet={setPrintSheet} onSave={handleSave} onOpenProjects={() => setShowProjects(true)}
         onUndo={handleUndo} onRedo={handleRedo} canUndo={canUndo} canRedo={canRedo}
         undoSteps={historyRef.current.map(h => ({ label: h.label, at: h.at }))} undoIndex={historyIndexRef.current}
-        onJumpHistory={jumpToHistory} onOpenHistoryPanel={() => setShowUndoHistory(true)}
+        onJumpHistory={jumpToHistory}
         onExport={handleExport} onImport={handleImportRequest}
         onBackupDrive={handleBackupDrive} onRestoreDrive={handleRestoreDriveRequest} onOpenArchives={() => setShowArchives(true)}
         onOpenHelp={() => setShowHelp(true)}
@@ -1227,14 +1004,10 @@ function AppMain() {
         onToggleNotepad={() => setShowNotepad(o => !o)}
         notepadCount={notepadCount}
         onOpenNotifications={() => setShowNotifications(true)}
-        onSaveSnapshot={handleSaveSnapshot}
-        onOpenSnapshots={() => setShowSnapshots(true)}
         autoSaveStatus={autoSaveStatus}
         lastSavedAt={lastSavedAt}
         isDriveBackingUp={isDriveBackingUp} isDriveRestoring={isDriveRestoring}
         onOpenVersionHistory={() => setShowVersionHistory(true)}
-        onExportWorkspace={handleExportWorkspace}
-        isExportingWorkspace={isExportingWorkspace}
         savedProjects={savedProjects} onSwitchProject={handleLoadProject} />
 
       {/* Main content */}
@@ -1373,8 +1146,6 @@ function AppMain() {
       <PageHelpDesk open={showPageHelp} onOpenChange={setShowPageHelp} pageId={state.activeCategoryId}
         isBoqCategory={state.categories.some(c => c.id === state.activeCategoryId)}
         onOpenFullGuide={() => setShowHelp(true)} />
-      <UndoHistoryPanel open={showUndoHistory} onOpenChange={setShowUndoHistory}
-        log={state.changeLog || []} onRestore={restoreChange} />
       <QuickCalculator open={showCalc} onClose={() => setShowCalc(false)} />
       <NotepadFab open={showNotepad} onClose={() => setShowNotepad(false)} context={noteContext} />
       <NotificationLog open={showNotifications} onOpenChange={setShowNotifications} />
@@ -1395,55 +1166,22 @@ function AppMain() {
           { id: 'voice', label: 'Record voice note', hint: 'Ctrl+Shift+Space', run: () => window.dispatchEvent(new Event(TOGGLE_VOICE_NOTE_EVENT)) },
           { id: 'notepad', label: 'Open Notepad', hint: 'Ctrl+Shift+O', run: () => setShowNotepad(true) },
           { id: 'backup', label: 'Back up to the wXp folder', hint: 'Ctrl+Shift+U', run: () => shortcutActionsRef.current.backup() },
-          { id: 'export', label: 'Export Workspace', hint: 'Ctrl+Shift+E', run: () => shortcutActionsRef.current.exportWorkspace() },
-          { id: 'json', label: 'Export JSON backup', run: handleExport },
+          { id: 'json', label: 'Export JSON (save file)', hint: 'Ctrl+Shift+E', run: handleExport },
           { id: 'restore', label: 'Restore from the wXp folder', run: handleRestoreDriveRequest },
           { id: 'archives', label: 'Browse backup archives', run: () => setShowArchives(true) },
           { id: 'projects', label: 'Open Projects', run: () => setShowProjects(true) },
           { id: 'new', label: 'New project', run: () => setShowNewConfirm(true) },
           { id: 'undo', label: 'Undo', hint: 'Ctrl+Z', run: handleUndo },
           { id: 'redo', label: 'Redo', hint: 'Ctrl+Shift+Z', run: handleRedo },
-          { id: 'history', label: 'Change History (undo list)', run: () => setShowUndoHistory(true) },
           { id: 'buildVersion', label: 'Add build version (compare builds)', run: () => { const c = state.categories.find(x => x.id === state.activeCategoryId) || state.categories[0]; if (c) goTab(c.id); setTimeout(() => window.dispatchEvent(new Event('wxp:add-build-version')), 250); } },
           { id: 'priceBuild', label: 'Price active build (new hardware quote)', run: () => { const c = state.categories.find(x => x.id === state.activeCategoryId) || state.categories[0]; if (c) goTab(c.id); setTimeout(() => window.dispatchEvent(new CustomEvent('wxp:open-build-pricing', { detail: { buildId: state.activeVersionId ?? state.buildVersions[0]?.id } })), 250); } },
           { id: 'finalList', label: 'Open Final List (best price across hardwares)', run: () => openFinalList() },
           { id: 'finalPackage', label: 'Open Final Package (all documents as one PDF)', run: () => openFinalPackage() },
           { id: 'log', label: 'Activity Log', hint: 'Ctrl+Shift+L', run: () => setShowNotifications(true) },
           { id: 'versions', label: 'Version History', run: () => setShowVersionHistory(true) },
-          { id: 'snapshots', label: 'Snapshots', run: () => setShowSnapshots(true) },
           { id: 'shortcuts', label: 'Keyboard Shortcuts guide', hint: '?', run: () => setShowShortcuts(true) },
           { id: 'help', label: 'Help Guide', hint: 'Ctrl+/', run: () => { setHelpQuery(''); setShowHelp(true); } },
         ]} />
-      <SnapshotDialog open={showSnapshots} onOpenChange={setShowSnapshots} onRestore={handleRestoreSnapshot} />
-
-      {/* Unsynced drawings warning — before Export Workspace */}
-      <AlertDialog open={unsyncedDrawings.length > 0} onOpenChange={(open) => { if (!open && !syncingDrawings) setUnsyncedDrawings([]); }}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle className="flex items-center gap-2">
-              <AlertTriangleIcon className="w-5 h-5 text-warning" />
-              {unsyncedDrawings.length} drawing{unsyncedDrawings.length === 1 ? '' : 's'} not in the wXp folder
-            </AlertDialogTitle>
-            <AlertDialogDescription className="space-y-2">
-              <span className="block">These drawings have a file that hasn't been copied to the wXp folder yet, so it may not come back after a restore:</span>
-              <span className="block text-foreground font-medium">
-                {unsyncedDrawings.slice(0, 5).map(d => [d.number, d.title].filter(Boolean).join(' — ') || 'Untitled drawing').join(', ')}
-                {unsyncedDrawings.length > 5 ? ` and ${unsyncedDrawings.length - 5} more` : ''}
-              </span>
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter className="flex-col sm:flex-row gap-2">
-            <AlertDialogCancel disabled={syncingDrawings}>Cancel</AlertDialogCancel>
-            <Button variant="outline" disabled={syncingDrawings} onClick={() => { setUnsyncedDrawings([]); runExportWorkspace(); }}>
-              Export Anyway
-            </Button>
-            <Button disabled={syncingDrawings} onClick={syncDrawingsThenExport}>
-              {syncingDrawings ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <CloudUpload className="w-4 h-4 mr-1.5" />}
-              {syncingDrawings ? 'Uploading…' : 'Upload to the wXp folder First'}
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
 
       {/* Restore confirmation — always shown before any restore */}
       <AlertDialog open={!!restoreConfirm} onOpenChange={(open) => { if (!open) setRestoreConfirm(null); }}>
@@ -1975,7 +1713,6 @@ function ArchiveBrowserDialog({ open, onOpenChange, currentState, onRestore }: {
       const projectCount = Array.isArray(data.projects) ? importProjects(data.projects as SavedProject[]) : 0;
       importErrorLog(data.errorLog);
       importDescriptionLibrary(data.descriptionLibrary);
-      importIdeaStates(data.ideaStates);
       importSearchPriority(data.searchPriority);
       importSearchHistory(data.searchHistory);
       importCalcData(data.calculator);

@@ -15,8 +15,8 @@ import {
   Rocket, ClipboardList, Package, TreePine, Receipt,
   Printer, Keyboard, StickyNote, BarChart3,
   Settings, FileImage, Newspaper, Unlink, Lightbulb,
-  ArrowRightLeft, Smartphone, Menu, CloudUpload, CloudDownload,
-  Archive, Download, Upload, HardDrive, Shield, ChevronRight, Search, X,
+  ArrowRightLeft, Smartphone, Menu, CloudUpload, 
+  Download, Upload, HardDrive, Shield, ChevronRight, Search, X,
   Wand2, Trophy } from 'lucide-react';
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { SHORTCUT_GROUPS } from '../shortcuts';
@@ -47,7 +47,7 @@ export const HELP_TOPICS: { title: string; keywords: string }[] = [
   { title: 'Notepad & Voice Notes', keywords: 'notes record voice transcript ctrl+shift+space shortcut fixed' },
   { title: 'Build Versions & Comparison', keywords: 'build version compare build 2 alternative quantities base hardware price' },
   { title: 'Final List (Best Price)', keywords: 'final list best price cheapest hardware supplier compare override overview showing estimate locked' },
-  { title: 'Undo & Change History', keywords: 'undo redo history jump back steps' },
+  { title: 'Undo & Change History', keywords: 'undo redo history jump back steps restore point' },
   { title: 'Global Search', keywords: 'search ctrl+k find filter amounts files functions recent history' },
   { title: 'Backup & Restore', keywords: 'save file json export import archives rollover database restore merge newest deleted' },
   { title: "What's Included in Backups", keywords: 'backup contents save file' },
@@ -138,6 +138,10 @@ const Sub = ({ children }: { children: React.ReactNode }) => (
 
 /* What's New — newest first. One short line each. Add a line with every update. */
 const WHATS_NEW: { v: string; items: string[] }[] = [
+  { v: '5.3.0', items: [
+    'Tidy-up: removed the 💡 Smart Assistant (Ideas + Efficiency), Export Workspace, Print Package (All), Import projects only, Snapshots and the Change History panel. They will be rebuilt properly later.',
+    'Ctrl+Shift+E now exports the JSON save file. Final Package replaces Print Package.',
+  ] },
   { v: '5.2.2', items: [
     'Phone toolbar buttons no longer overlap; backup messages say wXp folder instead of Drive.',
   ] },
@@ -445,8 +449,7 @@ export default function HelpGuide({ open, onOpenChange, onOpenShortcuts, initial
             <Section icon={<ArrowRightLeft className="w-4 h-4" />} title="Undo & Change History">
               <R l="Undo / Redo" d="Ctrl+Z and Ctrl+Shift+Z, or the arrows in the header." />
               <R l="▾ list" d="Tap the small ▾ next to Undo/Redo to see recent changes (e.g. 'Edited qty on 3.2'). Tap one to jump straight there." />
-              <R l="Full history" d="Edit → Change History, or Ctrl+K → Change History. The current step is highlighted; greyed steps can still be redone." />
-              <Tip>History covers this session. For a lasting restore point, use File → Save Snapshot.</Tip>
+              <Tip>Undo covers this session. For a lasting restore point use Backup to wXp folder (keeps the last 10 in Backups/History) or File → Export JSON. (v5.3: Snapshots and the Change History panel were removed.)</Tip>
             </Section>
 
             {/* ── Global Search ── */}

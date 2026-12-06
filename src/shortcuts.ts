@@ -26,7 +26,7 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
       { keys: [['?']], desc: 'Open this Shortcuts guide.' },
       { keys: [['Mod', '/']], desc: 'Open / close the Help Guide.' },
       { keys: [['Mod', 'Shift', 'U']], desc: 'Back up to the wXp folder now.' },
-      { keys: [['Mod', 'Shift', 'E']], desc: 'Export Workspace (save + Backup + JSON).' },
+      { keys: [['Mod', 'Shift', 'E']], desc: 'Export JSON (save file).' },
       { keys: [['Mod', 'Shift', 'O']], desc: 'Open / close the Notepad.' },
       { keys: [['Mod', 'Shift', 'L']], desc: 'Open / close the Activity Log.' },
       { keys: [['Alt', '1…9']], desc: 'Jump to BOQ category tab 1–9.' },

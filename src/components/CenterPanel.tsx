@@ -1,12 +1,11 @@
 import { useState, useRef, useEffect, useMemo, Fragment } from 'react';
-import { Plus, Trash2, Receipt, TreePine, Pencil, Check, X, GripVertical, ChevronUp, ChevronDown, ChevronLeft, ChevronRight, MoreVertical, Copy, FileEdit, Lock, Unlock, LayoutGrid, List, Search, Link2, Database, AlertTriangle, FileImage, Layers, Newspaper, ClipboardList, Home, Eye, Printer, RefreshCw, FileText, Columns, Tag, Info } from 'lucide-react';
+import { Plus, Trash2, Receipt, TreePine, Pencil, Check, X, GripVertical, ChevronUp, ChevronDown, ChevronLeft, ChevronRight, MoreVertical, Copy, FileEdit, Lock, Unlock, LayoutGrid, Search, Link2, Database, AlertTriangle, FileImage, Layers, Newspaper, ClipboardList, Home, Eye, Printer, RefreshCw, FileText, Columns, Tag, Info } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { Switch } from '@/components/ui/switch';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
-import { AppState, EstimateItem, BuildVersion, CURRENCY_FORMAT, UNIT_OPTIONS, fuzzyMatchScore, RateSource, PriceEntry, Material, findMaterialByDescription, incrementDescriptionUse, rebuildMaterials, PrintSheet, inferMaterialGroup, normalizeSize, getBestPrice, Category } from '../types';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { getCategorySubtotal, getMaterialsTotal, getGrandTotal, getVersionCategorySubtotal, getVersionGrandTotal, getVersionItemQty, getVersionItemTotal, getVersionItemRate, isRemovedInVersion } from '../engine';
+import { AppState, EstimateItem, BuildVersion, CURRENCY_FORMAT, UNIT_OPTIONS, RateSource, PriceEntry, Material, findMaterialByDescription, incrementDescriptionUse, PrintSheet, inferMaterialGroup, normalizeSize, getBestPrice } from '../types';
+import { getCategorySubtotal, getGrandTotal, getVersionGrandTotal, getVersionItemQty, getVersionItemTotal, getVersionItemRate, isRemovedInVersion } from '../engine';
 import BuildPricingDialog from './BuildPricingDialog';
 import FinalListDialog from './FinalListDialog';
 import { computeFinalList } from '../lib/finalList';
@@ -2031,7 +2030,7 @@ onRateUnconfirmed={() => onUpdate(item.overrides?.rateOverridden ? { rateSource:
 }
 
 /* ---- Bottom Bar ---- */
-function BottomBar({ activeCat, state, isMobile, versions, activeVersion, onAddItem, onAddVersion, onChange, boqView, onBoqViewChange }: {
+function BottomBar({ activeCat, state, isMobile, versions, activeVersion, onAddItem, onAddVersion, onChange }: {
   activeCat: { items: EstimateItem[]; id: string; label: string };
   state: AppState; isMobile: boolean;
   versions: BuildVersion[]; activeVersion: BuildVersion | null;
@@ -2114,61 +2113,8 @@ function BottomBar({ activeCat, state, isMobile, versions, activeVersion, onAddI
 }
 
 /* ---- Price Lookup Popover ---- */
-function PriceLookupPopover({ description, size, priceDatabase, onSelect, disabled }: {
-  description: string; size: string; priceDatabase: PriceEntry[];
-  onSelect: (rate: number, source: RateSource) => void; disabled?: boolean;
-}) {
-  const [open, setOpen] = useState(false);
-  const matches = priceDatabase
-    .map(entry => ({ entry, score: fuzzyMatchScore(description, size, entry) }))
-    .filter(m => m.score >= 2)
-    .sort((a, b) => b.score - a.score)
-    .slice(0, 10);
-
-  return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <button className="text-muted-foreground hover:text-primary shrink-0 min-w-[20px] min-h-[20px] flex items-center justify-center"
-          title="Lookup price from database" aria-label="Lookup price from database" disabled={disabled}>
-          <Database className="w-3 h-3" />
-        </button>
-      </PopoverTrigger>
-      <PopoverContent className="w-72 p-0 text-xs" align="end">
-        <div className="px-3 py-2 border-b border-border">
-          <p className="font-medium text-foreground">Price Lookup</p>
-          <p className="text-[10px] text-muted-foreground mt-0.5">Matching: "{description}"</p>
-        </div>
-        <div className="max-h-48 overflow-auto">
-          {matches.length === 0 ? (
-            <div className="px-3 py-4 text-center text-muted-foreground">No matching prices in database</div>
-          ) : matches.map(({ entry, score }) => (
-            <button key={entry.id} className="w-full px-3 py-1.5 text-left hover:bg-muted/50 flex items-center justify-between border-b border-border/20"
-              onClick={() => {
-                onSelect(entry.rate, { priceEntryId: entry.id, supplierName: entry.supplierName, quoteRef: entry.quoteRef });
-                setOpen(false);
-              }}>
-              <div className="min-w-0 flex-1">
-                <div className="text-foreground truncate">{entry.description}</div>
-                <div className="text-[10px] text-muted-foreground">{entry.supplierName} · {entry.size || '—'}</div>
-              </div>
-              <div className="text-primary font-mono font-semibold shrink-0 ml-2">{CURRENCY_FORMAT(entry.rate)}</div>
-            </button>
-          ))}
-        </div>
-      </PopoverContent>
-    </Popover>
-  );
-}
 
 /* ---- Rate Source Indicator ---- */
-function RateSourceBadge({ source }: { source?: RateSource }) {
-  if (!source) return null;
-  return (
-    <span className="inline-flex items-center shrink-0" title={`Rate from ${source.supplierName}${source.quoteRef ? ` — ${source.quoteRef}` : ''}`}>
-      <Link2 className="w-3 h-3 text-success" />
-    </span>
-  );
-}
 
 /* ---- Top-level tab group + sub-navigation ---- */
 

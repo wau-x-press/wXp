@@ -13,9 +13,9 @@
 
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import {
-  Layers, ArrowDown, Package, Tag, Ruler, FileText,
-  AlertCircle, RefreshCw, Lightbulb, TreePine, BarChart3,
-  ArrowRightLeft, Unlink, History, Zap, Search,
+  Layers, ArrowDown, Package, FileText,
+  AlertCircle, Lightbulb, TreePine, BarChart3,
+  ArrowRightLeft, Zap,
 } from 'lucide-react';
 
 interface Props {

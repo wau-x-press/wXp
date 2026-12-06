@@ -1,35 +1,10 @@
-import { z } from 'zod';
 import { getFile, blobForUrl } from '../files';
 function bytesToB64(bytes: Uint8Array): string { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000)); return btoa(s); }
 import { PDFDocument, StandardFonts, rgb, degrees, PDFPage, PDFFont, PDFImage, pushGraphicsState, popGraphicsState, concatTransformationMatrix, rectangle, clip, endPath } from 'pdf-lib';
 
 const MM = 2.8346; // 1mm in PDF points
 
-const previewPositionSchema = z.object({
-  x: z.number(),
-  y: z.number(),
-  scale: z.number(),
-  rotation: z.number(),
-  crop: z.object({ l: z.number(), t: z.number(), r: z.number(), b: z.number() }).optional(),
-  locked: z.boolean().optional(),
-  stamp: z.object({ x: z.number(), y: z.number() }).optional(),
-}).optional();
 
-const drawingSchema = z.object({
-  number: z.string(),
-  title: z.string(),
-  revision: z.string(),
-  date: z.string(),
-  status: z.string(),
-  fileUrl: z.string().optional(),
-  driveFileId: z.string().optional(),
-  fileType: z.string().optional(),
-  scale: z.string().optional(),
-  paperSize: z.enum(['A3', 'A4']).optional(),
-  orientation: z.enum(['landscape', 'portrait']).optional(),
-  previewPosition: previewPositionSchema,
-  images: z.array(z.object({ url: z.string(), title: z.string() })).optional(),
-});
 
 /* Mirrors sketchGridCells in src/lib/drawingSheet.ts (mm, cells from the viewport's top-left) */
 const SK_GAP = 4, SK_CAP = 5;
@@ -53,25 +28,6 @@ function sketchGridCells(count: number, vpW: number, vpH: number) {
   });
 }
 
-const titleBlockSchema = z.object({
-  designedBy: z.string(),
-  drawnBy: z.string(),
-  checkedBy: z.string(),
-  projectName: z.string(),
-  drawingTitle: z.string().optional(),
-  jobNo: z.string(),
-  sheetNo: z.string().optional(),
-  issue: z.string(),
-  client: z.string(),
-  date: z.string(),
-  scale: z.string(),
-  companyName: z.string(),
-  companyAddress: z.string().optional(),
-  companyEmail: z.string().optional(),
-  companyPhone: z.string().optional(),
-  companyTagline: z.string().optional(),
-  companyLogoUrl: z.string().optional(),
-});
 
 /** Fetch file bytes — from the local store (driveFileId "local:<id>") or a URL (wxp-files/…, blob:, data:, https:). */
 async function fetchDrawingBytes(dwg: { fileUrl?: string; driveFileId?: string }): Promise<Uint8Array | null> {

@@ -12,7 +12,6 @@ export class NotYetAvailableError extends Error {
     this.name = 'NotYetAvailableError';
   }
 }
-const todo = (feature: string, step: number) => async (_input?: any): Promise<any> => { throw new NotYetAvailableError(feature, step); };
 
 // ── PDF (step 5) — all built in the browser: pdf-lib for composed PDFs, html2canvas + pdf-lib for HTML pages
 export const generateGenericPdf = async (input: { html: string; fileName: string }): Promise<{ url: string; fileName: string }> =>

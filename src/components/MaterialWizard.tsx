@@ -6,7 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { toast } from 'sonner';
 import {
-  AppState, Material, MaterialAlias, PriceEntry,
+  AppState, Material, PriceEntry,
   UNIT_OPTIONS, CURRENCY_FORMAT, getAllMaterialGroups, inferMaterialGroup, normalizeSize,
 } from '../types';
 

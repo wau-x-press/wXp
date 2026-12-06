@@ -5,7 +5,6 @@ import { Plus, Trash2, Upload, Loader2, GripVertical, Printer, Eye, X, ZoomIn, Z
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { Slider } from '@/components/ui/slider';
 import { useUpload } from '@/platform/upload';
 import { upload3dDraft } from '@/platform/api';
 import { DraftSketch, AppState, DraftSettings, defaultDraftSettings, draftExtras } from '../types';

@@ -1,42 +1,6 @@
 import { inkBlack } from './inkBlack';
-import { z } from 'zod';
 import { renderHtmlToPdf } from './renderHtml';
 
-const inputSchema = z.object({
-  plain: z.boolean().optional(),
-  invoice: z.object({
-    companyName: z.string(),
-    companyAddress: z.string(),
-    companyPhone: z.string(),
-    companyEmail: z.string(),
-    invoiceNo: z.string(),
-    invoiceDate: z.string(),
-    lineItems: z.array(z.object({ id: z.string(), description: z.string(), percentage: z.number(), amount: z.number() })),
-    notes: z.string(),
-    useDefaultBranding: z.boolean(),
-    customLogoUrl: z.string(),
-    accountName: z.string(),
-    accountNumber: z.string(),
-    bankName: z.string(),
-    bankBranch: z.string(),
-    gstEnabled: z.boolean(),
-    percentageBase: z.enum(['project', 'materials']),
-    showPayments: z.boolean(),
-    paymentsReceived: z.array(z.object({ id: z.string(), description: z.string(), amount: z.number(), date: z.string() })),
-    signature: z.string(),
-    useDigitalSignature: z.boolean(),
-    extraCharges: z.array(z.object({ id: z.string(), description: z.string(), amount: z.number(), billNow: z.boolean(), note: z.string().optional() })).optional(),
-    showFeeBasis: z.boolean().optional(),
-  }),
-  project: z.object({
-    name: z.string(),
-    client: z.string(),
-    contractor: z.string(),
-    location: z.string(),
-    referenceNo: z.string(),
-  }),
-  base: z.number(),
-});
 
 const esc = (s: unknown) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const safeNum = (n: unknown) => { const v = Number(n); return Number.isFinite(v) ? v : 0; };

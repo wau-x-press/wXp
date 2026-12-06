@@ -910,7 +910,7 @@ export function draftPageDims(paperSize: 'A4' | 'A3', orientation: DraftOrientat
   return orientation === 'landscape' ? { w: long, h: short } : { w: short, h: long };
 }
 
-export type PrintSheet = 'summary' | 'full' | 'materials' | 'timber' | 'invoice' | 'rentInvoice' | 'cover' | 'drawings' | 'drawingsPreview' | '3dDraft' | 'poster' | 'photoId' | 'transmittal' | 'package';
+export type PrintSheet = 'summary' | 'full' | 'materials' | 'timber' | 'invoice' | 'rentInvoice' | 'cover' | 'drawings' | 'drawingsPreview' | '3dDraft' | 'poster' | 'photoId' | 'transmittal';
 
 export interface VersionEntry {
   id: string;
@@ -1090,9 +1090,7 @@ export function rebuildMaterials(
     )],
   }));
 
-  const existingById = new Map(existing.map(m => [m.id, m]));
   // Also index existing by name (lowercase) for matching
-  const existingByName = new Map(existing.map(m => [m.name.toLowerCase(), m]));
 
   // Collect all entry IDs already claimed by existing materials
   const claimedIds = new Set<string>();
@@ -1160,7 +1158,7 @@ export function rebuildMaterials(
   });
 
   // Create new materials from remaining unclaimed groups
-  for (const [key, entries] of groups) {
+  for (const [, entries] of groups) {
     if (entries.length === 0) continue;
     const name = entries[0].description;
 

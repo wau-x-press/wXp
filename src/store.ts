@@ -1,15 +1,13 @@
 import { kv } from '@/platform/kv';
 import { getErrorLogForExport } from './notificationStore';
-import { idbGet, idbPut } from './platform/idb';
 import { onStorageError } from './platform/kv';
 import { stampSchema } from './platform/schema';
 import { getDescriptionLibrary } from './descriptionLibrary';
-import { getIdeaStates } from './ideasScanner';
 import { getSearchPriority } from './lib/searchPriority';
 import { getCalcData } from './lib/calcStore';
 import { getSearchHistory } from './lib/searchHistory';
 import { getConfirmedLinks } from './myLinks';
-import { AppState, SavedProject, InvoiceData, RentInvoiceData, CoverPageData, PosterData, PhotoIdData, TitleBlockData, TransmittalData, rebuildMaterials, inferMaterialGroup, Material, findSimilarMaterials, VersionEntry, AutoSaveSnapshot, BOQTemplate, Category, defaultDraftSettings, defaultDrawingSettings, resolveCoverSettings } from './types';
+import { AppState, SavedProject, InvoiceData, RentInvoiceData, CoverPageData, PosterData, PhotoIdData, TitleBlockData, TransmittalData, rebuildMaterials, inferMaterialGroup, Material, VersionEntry, BOQTemplate, Category, defaultDraftSettings, defaultDrawingSettings, resolveCoverSettings } from './types';
 import { getDefaultCategories } from './data/defaults';
 import { applyNoteRemovals, applyRemovals, getTombstones, idsOf, mergeDatabase, mergeTombstones, newNotes, saveTombstones, takeIgnoreDeletions, peekIgnoreDeletions, type IdSnapshot, type MergeReport } from './platform/rollover';
 import { toSaveFile } from './platform/saveFile';
@@ -880,7 +878,6 @@ export function exportAllData(
     notes: getNotes(),
     errorLog: getErrorLogForExport(),
     descriptionLibrary: getDescriptionLibrary(),
-    ideaStates: getIdeaStates(),
     searchPriority: getSearchPriority(),
     searchHistory: getSearchHistory(),
     calculator: getCalcData(),
@@ -911,74 +908,11 @@ export function getImportProvenance(): ImportProvenance | null {
 
 /* ── Version History ── */
 
-/* ── Auto-Save Snapshots ── */
-const SNAPSHOTS_KEY = 'wxp_snapshots_v1';
-const MAX_SNAPSHOTS = 30;
+/* ── Auto-save time ── */
 const AUTO_SAVE_KEY = 'wxp_last_autosave';
-const IDB_SNAPSHOTS_KEY = 'list';
-
-/* Snapshots live in IndexedDB (hundreds of MB) — never in the small ~5 MB localStorage,
- * so a large session can no longer push them out. Kept in memory for instant access. */
-let snapshotCache: AutoSaveSnapshot[] = [];
-export const snapshotsReady: Promise<void> = (async () => {
-  try {
-    const stored = (await idbGet<AutoSaveSnapshot[]>('snapshots', IDB_SNAPSHOTS_KEY)) || [];
-    let legacy: AutoSaveSnapshot[] = [];
-    try { legacy = JSON.parse(kv.getItem(SNAPSHOTS_KEY) || '[]'); } catch { /* ignore */ }
-    const seen = new Set<string>();
-    snapshotCache = [...snapshotCache, ...stored, ...legacy]
-      .filter(s => s && !seen.has(s.id) && seen.add(s.id))
-      .sort((a, b) => b.timestamp.localeCompare(a.timestamp))
-      .slice(0, MAX_SNAPSHOTS);
-    await idbPut('snapshots', IDB_SNAPSHOTS_KEY, snapshotCache);
-    kv.removeItem(SNAPSHOTS_KEY);
-  } catch (e) { console.error('Could not load snapshots', e); }
-  // Ask the browser not to evict this app's data when the disk gets low
-  try { await navigator.storage?.persist?.(); } catch { /* not supported */ }
-})();
-
-export function getSnapshots(): AutoSaveSnapshot[] {
-  return snapshotCache;
-}
-
-function persistSnapshots(snapshots: AutoSaveSnapshot[]) {
-  snapshotCache = snapshots;
-  idbPut('snapshots', IDB_SNAPSHOTS_KEY, snapshots).catch(e => {
-    console.error('Snapshot save failed', e);
-    import('sonner').then(({ toast }) => toast.error('Could not save a snapshot — export your workspace (JSON) to keep a safe copy.'));
-  });
-}
-
-/** Snapshots no longer share localStorage with the session — just clear any legacy copy. */
-function trimSnapshots(_keep: number) {
-  kv.removeItem(SNAPSHOTS_KEY);
-}
-
-export function saveSnapshot(state: AppState, name?: string): AutoSaveSnapshot {
-  const snapshots = [...getSnapshots()];
-  const snap: AutoSaveSnapshot = {
-    id: `snap_${Date.now()}`,
-    name: name || `Snapshot ${snapshots.length + 1}`,
-    timestamp: new Date().toISOString(),
-    projectName: state.project.name || 'Untitled Project',
-    state,
-  };
-  snapshots.unshift(snap);
-  // Cap at MAX_SNAPSHOTS
-  while (snapshots.length > MAX_SNAPSHOTS) snapshots.pop();
-  persistSnapshots(snapshots);
-  return snap;
-}
-
-export function deleteSnapshot(id: string) {
-  const snapshots = getSnapshots().filter(s => s.id !== id);
-  persistSnapshots(snapshots);
-}
-
-export function restoreSnapshot(id: string): AppState | null {
-  const snap = getSnapshots().find(s => s.id === id);
-  return snap ? snap.state : null;
-}
+// Ask the browser not to evict this app's data when the disk gets low.
+// (v5.3: the old in-app Snapshots were removed; anything already stored stays untouched in IndexedDB.)
+(async () => { try { await navigator.storage?.persist?.(); } catch { /* not supported */ } })();
 
 export function getLastAutoSaveTime(): string | null {
   return kv.getItem(AUTO_SAVE_KEY);
@@ -1072,6 +1006,15 @@ export function deleteTemplate(id: string) {
 
 export function getDefaultVersionHistory(): VersionEntry[] {
   return [
+    {
+      "id": "vh_530",
+      "version": "5.3.0",
+      "timestamp": "2026-12-07T03:30:00+10:00",
+      "title": "Tidy-up: duplicate and old features removed",
+      "description": "Removed features that were left over from the Zite days or did the same job as something else, so the app is simpler and lighter. Gone: the 💡 Smart Assistant (Ideas scanner and Efficiency tab), Export Workspace (use Backup to wXp folder or File → Export JSON; Ctrl+Shift+E now exports the JSON save file), Print Package (All) (Final Package replaces it), Import projects only (every import already keeps your quotes and prices), Snapshots including the automatic 10-minute restore points (use Backup to wXp folder, which keeps the last 10, or Export JSON), and the Change History panel (the Undo ▾ list stays). Version History moved into the Help menu. About 450 lines of unused code were deleted. Nothing in your projects, prices, quotes, materials or notes is changed. These features can be rebuilt properly later.",
+      "conversationLog": "Deleted: src/ideasScanner.ts, src/efficiencyInsights.ts, components/IdeasButton.tsx, components/SnapshotDialog.tsx, lib/pdfInk.ts, UndoHistoryPanel, PackageSheet ('package' PrintSheet), App handleExportWorkspace/runExportWorkspace + unsynced-drawings dialog, handleImportProjectsOnly + wxp:import-projects-only, auto-snapshot timer, store snapshot functions (navigator.storage.persist kept). Header: Workspace menu removed (Version History now in Help), Edit menu Undo/Redo only. Unused imports/locals removed with TypeScript's own codefixes (unusedIdentifier_deleteImports, unusedIdentifier_delete); tsconfig.app.json noUnusedLocals: true. JS bundle 3.95 MB -> 3.90 MB. Verified: tsc, vitest 41/41, golden 11/11, Electron e2e + import e2e ALL PASSED, 60-screen crawl at desktop/laptop/phone with 0 errors, menus and Ctrl+Shift+E checked.",
+      "continuationPrompt": "# Prompt for the next chat (paste this, then attach wxp-source-v5.3.0.zip)\n\nI use wXp in Papua New Guinea (timezone UTC+10, currency PNG Kina \"K\"). Attached is the source of **wXp v5.3.0**, my standalone estimating app (React + Vite + TypeScript + Tailwind + Radix/shadcn). Read README.md first, then docs/WINDOWS_AND_GITHUB_GUIDE.md, then the newest entries in Version History (src/store.ts, getDefaultVersionHistory).\n\nRules that must always hold:\n- One codebase for web, Windows .exe (Electron) and Android .apk (Capacitor). Features are built and tested on the web app first (desktop/laptop views for the .exe, phone view for the .apk), then the same code ships to all three.\n- Data: IndexedDB through src/platform/kv.ts (never localStorage). Files stored once in IndexedDB (src/platform/files.ts). All platform-specific code lives in src/platform/ (electron.ts, nodeFs.ts are the desktop bridge) so the screens stay identical.\n- The wXp folder (src/platform/workspace.ts): Projects/<name>/Drawings and Final, Backups (+History, last 10), Exports, Database. On desktop it is a real Windows folder via nodeFs.ts handles.\n- PDFs: src/platform/pdf/ (pdf-lib + html2canvas picture method; the .exe uses Electron printToPDF first and falls back automatically when the page count is off).\n- Every change adds a Version History entry with a continuation prompt. Big features bump the middle number, small tweaks the last. If saved data changes, bump CURRENT_SCHEMA in src/platform/schema.ts and add a migration.\n- ROLLOVER DATABASE (v5.2, src/platform/rollover.ts): quotes, price database, materials, notes, description library and confirmed links only ever grow. Restores/imports ADD (union by id), the same price keeps the newer quote date (older rate goes into priceHistory), and nothing is removed unless I delete it myself (deletion marks = tombstones, kv wxp_tombstones_v1, they travel in the save file; 'bring back things I deleted' tick box overrides; a mass disappearance >10 at once is never recorded). The wXp folder Database file is merged on every write and read at start-up. All restores go through restoreFromBackup in src/store.ts.\n- SAVE FILE (v5.2, src/platform/saveFile.ts, schema 2): a backup holds only my projects + database, stored once. The app's Version History, Help Guide and undo log are never taken from a file. Old files (any age, Zite era too) are converted by the schema 1->2 migration.\n- Every change also updates the Help Guide (src/components/HelpGuide.tsx) with the version number.\n- Before shipping: npm run build, npm test (with WXP_DATA=<my backup json>), the Playwright scripts in e2e/ (and xvfb-run -a node e2e/electron.cjs for the .exe).\n\nStatus: v5.3.0 adds the rollover database and the slim save file (my 7.6 MB Zite-era backup became a 1.1 MB save file with nothing lost; tests in src/platform/rollover.test.ts and e2e/electron-import.cjs with WXP_SECOND=<older file>). v5.1.2 ships an EMPTY app (no items, rates, materials, suppliers or client names anywhere in source or tests; real golden tests live in a private folder, run them with WXP_DATA=<my backup>) and flushes the last edit before closing/updating. v5.1.1 added a start-up password screen (src/platform/gate.ts, hashed; WXP_TEST_PASSWORD is needed to run e2e) and removed all personal data from the code (the repo is PUBLIC: never put names, addresses, phone numbers, bank details, emails or real prices in source, tests or docs). v5.1 added the Windows app (electron/, electron-builder.config.cjs) and GitHub Actions (.github/workflows). Voice notes in the .exe: mic hidden, use Win+H (decided). I still have to create my GitHub repo and test the .exe on Windows (guide in docs/). Tell me anything that failed there first.\n\nWhat I want next, in this order:\n1. Fix anything I report from the real Windows .exe / first GitHub build.\n2. **Step 8b, Android .apk**: Capacitor, https://localhost origin, share/save-sheet for backups and PDFs, fixed signing key (explain how I keep it safe), phone layout checks, and add the apk job to .github/workflows/release.yml.\n3. **Then new features: quantity take-off** (measure from the drawings, drive BOQ quantities automatically, complex buildings), plus the pending polish list.\n\nRemoved in v5.3.0 (to be rebuilt properly later, only if I ask): the 💡 Smart Assistant (Ideas scanner + Efficiency insights), Export Workspace, Print Package (All) (Final Package replaces it), Import projects only, Snapshots (incl. the automatic 10-minute restore points; old stored ones are left untouched in IndexedDB 'snapshots'), and the Change History panel (the Undo ▾ list stays; state.changeLog is still recorded). tsconfig now has noUnusedLocals on, so dead code fails the build.\n\nPending polish: merge-duplicate-materials tool for materials with different ids but the same name (same-id duplicates, 19 of them, are already folded by the save file); bundle splitting (single large JS file); leftover Zite wording inside old Version History text. (Record-level newest-wins merge is DONE in v5.2.)\n\nDecisions made (Dec 2026):\n- My repo is PUBLIC: github.com/wau-x-press/wXp. v5.3.0 is released; the Windows .exe built by GitHub Actions installed fine and my save file imports.\n- From now on we work in Claude Code (claude.ai/code) on that repo. First task: save these rules as CLAUDE.md in the repo and keep CLAUDE.md updated after big changes.\n- Web hosting moves from Netlify (free plan, 15 credits per deploy, site pauses when credits run out) to GitHub Pages, deployed by GitHub Actions (free). Add a separate BETA web link for testing (e.g. /wXp/beta/) whose data is kept separate (own IndexedDB name and service-worker scope) so testing never touches my real projects. Before I delete the Netlify site (wau-x-press-app.netlify.app) I export a save file from it.\n- Update flow: Claude Code builds + tests -> push to beta web -> I test -> I approve the PR -> on \"release it\" a version tag vX.Y.Z triggers GitHub Actions to build the .exe (auto-updates), the APK (app shows \"New version available\", I tap Install) and the main web version.\n- Every release also attaches a clearly named source backup zip (wXp-source-vX.Y.Z.zip). I keep a save file + major-release zips on USB/Google Drive. Never put my save file in the repo.\n- Android signing key: create it once, give it to me to keep safe (USB + email), and walk me through adding it to GitHub as secrets.\n- Known bug to fix in Step 8b: a save file brings back the desktop/mobile view setting (viewMode) from the device it came from, so a desktop save file opens on a phone in the cramped desktop layout. viewMode must stay per device.\n\nWork in this order and ask me before anything expensive or irreversible. I am new to GitHub, Electron and Android, so explain each thing I must do in plain steps.\n"
+    },
     {
       "id": "vh_522",
       "version": "5.2.2",

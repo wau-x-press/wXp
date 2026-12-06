@@ -1262,7 +1262,7 @@ function generateEstimates(newEntries: PriceEntry[], existingDb: PriceEntry[]): 
   // For each group with 2+ known lengths, check common intermediate lengths
   const commonLengths = [2.4, 2.7, 3.0, 3.3, 3.6, 3.9, 4.2, 4.5, 4.8, 5.1, 5.4, 5.7, 6.0, 6.3, 6.6, 6.9, 7.2];
 
-  for (const [key, dataPoints] of groups.entries()) {
+  for (const [, dataPoints] of groups.entries()) {
     if (dataPoints.length < 2) continue;
 
     const knownLengths = new Set(dataPoints.map(d => Math.round(d.length * 100) / 100));
@@ -1277,7 +1277,6 @@ function generateEstimates(newEntries: PriceEntry[], existingDb: PriceEntry[]): 
       const result = interpolatePrice(targetLen, dataPoints);
       if (!result) continue;
 
-      const [desc, unit] = key.split('|');
       const refEntry = dataPoints[0].entry;
 
       estimates.push({

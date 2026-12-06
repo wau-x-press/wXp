@@ -1,4 +1,3 @@
-import { z } from 'zod';
 import { blobForUrl } from '../files';
 import { PDFDocument, StandardFonts, rgb, degrees } from 'pdf-lib';
 

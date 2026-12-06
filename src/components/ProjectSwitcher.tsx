@@ -2,7 +2,6 @@ import { useState, useMemo } from 'react';
 import { FolderOpen, Plus, ChevronDown, Check, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Badge } from '@/components/ui/badge';
 import { formatDistanceToNow } from 'date-fns';
 import { SavedProject } from '../types';
 

@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback, useEffect } from 'react';
+import { useState, useRef, useCallback } from 'react';
 import { searchDescriptions, saveDescription, LibraryEntry } from '../descriptionLibrary';
 import { BookOpen } from 'lucide-react';
 import { evaluate, isPlainNumber } from '../lib/qtyFormula';
