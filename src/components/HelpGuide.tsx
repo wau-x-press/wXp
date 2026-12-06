@@ -1,0 +1,574 @@
+/**
+ * ┌─────────────────────────────────────────────────────────────────────┐
+ * │  ⚠️  MANDATORY: UPDATE THIS FILE WITH EVERY APP CHANGE  ⚠️        │
+ * │                                                                     │
+ * │  This Help Guide is the user's only reference for navigating the   │
+ * │  app. Any time a feature is added, removed, or changed anywhere    │
+ * │  in wXp, this file MUST be updated to reflect the change.          │
+ * │                                                                     │
+ * │  Last updated: 2026-11-20                                          │
+ * └─────────────────────────────────────────────────────────────────────┘
+ */
+
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import {
+  Rocket, ClipboardList, Package, TreePine, Receipt,
+  Printer, Keyboard, StickyNote, BarChart3,
+  Settings, FileImage, Newspaper, Unlink, Lightbulb,
+  ArrowRightLeft, Smartphone, Menu, CloudUpload, CloudDownload,
+  Archive, Download, Upload, HardDrive, Shield, ChevronRight, Search, X,
+  Wand2, Trophy } from 'lucide-react';
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { SHORTCUT_GROUPS } from '../shortcuts';
+import { KeyCombo } from './ShortcutsGuide';
+
+interface HelpGuideProps {
+  open: boolean;
+  onOpenChange: (v: boolean) => void;
+  onOpenShortcuts?: () => void;
+  /** Pre-fill the search box (used by Global Search → Help results) */
+  initialQuery?: string;
+}
+
+/** Section titles — also indexed by Global Search (Ctrl+K). Keep in sync with the <Section> list below. */
+export const HELP_TOPICS: { title: string; keywords: string }[] = [
+  { title: 'Getting Started', keywords: 'new project open switch dashboard auto-save' },
+  { title: 'BOQ (Estimate)', keywords: 'add item edit delete reorder categories markup unlinked pricesuggest' },
+  { title: 'Estimates ↔ Prices Workflow', keywords: 'import quote rebuild cross reference quick link' },
+  { title: 'Materials', keywords: 'sizes aliases price entries' },
+  { title: 'Prices Panel', keywords: 'quotes attention import update rates history comparison' },
+  { title: 'Estimated Materials (Auto-calculated)', keywords: 'estimate missing size supplier auto calculated wand scale carton piece margin stale recalculate accept dismiss real quote flash' },
+  { title: 'Prices → Attention Tab', keywords: 'unlinked incomplete unmatched similar recycle bin' },
+  { title: 'Timber Tab', keywords: 'timber lengths cubic lineal' },
+  { title: 'Invoices', keywords: 'tax rent gst signature pdf' },
+  { title: 'Drawings', keywords: 'register upload preview title block pdf' },
+  { title: 'Print & PDF', keywords: 'print paper size sheets cover transmittal' },
+  { title: 'Poster', keywords: 'poster images marketing' },
+  { title: 'Notepad & Voice Notes', keywords: 'notes record voice transcript ctrl+shift+space shortcut fixed' },
+  { title: 'Build Versions & Comparison', keywords: 'build version compare build 2 alternative quantities base hardware price' },
+  { title: 'Final List (Best Price)', keywords: 'final list best price cheapest hardware supplier compare override overview showing estimate locked' },
+  { title: 'Undo & Change History', keywords: 'undo redo history jump back steps' },
+  { title: 'Global Search', keywords: 'search ctrl+k find filter amounts files functions recent history' },
+  { title: 'Backup & Restore', keywords: 'save file json export import archives rollover database restore merge newest deleted' },
+  { title: "What's Included in Backups", keywords: 'backup contents save file' },
+  { title: 'Project Settings', keywords: 'gst margins versions' },
+  { title: 'Keyboard Shortcuts & Fast Entry', keywords: 'shortcuts tab enter keyboard' },
+  { title: 'Qty formulas', keywords: 'formula link row excel' },
+  { title: 'Mobile Navigation', keywords: 'mobile bottom nav' },
+  { title: 'Mobile Menu (☰)', keywords: 'hamburger menu' },
+  { title: 'Team Data Transfer', keywords: 'team handover share save file' },
+];
+
+const HelpCtx = createContext<{ query: string; expand: { v: boolean; n: number } }>({ query: '', expand: { v: false, n: 0 } });
+
+/* ── tiny helpers ── */
+function Section({ icon, title, children }: { icon: React.ReactNode; title: string; children: React.ReactNode }) {
+  const { query, expand } = useContext(HelpCtx);
+  const [open, setOpen] = useState(false);
+  const [manual, setManual] = useState<boolean | null>(null);
+  const [match, setMatch] = useState(true);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    setManual(null);
+    if (!query) { setMatch(true); return; }
+    const text = `${title} ${bodyRef.current?.textContent || ''}`.toLowerCase();
+    setMatch(query.toLowerCase().split(/\s+/).filter(Boolean).every(w => text.includes(w)));
+  }, [query, title]);
+  useEffect(() => { if (expand.n) setOpen(expand.v); }, [expand]);
+  const isOpen = manual ?? (query ? match : open);
+  const toggle = () => (query ? setManual(!isOpen) : setOpen(!open));
+  return (
+    <div data-help-section className={`bg-card border border-border/50 rounded-xl overflow-hidden shadow-sm ${query && !match ? 'hidden' : ''}`}>
+      <button onClick={toggle} aria-expanded={isOpen}
+        className="w-full flex items-center gap-2.5 px-4 md:px-5 py-3 text-left hover:bg-muted/40 transition-colors">
+        <div className="w-7 h-7 rounded-lg bg-primary/10 border border-primary/15 flex items-center justify-center text-primary shrink-0">{icon}</div>
+        <h4 className="flex-1 text-[13px] font-bold text-foreground tracking-wide uppercase">{title}</h4>
+        <ChevronRight className={`w-4 h-4 text-muted-foreground transition-transform ${isOpen ? 'rotate-90' : ''}`} />
+      </button>
+      <div ref={bodyRef} className={`px-4 md:px-5 pb-5 md:pb-6 ${isOpen ? '' : 'hidden'}`}>{children}</div>
+    </div>
+  );
+}
+
+/** Paint matches using the CSS Custom Highlight API (no DOM changes). */
+function useHighlight(root: React.RefObject<HTMLElement>, query: string, deps: unknown[]) {
+  useEffect(() => {
+    const css = (window as any).CSS;
+    const HL = (window as any).Highlight;
+    if (!css?.highlights || !HL) return;
+    const t = setTimeout(() => {
+      css.highlights.delete('help-search');
+      const words = query.toLowerCase().split(/\s+/).filter(w => w.length > 1);
+      if (!words.length || !root.current) return;
+      const ranges: Range[] = [];
+      const walker = document.createTreeWalker(root.current, NodeFilter.SHOW_TEXT);
+      for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+        const text = (n.textContent || '').toLowerCase();
+        for (const w of words) {
+          let i = text.indexOf(w);
+          while (i !== -1) { const r = new Range(); r.setStart(n, i); r.setEnd(n, i + w.length); ranges.push(r); i = text.indexOf(w, i + w.length); }
+        }
+      }
+      css.highlights.set('help-search', new HL(...ranges));
+    }, 60);
+    return () => { clearTimeout(t); css.highlights.delete('help-search'); };
+  }, [query, ...deps]); // eslint-disable-line react-hooks/exhaustive-deps
+}
+
+const R = ({ l, d }: { l: string; d: string }) => (
+  <div className="grid grid-cols-[80px_1fr] min-[360px]:grid-cols-[100px_1fr] gap-1.5 text-xs leading-relaxed py-[3px]">
+    <span className="text-muted-foreground font-medium truncate">{l}</span>
+    <span>{d}</span>
+  </div>
+);
+const Tip = ({ children }: { children: React.ReactNode }) => (
+  <p className="text-[11px] text-warning flex items-start gap-1.5 mt-1.5 mb-1">
+    <Lightbulb size={12} className="shrink-0 mt-px" /> <span>{children}</span>
+  </p>
+);
+const Step = ({ n, children }: { n: number; children: React.ReactNode }) => (
+  <div className="flex items-start gap-2.5 py-1">
+    <span className="shrink-0 w-5 h-5 rounded-full bg-primary/15 text-primary text-[10px] font-bold flex items-center justify-center mt-0.5">{n}</span>
+    <span className="text-xs leading-relaxed">{children}</span>
+  </div>
+);
+const Sub = ({ children }: { children: React.ReactNode }) => (
+  <p className="text-xs text-muted-foreground mb-1.5 leading-relaxed">{children}</p>
+);
+
+/* What's New — newest first. One short line each. Add a line with every update. */
+const WHATS_NEW: { v: string; items: string[] }[] = [
+  { v: '3.47', items: [
+    'Estimated tab in Prices: tap the wand on any price to work out a missing size or supplier.',
+    'Pick single piece or full carton, an optional safety margin, and see the maths step by step.',
+    'Estimates show an AUTO badge and flash when a real quote matches — tap Accept or Dismiss.',
+  ] },
+  { v: '3.29', items: [
+    'New shortcuts that don\'t clash with Chrome or extensions: voice note Ctrl+Shift+Space, Notepad Ctrl+Shift+O, backup Ctrl+Shift+U, export Ctrl+Shift+E, BOQ tabs Ctrl+Alt+←/→.',
+  ] },
+  { v: '3.28', items: [
+    'Undo ▾ list and Change History panel — jump back several steps at once.',
+    'Voice notes are now text only and auto-corrected (free).',
+    '"+ Build version" button above the BOQ table, and in Ctrl+K.',
+  ] },
+  { v: '3.27', items: [
+    'Voice notes: tap Record (or Ctrl+Shift+Space) to log a fix, tap again to save.',
+    'Help Guide: search box, folding sections, Expand / Collapse all.',
+    'Ctrl+K searches everything, with filter chips and amount search.',
+  ] },
+  { v: '3.26', items: [
+    'Qty formulas: type =2*3 or =[3.1]*4+7 in Qty.',
+    'Press @ in Qty to link another row.',
+    'Linked quantities update by themselves.',
+    'ƒ shows a formula. Hover it to see the maths.',
+  ] },
+  { v: '3.25', items: ['Keyboard Shortcuts guide (press ?).'] },
+  { v: '3.24', items: ['Fast entry: Ctrl+Enter adds a row, Tab moves across cells.'] },
+  { v: '3.23', items: ['New Cover Page designs.'] },
+  { v: '3.22', items: ['Materials List review copy for printing.'] },
+  { v: '3.21', items: ['My Links: save other names for a material.'] },
+  { v: '3.20', items: ['Faster rate linking with Keep / Change.'] },
+  { v: '3.19', items: ['💡 Ideas button and Efficiency checks.'] },
+  { v: '3.18', items: ['Each size has its own rate.'] },
+  { v: '3.17', items: ['Saved descriptions remember their rate.'] },
+  { v: '3.15', items: ['Zoom to area in drawings. Ctrl+K quick search.'] },
+  { v: '3.14', items: ['New Drawing Register.'] },
+];
+
+function WhatsNew() {
+  return (
+    <div className="p-3 md:p-4 space-y-3">
+      {WHATS_NEW.map(g => (
+        <div key={g.v} className="bg-card border border-border/50 rounded-xl px-4 py-3">
+          <div className="text-[11px] font-bold text-primary mb-1.5">v{g.v}</div>
+          <ul className="space-y-1">
+            {g.items.map((t, i) => <li key={i} className="text-xs flex gap-2"><span className="text-primary">•</span>{t}</li>)}
+          </ul>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export default function HelpGuide({ open, onOpenChange, onOpenShortcuts, initialQuery }: HelpGuideProps) {
+  const [tab, setTab] = useState<'guide' | 'new'>('guide');
+  const [query, setQuery] = useState('');
+  const [expand, setExpand] = useState({ v: false, n: 0 });
+  const [noResults, setNoResults] = useState(false);
+  const listRef = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (open) { setQuery(initialQuery || ''); if (initialQuery) setTab('guide'); } }, [open, initialQuery]);
+  useHighlight(listRef, query, [tab, open, expand]);
+  useEffect(() => {
+    const t = setTimeout(() => {
+      const el = listRef.current;
+      setNoResults(!!query && !!el && !el.querySelector('[data-help-section]:not(.hidden)'));
+    }, 30);
+    return () => clearTimeout(t);
+  }, [query, tab]);
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-md max-h-[85vh] overflow-hidden flex flex-col p-0">
+        <DialogHeader className="px-5 pt-5 pb-3 shrink-0 border-b border-border">
+          <DialogTitle className="text-sm font-semibold flex items-center gap-2">
+            📖 wXp Help Guide
+          </DialogTitle>
+          <div className="relative mt-2">
+            <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
+            <input value={query} autoFocus
+              onChange={e => { setQuery(e.target.value); if (e.target.value) setTab('guide'); }}
+              placeholder="Search help — e.g. voice note, backup, formula…"
+              className="w-full h-8 rounded-md border border-input bg-background pl-8 pr-8 text-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" />
+            {query && (
+              <button onClick={() => setQuery('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground" aria-label="Clear search">
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+          <div className="flex items-center gap-1 mt-2">
+            {([['guide', 'Guide'], ['new', "What's New"]] as const).map(([k, l]) => (
+              <button key={k} onClick={() => setTab(k)}
+                className={`px-3 h-7 rounded-md text-xs font-medium transition-colors ${tab === k ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted'}`}>{l}</button>
+            ))}
+            {tab === 'guide' && !query && (
+              <div className="ml-auto flex gap-1">
+                <button onClick={() => setExpand(e => ({ v: true, n: e.n + 1 }))} className="px-2 h-7 rounded-md text-[11px] text-muted-foreground hover:bg-muted hover:text-foreground">Expand all</button>
+                <button onClick={() => setExpand(e => ({ v: false, n: e.n + 1 }))} className="px-2 h-7 rounded-md text-[11px] text-muted-foreground hover:bg-muted hover:text-foreground">Collapse all</button>
+              </div>
+            )}
+          </div>
+        </DialogHeader>
+
+        <div ref={listRef} className="flex-1 overflow-y-auto min-h-0">
+          {tab === 'new' ? <WhatsNew /> : (
+          <HelpCtx.Provider value={{ query: query.trim(), expand }}>
+          <div className="p-3 md:p-4 space-y-2.5">
+            {noResults && (
+              <div className="text-center py-10 text-xs text-muted-foreground">
+                No help topics match “{query}”. Try a shorter word.
+              </div>
+            )}
+
+            {/* ── Getting Started ── */}
+            <Section icon={<Rocket className="w-4 h-4" />} title="Getting Started">
+              <R l="New project" d="Tap + New in the Projects dialog. Enter a name, client, and location." />
+              <R l="Open project" d="Open the Projects dialog and tap a project card, or use the search bar to find one." />
+              <R l="Switch project" d="Tap the project name in the header to open your projects list." />
+              <R l="Dashboard" d="Tap the Dashboard icon in the header to see a summary of all your project numbers." />
+              <Tip>Your work is auto-saved to your browser as you go — no need to manually save every time.</Tip>
+            </Section>
+
+            {/* ── BOQ ── */}
+            <Section icon={<ClipboardList className="w-4 h-4" />} title="BOQ (Estimate)">
+              <R l="Add item" d="Tap the + button at the bottom of the list, or press Ctrl+Enter." />
+              <R l="Edit cell" d="Tap any cell to edit it — descriptions, quantities, units, and rates are all editable." />
+              <R l="Delete item" d="Tap the ⋮ menu on any row, then choose Delete." />
+              <R l="Reorder" d="Drag the grip handle on the left side of each row to rearrange items." />
+              <R l="Categories" d="Items are grouped into category tabs. Tap a tab to switch between them." />
+              <R l="Mark-up %" d="You can set a mark-up percentage per item — it's reflected in the totals automatically." />
+              <R l="Unlinked ⚠️" d="An orange warning badge means no matching material was found. Use Quick Link to fix it." />
+              <R l="PriceSuggest" d="Start typing a description and matching materials will appear as suggestions." />
+              <Tip>Selecting a suggestion auto-links the item and fills in the rate for you.</Tip>
+            </Section>
+
+            {/* ── BOQ ↔ Prices Workflow ── */}
+            <Section icon={<ArrowRightLeft className="w-4 h-4" />} title="Estimates ↔ Prices Workflow">
+              <Sub>How supplier prices flow through to your BOQ rates, step by step:</Sub>
+              <Step n={1}>
+                <strong>Import a supplier quote</strong> — go to the Prices panel → Import tab. Paste or upload a supplier price list. Each line becomes a price entry with supplier name, description, size, unit, and rate.
+              </Step>
+              <Step n={2}>
+                <strong>Rebuild materials</strong> — tap the <strong>Rebuild</strong> button. wXp groups price entries by description and creates or updates your materials. Each material collects all matching price entries and sizes.
+              </Step>
+              <Step n={3}>
+                <strong>Auto cross-reference</strong> — after every import, wXp automatically scans all BOQ items and links them to matching materials. A toast shows how many items were linked. This also runs when you open a project, import a backup, or restore from the wXp folder.
+              </Step>
+              <Step n={4}>
+                <strong>Quick Link (manual)</strong> — for items with the ⚠️ unlinked badge, tap the warning icon to open the Quick Link popup. Search or browse your materials, pick one, and the item gets linked with the best matching rate.
+              </Step>
+              <Step n={5}>
+                <strong>PriceSuggest (manual)</strong> — when editing a BOQ item description, matching materials appear as you type. Select one to auto-fill the rate and link the item.
+              </Step>
+              <Step n={6}>
+                <strong>Create &amp; link</strong> — if no matching material exists, use Quick Link → "Create new material" to make one on the spot and link the item to it.
+              </Step>
+              <Tip>The Unlinked tab in the Prices panel shows all unlinked items at a glance — work through them one by one.</Tip>
+              <Tip>Accurate quotation descriptions improve auto-matching. The system preserves exact descriptions from your supplier quotations.</Tip>
+              <Tip>Use ⚡ Update All Rates to re-scan all BOQ items at any time — great after importing new quotes.</Tip>
+            </Section>
+
+            {/* ── Materials ── */}
+            <Section icon={<Package className="w-4 h-4" />} title="Materials">
+              <R l="View" d="Go to the Prices panel → Materials tab to see all your materials with sizes and rates." />
+              <R l="Add material" d="Tap + Material, then enter a name, unit, and default rate." />
+              <R l="Sizes" d="Each material can have multiple size aliases (e.g. 100×50, 150×50)." />
+              <R l="Desc. aliases" d="Multiple descriptions can map to one material, which improves auto-matching." />
+              <R l="Price entries" d="Each material links to one or more price entries from your supplier quotes." />
+              <Tip>Materials are shared across all your projects — build them once and reuse everywhere.</Tip>
+            </Section>
+
+            {/* ── Prices Panel ── */}
+            <Section icon={<BarChart3 className="w-4 h-4" />} title="Prices Panel">
+              <R l="Materials tab" d="Browse all materials and see linked price entries, sizes, and aliases." />
+              <R l="Quotes tab" d="View your imported supplier quotes with date, reference, and line count." />
+              <R l="Attention tab" d="One place for everything that needs fixing — unlinked items, incomplete materials, similar duplicates, and the recycle bin." />
+              <R l="Import" d="Paste or upload a supplier price list to add new price entries." />
+              <R l="Update Rates" d="⚡ One-click button to re-scan all BOQ items against the latest prices." />
+              <R l="Price history" d="Entries that have been updated show a history icon — tap to see past rates." />
+              <R l="Comparison" d="When multiple suppliers quote the same material, a comparison table highlights the cheapest rate per size." />
+              <R l="Estimated tab" d="Materials you've auto-calculated because you don't have a quote yet. See the Estimated Materials section." />
+              <R l="📘 Guide" d="Tap the book icon next to the tabs for the full Price Database Guide." />
+              <Tip>Typical workflow: Import a quote → check the Attention tab → fix any issues. Rates update automatically.</Tip>
+            </Section>
+
+            {/* ── Estimated Materials ── */}
+            <Section icon={<Wand2 className="w-4 h-4" />} title="Estimated Materials (Auto-calculated)">
+              <Sub>Work out a material you don't have a quote for yet, e.g. 610mm louvre glass for a supplier from their 760mm carton price.</Sub>
+              <Step n={1}><strong>Start</strong>: tap the 🪄 wand on any price (Materials or Quotes), or Prices → Estimated → New estimate.</Step>
+              <Step n={2}><strong>Fill in</strong> the target size, supplier and pack: Single piece (carton price ÷ pieces) or Full carton (enter pcs per carton). Turn on Safety margin to add a %.</Step>
+              <Step n={3}><strong>Check the warning</strong>: it shows what the estimate is based on (and the per-piece price), or warns that it will be rough if there's no source.</Step>
+              <Step n={4}><strong>Pick a price</strong>: Scaled by size, or another supplier's price × how the two suppliers usually compare. Each shows its maths step by step. You can also type your own price.</Step>
+              <Step n={5}><strong>Save</strong>: the name is suggested for you (new size, pack text fixed). Edit it if needed.</Step>
+              <R l="AUTO badge" d="Estimates show AUTO / EST wherever prices appear. You can use them in estimates and builds straight away." />
+              <R l="Real quote" d="When an imported quote matches an estimate (same supplier, similar name and size), it flashes green with both prices. Accept swaps in the real size and price; Dismiss ignores that match." />
+              <R l="Stale" d="Estimates older than 90 days are marked Stale. Tap ↻ to recalculate." />
+              <Tip>Importing a quote never overwrites an estimate on its own — you always choose Accept or Dismiss.</Tip>
+            </Section>
+
+            {/* ── Attention tab ── */}
+            <Section icon={<Unlink className="w-4 h-4" />} title="Prices → Attention Tab">
+              <Sub>Everything that needs your attention in one place. When this tab shows zero issues, your price database is complete.</Sub>
+              <R l="Unlinked" d="BOQ items not linked to any material, grouped by category. Tap the link icon to fix each one." />
+              <R l="Incomplete" d="Materials with no valid price entries — link prices to them or remove them." />
+              <R l="Unmatched" d="Price entries that aren't assigned to any material." />
+              <R l="Similar" d="Materials with similar names that could be merged to keep your list clean." />
+              <R l="Recycle Bin" d="Deleted materials and price entries. Restore or permanently delete them." />
+              <R l="Re-scan" d="Tap Re-scan to cross-reference all items against your materials again." />
+              <Tip>Work through each section from top to bottom — once everything is resolved, you'll see an 'All clear' message.</Tip>
+            </Section>
+
+            {/* ── Timber ── */}
+            <Section icon={<TreePine className="w-4 h-4" />} title="Timber Tab">
+              <R l="Timber list" d="Tracks timber and lumber items with their lengths and volumes." />
+              <R l="Running total" d="Cubic-metre and lineal-metre totals are calculated automatically." />
+            </Section>
+
+            {/* ── Invoices ── */}
+            <Section icon={<Receipt className="w-4 h-4" />} title="Invoices">
+              <R l="Invoice" d="Open the Invoice tab, fill in client details and line items, then generate a PDF." />
+              <R l="Rent invoice" d="Use the Rent Invoice tab for weekly or fortnightly rental calculations." />
+              <R l="Line items" d="Add, edit, or remove line items. Amounts are calculated automatically. No GST is charged because you are not GST-registered." />
+              <R l="Signatures" d="Draw or type a digital signature — it's saved with your project." />
+              <R l="PDF download" d="Tap Generate PDF to create and download a ready-to-send invoice." />
+            </Section>
+
+            {/* ── Drawings ── */}
+            <Section icon={<FileImage className="w-4 h-4" />} title="Drawings">
+              <R l="Drawing register" d="Track your drawings with revision numbers, status, and dates." />
+              <R l="Upload" d="Attach an image or PDF to each drawing entry. Files are uploaded to the wXp folder." />
+              <R l="Preview" d="Tap a thumbnail to see a full-screen preview with drag, zoom, and rotate controls." />
+              <R l="Title block" d="A title block overlay is added to each drawing with project and drawing details." />
+              <R l="PDF export" d="Generate a combined drawing register as a downloadable PDF." />
+              <Tip>Drawing files live in the wXp folder. The register metadata (numbers, titles, revisions) is included in your backups. Re-uploading is not needed after a restore — your files stay in the wXp folder.</Tip>
+            </Section>
+
+            {/* ── Print / PDF ── */}
+            <Section icon={<Printer className="w-4 h-4" />} title="Print & PDF">
+              <R l="Print view" d="Tap the Print icon in the header to open a formatted A4 print preview." />
+              <R l="Paper size" d="Toggle between A4 and A3 for cover pages and drawing sheets." />
+              <R l="Sheets" d="Choose from BOQ Summary, Detailed BOQ, Materials, Cover Page, Transmittal, and more." />
+              <R l="Cover page" d="An editable project cover page with your logo, project details, and signature." />
+              <R l="Transmittal" d="A document transmittal form you can fill in and print." />
+            </Section>
+
+            {/* ── Poster ── */}
+            <Section icon={<Newspaper className="w-4 h-4" />} title="Poster">
+              <R l="Poster editor" d="Create a branded A3 or A4 poster with your company details and project imagery." />
+              <R l="Customise" d="Edit the headline, images, services list, colours, and layout to suit your project." />
+              <R l="Images" d="Upload a 3D render, floor plan, or photos. Uploaded images are stored permanently." />
+            </Section>
+
+            {/* ── Notepad ── */}
+            <Section icon={<StickyNote className="w-4 h-4" />} title="Notepad & Voice Notes">
+              <R l="Open" d="Tap the Notepad icon in the header, or press Ctrl+Shift+O." />
+              <R l="Text notes" d="Type a quick note and press Enter. Notes save automatically." />
+              <Sub>Voice notes — talk, and it's typed for you:</Sub>
+              <Step n={1}>Press <strong>Ctrl+Shift+Space</strong> anywhere (or tap <strong>Record voice note</strong> in the Notepad). A red pill shows what it hears.</Step>
+              <Step n={2}>Say the fix you need. Say "full stop", "comma" or "new line" if you want.</Step>
+              <Step n={3}>Press Ctrl+Shift+Space again (or tap the pill). The text is auto-corrected and saved straight into the Notepad with the time, project and tab.</Step>
+              <Step n={4}>Edit it any time. Tick it when fixed.</Step>
+              <R l="Auto-correct" d="Free. Removes um/uh and repeats, adds capitals and full stops, and fixes trade words: four by two → 4×2, millimetre → mm, 250 kina → K250. On Chrome computers with built-in AI it also fixes grammar and spelling (tag: AI cleaned). Otherwise the tag says Tidied." />
+              <R l="Show original" d="Tap Show original under a voice note to see exactly what was heard." />
+              <Tip>No audio is kept — only text — so notes stay small and backups stay fast. Voice typing works best in Chrome or Edge.</Tip>
+            </Section>
+
+            {/* ── Build Versions ── */}
+            <Section icon={<ClipboardList className="w-4 h-4" />} title="Build Versions & Comparison">
+              <Sub>Compare different builds of the same project (e.g. Build 1 vs Build 2) without making a new project.</Sub>
+              <Step n={1}>Open any BOQ category. Above the table, find the <strong>Builds</strong> bar and tap <strong>+ Build version</strong> (or Ctrl+K → "Add build version").</Step>
+              <Step n={2}>Desktop: each build gets its own Qty and Total columns next to the base. Phone: switch builds with the tabs at the top.</Step>
+              <Step n={3}>Type the different quantities for that build. Use the build's heading menu to rename it, add a note, copy the base quantities in, or delete it.</Step>
+              <Step n={4}>To price a build from another hardware, click <strong>Price &lt;build&gt;</strong> and pick that hardware's quote. Rows not in the quote keep the base rate.</Step>
+              <Tip>Each build can have its own quantities and its own hardware prices. Comparisons also print in the BOQ print sheets.</Tip>
+            </Section>
+
+            {/* ── Final List ── */}
+            <Section icon={<Trophy className="w-4 h-4" />} title="Final List (Best Price)">
+              <Sub>Pick the cheapest hardware for every finished row, then show that total in the Overview.</Sub>
+              <Step n={1}>Make one build per hardware (e.g. "Hardware A", "Hardware B") and price each with <strong>Price &lt;build&gt;</strong>.</Step>
+              <Step n={2}>Lock the rows that are final. Only rows that are On and locked go into the Final List.</Step>
+              <Step n={3}>Click <strong>Final List</strong> in the Builds bar (or Ctrl+K → "Open Final List"). On a phone it's the button under the build tabs.</Step>
+              <Step n={4}>Choose <strong>Quantities from</strong>: Base or any build.</Step>
+              <R l="★ Cheapest" d="Picked automatically for each row and highlighted." />
+              <R l="Override" d="Click another hardware's price on a row to use it instead. ↺ resets that row; 'Reset all to cheapest' clears every override." />
+              <R l="no price" d="That hardware has no rate for the row. It is never picked as cheapest. If no hardware has a price, the base rate is used." />
+              <R l="Footer" d="Total if you bought everything from each hardware, the Final List total (with labour/freight) and the saving." />
+              <R l="Overview" d="The Overview's 'Showing estimate' picker shows the Final List by default — switch to Base or any build. Only the Overview follows this choice." />
+              <R l="Dashboard" d="'Builds & Final' shows separate totals for base, each build, each hardware and the Final List." />
+              <Tip>Your picks are saved with the project and travel in JSON exports and Backups.</Tip>
+            </Section>
+
+            {/* ── Undo history ── */}
+            <Section icon={<ArrowRightLeft className="w-4 h-4" />} title="Undo & Change History">
+              <R l="Undo / Redo" d="Ctrl+Z and Ctrl+Shift+Z, or the arrows in the header." />
+              <R l="▾ list" d="Tap the small ▾ next to Undo/Redo to see recent changes (e.g. 'Edited qty on 3.2'). Tap one to jump straight there." />
+              <R l="Full history" d="Edit → Change History, or Ctrl+K → Change History. The current step is highlighted; greyed steps can still be redone." />
+              <Tip>History covers this session. For a lasting restore point, use File → Save Snapshot.</Tip>
+            </Section>
+
+            {/* ── Global Search ── */}
+            <Section icon={<Search className="w-4 h-4" />} title="Global Search">
+              <R l="Open" d="Press Numpad + (when not typing) or Ctrl+K (⌘K on Mac) from anywhere." />
+              <R l="Recent searches" d="Your last search is already typed in and highlighted — press Enter to run it again, or just type to replace it. Pick a recent search to put it in the box and edit it; ✕ removes one, Clear all removes them all. History is saved in backups." />
+              <R l="Searches" d="Tabs, saved projects, BOQ items, materials, price database, suppliers, drawings, 3D sketches, invoices, My Links, notes, help topics and app actions." />
+              <R l="Numbers" d="Type an amount like 1250 or 45.50 to find rates, totals, quantities and invoice amounts that match." />
+              <R l="Filters" d="Use the chips (All, Functions, Items, BQ, Amounts, Files, Help) to narrow the results." />
+              <R l="Keyboard" d="↑/↓ to move, Enter to open, Tab to switch filter chips, Esc to close." />
+              <Tip>Picking a result jumps straight to it — a BOQ row is scrolled to and highlighted, a help topic opens here with your search filled in.</Tip>
+            </Section>
+
+            {/* ── Backup & Restore ── */}
+            <Section icon={<HardDrive className="w-4 h-4" />} title="Backup & Restore">
+              <Sub>Since v5.2 a backup is a <strong>save file</strong>: the app stays the app, and the file holds only your work — projects and your database.</Sub>
+              <div className="mt-2 mb-1">
+                <p className="text-[11px] font-bold text-foreground flex items-center gap-1.5 mb-1">
+                  <CloudUpload size={12} /> wXp folder backup
+                </p>
+              </div>
+              <R l="Backup" d="File ▸ Backup to wXp folder (or ☰ → Backup on a phone). Your save file is written to Backups in your wXp folder." />
+              <R l="Archives" d="A dated copy also goes to Backups/History. The last 10 are kept." />
+              <R l="Database file" d="The Database file in your wXp folder only ever grows. When the app opens it adds anything new from that file to the app, and when it saves it adds the app's database to the file — it never shrinks it." />
+              <R l="Restore" d="File ▸ Restore from wXp folder, or pick an archive. See 'Restoring never removes anything' below." />
+              <div className="mt-3 mb-1">
+                <p className="text-[11px] font-bold text-foreground flex items-center gap-1.5 mb-1">
+                  <Download size={12} /> JSON save file
+                </p>
+              </div>
+              <R l="Export" d="File ▸ Export JSON. One .json save file with everything that is yours. Keep it safe — it is the only place your data lives outside the app." />
+              <R l="Import" d="File ▸ Import JSON, pick the file, press Restore. Old files from any earlier version (including the Zite era) are converted automatically when opened." />
+              <Sub>Restoring never removes anything (v5.2 rollover database):</Sub>
+              <R l="Adds on" d="Prices, supplier quotes, materials, notes, the description library and confirmed links are ADDED to what is already in the app. Nothing already in the app is removed by a restore." />
+              <R l="Newest wins" d="If the file and the app both have the same price, the one with the newer quote date is kept. An older file can never overwrite a newer quote; the older rate is kept in that price's history." />
+              <R l="Your deletions stick" d="When you delete a price, quote, material or note yourself, wXp remembers it, so loading an old file will not bring it back. Tick 'Also bring back things I deleted on purpose' in the Restore box if you do want them back." />
+              <R l="Project" d="The project you were working on is saved to Projects first, then the project from the file opens. Saved projects are matched by name; nothing is thrown away." />
+              <R l="App history" d="The Version History, Help Guide and undo log belong to the app and are never taken from a file, so an old file cannot confuse them." />
+              <Tip>Only you remove things: the database can only shrink when you delete something yourself. Loading the same file twice changes nothing.</Tip>
+            </Section>
+
+            {/* ── What's backed up ── */}
+            <Section icon={<Shield className="w-4 h-4" />} title="What's Included in Backups">
+              <Sub>The save file (wXp folder backup and Export JSON are the same) holds:</Sub>
+              <R l="✅ Projects" d="All saved projects with their BOQ, categories, quantities, builds, Final List and settings." />
+              <R l="✅ Price DB" d="Your whole price database, stored once (not copied into every project)." />
+              <R l="✅ Quotes" d="Imported supplier quotations with their line items." />
+              <R l="✅ Materials" d="All materials with size aliases, description aliases and linked prices. Materials that shared one id are joined into one." />
+              <R l="✅ Notes" d="Notepad notes." />
+              <R l="✅ Library & links" d="Description library and confirmed links." />
+              <R l="✅ Deletion memory" d="Which things you deleted, so an old file cannot bring them back." />
+              <R l="✅ Current project" d="Invoice, rent invoice, cover page, poster, title block and drawing register of the project you have open." />
+              <R l="❌ Not included" d="The app's Version History, Help Guide, undo log, error log, search history and calculator. These belong to the app, not to your data." />
+              <Tip>Drawing files (PDFs and images) stay in your wXp folder (Projects/&lt;name&gt;/Drawings). Only the register travels in the save file.</Tip>
+            </Section>
+
+            {/* ── Project Settings ── */}
+            <Section icon={<Settings className="w-4 h-4" />} title="Project Settings">
+              <R l="Open" d="Tap the gear icon in the header, or use the project card menu." />
+              <R l="Fields" d="Set your project name, client, location, margins, and GST rate." />
+              <R l="Versions" d="Save named versions and compare base vs alternative quantities." />
+            </Section>
+
+            {/* ── Keyboard ── */}
+            <Section icon={<Keyboard className="w-4 h-4" />} title="Keyboard Shortcuts & Fast Entry">
+              <Sub>Excel-style fast entry (v3.24): build a BOQ without touching the mouse.</Sub>
+              <Step n={1}>Press <strong>Ctrl + Enter</strong> — a new row appears with the cursor in Description. On a phone, tapping Add Item opens the edit card ready to type.</Step>
+              <Step n={2}>Type a description, use ↑/↓ and Enter to pick a suggestion. If a rate card pops up, Enter = Keep.</Step>
+              <Step n={3}><strong>Tab</strong> through Size → Qty → Unit → Rate (Shift + Tab goes back). Tab on Size skips it, or pick "— No size".</Step>
+              <Step n={4}>On Rate, <strong>Enter</strong> starts the next row. Space or F2 opens rate search.</Step>
+              <Tip>Esc closes any popup without losing what you typed in Size. The cell you're in is outlined.</Tip>
+              <Sub>Most-used shortcuts:</Sub>
+              <div className="space-y-1.5 mb-3">
+                {SHORTCUT_GROUPS[0].items.slice(0, 8).map((sc, i) => (
+                  <div key={i} className="grid grid-cols-[1fr_auto] items-center gap-2 text-xs"><span>{sc.desc}</span><KeyCombo keys={sc.keys} /></div>
+                ))}
+              </div>
+              {onOpenShortcuts && (
+                <button onClick={onOpenShortcuts} className="w-full flex items-center justify-center gap-2 h-8 rounded-md bg-primary text-primary-foreground text-xs font-medium hover:bg-primary/90 transition-colors">
+                  <Keyboard className="w-3.5 h-3.5" /> See all shortcuts
+                </button>
+              )}
+            </Section>
+
+            {/* ── Qty formulas ── */}
+            <Section icon={<Keyboard className="w-4 h-4" />} title="Qty formulas">
+              <Step n={1}>In Qty, type <strong>=2*3</strong> — it works like Excel.</Step>
+              <Step n={2}>Press <strong>@</strong> to link another row. Example: blades = <strong>=[3.1]*4+7</strong></Step>
+              <Step n={3}>Change the linked row — this one updates by itself.</Step>
+              <Tip>Red dot = formula has a mistake. Type a plain number to remove a formula.</Tip>
+            </Section>
+
+            {/* ── Mobile ── */}
+            <Section icon={<Smartphone className="w-4 h-4" />} title="Mobile Navigation">
+              <Sub>On mobile (or when you switch to Mobile view), the app uses a bottom navigation bar with 4 groups:</Sub>
+              <R l="Estimate" d="Overview, Setup, BOQ, Prices, and Timber." />
+              <R l="Drawings" d="Cover Page and Drawing Register." />
+              <R l="Publish" d="Invoice and Rent Invoice." />
+              <R l="Marketing" d="Poster." />
+              <p className="text-xs leading-relaxed mt-1.5 mb-1">
+                Tap a <strong>bottom nav group</strong> to switch sections. Within each group, <strong>sub-tabs</strong> appear at the top of the screen — tap one to switch views.
+              </p>
+              <R l="Context bar" d="Below the sub-tabs you'll find quick access to Print and Calc for the current view." />
+              <R l="Print dropdown" d="Tap the ▾ arrow next to Print to pick any print sheet." />
+            </Section>
+
+            <Section icon={<Menu className="w-4 h-4" />} title="Mobile Menu (☰)">
+              <R l="Open" d="Tap the hamburger icon (☰) in the top-right corner of the header." />
+              <R l="Notepad" d="Quick-access notepad button is at the top of the menu." />
+              <R l="Project" d="Save, Open Projects, and New Project." />
+              <R l="JSON" d="Export or Import JSON backups." />
+              <R l="Drive" d="Backup to the wXp folder, Restore from the wXp folder, and browse Archives." />
+              <R l="Print Sheets" d="All print sheets are available from the menu." />
+              <R l="Other" d="Activity Log and Help Guide." />
+              <Tip>You can switch between Desktop and Mobile view anytime using the toggle in the header.</Tip>
+            </Section>
+
+            {/* ── Team Workflow ── */}
+            <Section icon={<Upload className="w-4 h-4" />} title="Team Data Transfer">
+              <Sub>Pass your work to another computer, phone or team member with a save file:</Sub>
+              <Step n={1}><strong>Export</strong> — File ▸ Export JSON (or Backup to wXp folder).</Step>
+              <Step n={2}><strong>Send</strong> the .json file (email, USB, shared folder).</Step>
+              <Step n={3}><strong>Import</strong> — on the other device: File ▸ Import JSON ▸ Restore.</Step>
+              <Tip>Both databases add together: newer prices win, nothing is removed, and things deleted on the receiving device stay deleted.</Tip>
+              <Tip>wXp warns you when a backup was made on a different device before overwriting the wXp folder backup.</Tip>
+            </Section>
+
+            {/* ── footer ── */}
+            <div className="border-t border-border mt-5 pt-3 text-[10px] text-muted-foreground text-center pb-2">
+              wXp Help Guide · v{__APP_VERSION__} · Last updated 6 Dec 2026
+            </div>
+          </div>
+          </HelpCtx.Provider>
+          )}
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}

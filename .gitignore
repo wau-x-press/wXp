@@ -1,0 +1,11 @@
+node_modules
+dist
+*.tsbuildinfo
+.DS_Store
+release/
+dist/
+node_modules/
+*.log
+
+# private tests that contain real client numbers - keep out of the public repo
+*.golden.test.ts
