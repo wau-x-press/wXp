@@ -15,7 +15,7 @@ import {
   Rocket, ClipboardList, Package, TreePine, Receipt,
   Printer, Keyboard, StickyNote, BarChart3,
   Settings, FileImage, Newspaper, Unlink, Lightbulb,
-  ArrowRightLeft, Smartphone, Menu, CloudUpload, 
+  ArrowRightLeft, Smartphone, CloudUpload, 
   Download, Upload, HardDrive, Shield, ChevronRight, Search, X,
   Wand2, Trophy } from 'lucide-react';
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -54,8 +54,7 @@ export const HELP_TOPICS: { title: string; keywords: string }[] = [
   { title: 'Project Settings', keywords: 'gst margins versions' },
   { title: 'Keyboard Shortcuts & Fast Entry', keywords: 'shortcuts tab enter keyboard' },
   { title: 'Qty formulas', keywords: 'formula link row excel' },
-  { title: 'Mobile Navigation', keywords: 'mobile bottom nav' },
-  { title: 'Mobile Menu (☰)', keywords: 'hamburger menu' },
+  { title: 'Mobile Navigation', keywords: 'mobile phone menu bar overview prices edge layout' },
   { title: 'Team Data Transfer', keywords: 'team handover share save file' },
 ];
 
@@ -138,6 +137,9 @@ const Sub = ({ children }: { children: React.ReactNode }) => (
 
 /* What's New — newest first. One short line each. Add a line with every update. */
 const WHATS_NEW: { v: string; items: string[] }[] = [
+  { v: '5.3.1', items: [
+    'Phone laid out like the computer: same menu bar, same section tabs, Overview on the left edge, Prices on the right edge.',
+  ] },
   { v: '5.3.0', items: [
     'Tidy-up: removed the 💡 Smart Assistant (Ideas + Efficiency), Export Workspace, Print Package (All), Import projects only, Snapshots and the Change History panel. They will be rebuilt properly later.',
     'Ctrl+Shift+E now exports the JSON save file. Final Package replaces Print Package.',
@@ -146,7 +148,7 @@ const WHATS_NEW: { v: string; items: string[] }[] = [
     'Phone toolbar buttons no longer overlap; backup messages say wXp folder instead of Drive.',
   ] },
   { v: '5.2.1', items: [
-    'Phone, laptop or desktop layout is picked automatically for each screen; change it under View or ☰ → Screen layout.',
+    'Phone, laptop or desktop layout is picked automatically for each screen; change it under View.',
     'Free web version on GitHub Pages: /app/ is the released version, /beta/ is a test version with its own separate data.',
   ] },
   { v: '5.2', items: [
@@ -471,7 +473,7 @@ export default function HelpGuide({ open, onOpenChange, onOpenShortcuts, initial
                   <CloudUpload size={12} /> wXp folder backup
                 </p>
               </div>
-              <R l="Backup" d="File ▸ Backup to wXp folder (or ☰ → Backup on a phone). Your save file is written to Backups in your wXp folder." />
+              <R l="Backup" d="File ▸ Backup to wXp folder. Your save file is written to Backups in your wXp folder." />
               <R l="Archives" d="A dated copy also goes to Backups/History. The last 10 are kept." />
               <R l="Database file" d="The Database file in your wXp folder only ever grows. When the app opens it adds anything new from that file to the app, and when it saves it adds the app's database to the file — it never shrinks it." />
               <R l="Restore" d="File ▸ Restore from wXp folder, or pick an archive. See 'Restoring never removes anything' below." />
@@ -544,27 +546,13 @@ export default function HelpGuide({ open, onOpenChange, onOpenShortcuts, initial
 
             {/* ── Mobile ── */}
             <Section icon={<Smartphone className="w-4 h-4" />} title="Mobile Navigation">
-              <Sub>On a phone (or when you choose the Phone layout), the app uses a bottom navigation bar with 4 groups:</Sub>
-              <R l="Estimate" d="Overview, Setup, BOQ, Prices, and Timber." />
-              <R l="Drawings" d="Cover Page and Drawing Register." />
-              <R l="Publish" d="Invoice and Rent Invoice." />
-              <R l="Marketing" d="Poster." />
-              <p className="text-xs leading-relaxed mt-1.5 mb-1">
-                Tap a <strong>bottom nav group</strong> to switch sections. Within each group, <strong>sub-tabs</strong> appear at the top of the screen — tap one to switch views.
-              </p>
-              <R l="Context bar" d="Below the sub-tabs you'll find quick access to Print and Calc for the current view." />
-              <R l="Print dropdown" d="Tap the ▾ arrow next to Print to pick any print sheet." />
-            </Section>
-
-            <Section icon={<Menu className="w-4 h-4" />} title="Mobile Menu (☰)">
-              <R l="Open" d="Tap the hamburger icon (☰) in the top-right corner of the header." />
-              <R l="Notepad" d="Quick-access notepad button is at the top of the menu." />
-              <R l="Project" d="Save, Open Projects, and New Project." />
-              <R l="JSON" d="Export or Import JSON backups." />
-              <R l="Drive" d="Backup to the wXp folder, Restore from the wXp folder, and browse Archives." />
-              <R l="Print Sheets" d="All print sheets are available from the menu." />
-              <R l="Other" d="Activity Log and Help Guide." />
-              <Tip>Screen layout (v5.2.1): wXp picks Phone, Laptop or Desktop by itself to fit the screen. To choose one yourself use View (computer) or ☰ Menu → Screen layout (phone); 'Automatic' goes back to fitting the screen. The layout belongs to each device — opening a project or a save file never changes it.</Tip>
+              <Sub>v5.3.1: the phone is laid out like the computer, so the same moves work everywhere:</Sub>
+              <R l="Menu bar" d="Under the project name: File · Edit · View · Backup · Final Package · Print · Help — the same menus, in the same order, as on the computer. Slide it sideways for the rest." />
+              <R l="Sections" d="Estimate · Drawings · Publish · Marketing across the top, then the sub-tabs (category ▾, Timber, Compare, Dashboard…) — the same as on the computer." />
+              <R l="Overview (left edge)" d="Tap the OVERVIEW strip on the left for the Project Overview; ⚙ above it opens Project Settings." />
+              <R l="Prices (right edge)" d="Tap the PRICES strip on the right for the Price Database." />
+              <R l="Layout" d="Automatic by default: Phone on a phone, Laptop/Desktop on bigger screens. Change it under View." />
+              <Tip>Anything new on the computer screens shows up on the phone too, because both use the same screens.</Tip>
             </Section>
 
             {/* ── Team Workflow ── */}

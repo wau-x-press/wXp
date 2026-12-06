@@ -15,10 +15,9 @@ import { importSearchHistory } from './lib/searchHistory';
 import { importConfirmedLinks, getConfirmedLinks } from './myLinks';
 import { ensureDriveReady, withDriveRetry, isDriveAuthError, reportDriveUnavailable, handleNotPublished, warmUpDrive, getDriveState } from './lib/driveGuard';
 import { formatDistanceToNow } from 'date-fns';
-import { Settings, ClipboardList, TreePine, Receipt, Printer, ChevronDown, ChevronLeft, ChevronRight, Database, Calculator, Package, CloudUpload, CloudDownload, Loader2, Archive, AlertTriangle as AlertTriangleIcon, Download, LayoutDashboard, FileImage, Monitor, Smartphone, Layers, Newspaper, Home, Eye, GripVertical } from 'lucide-react';
+import { Settings, ChevronLeft, ChevronRight, Database, CloudUpload, CloudDownload, Loader2, Archive, AlertTriangle as AlertTriangleIcon, Download, LayoutDashboard, Monitor, Smartphone, GripVertical } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import Header from './components/Header';
-import LeftPanel from './components/LeftPanel';
 import { useViewport, readPanelPref, writePanelPref, setZoomMode, applyZoom, zoomIn, zoomOut, zoomReset } from './lib/useViewport';
 import ProjectDashboard from './components/ProjectDashboard';
 import FinalListDialog from './components/FinalListDialog';
@@ -29,26 +28,17 @@ import type { PackageDocKey } from './components/PrintView';
 import { OPEN_FINAL_LIST_EVENT, openFinalList } from './lib/finalList';
 import { useFocusRecord, useRevealField } from './lib/focusRecord';
 import { revealBoqRow } from './lib/boqGrouping';
+import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import ProjectSettingsDrawer from './components/ProjectSettingsDrawer';
 import CenterPanel from './components/CenterPanel';
 import RightPanel from './components/RightPanel';
 import PrintView from './components/PrintView';
 import ProjectsDialog from './components/ProjectsDialog';
-import InvoiceEditor from './components/InvoiceEditor';
 import HelpGuide from './components/HelpGuide';
 import QuickCalculator from './components/QuickCalculator';
 import NotepadFab, { useNoteCount, TOGGLE_VOICE_NOTE_EVENT } from './components/NotepadFab';
 import NotificationLog from './components/NotificationLog';
-import TimberTab from './components/TimberTab';
-import SupplierCompare from './components/SupplierCompare';
 import PricingDatabaseTab from './components/PricingDatabaseTab';
-import CoverPageEditor from './components/CoverPageEditor';
-import PosterEditor from './components/PosterEditor';
-import DraftSketchEditor from './components/DraftSketchEditor';
-import PhotoIdEditor from './components/PhotoIdEditor';
-import DrawingRegister from './components/DrawingRegister';
-import RentInvoiceEditor from './components/RentInvoiceEditor';
-import DashboardView from './components/DashboardView';
 import VersionHistoryDrawer from './components/VersionHistoryDrawer';
 import QuickSearch from './components/QuickSearch';
 import { describeChange } from './lib/historyLabel';
@@ -58,10 +48,8 @@ import { recalculate } from './engine';
 import { setBoqCategories } from './lib/usedElsewhere';
 import { getDescriptionLibrary } from './descriptionLibrary';
 import { getInitialState, loadOverflowSession, saveState, clearState, defaultState, saveProjectVersion, loadProjectVersion, exportAllData, importProjects, getSavedProjects, saveImportProvenance, mergeTeamData, restoreFromBackup, recordBackupDate, getLastBackupDate, dismissBackupPrompt, getLastDismissDate, defaultInvoice, getNotes, saveNotes, recordAutoSave, getLastAutoSaveTime, analyzeBackupSize, formatBytes } from './store';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
-import { mergedDrawings, applyDrawingsChange } from './lib/sketchDrawings';
 import { upgradeBackup, UnsupportedBackupError } from './platform/schema';
 import { setIgnoreDeletionsOnce, getTombstones, saveTombstones, mergeTombstones, newNotes } from './platform/rollover';
 
@@ -280,10 +268,7 @@ function AppMain() {
 
   const printCurrent = () => {
     const s = stateRef.current;
-    if (s.viewMode === 'mobile' && s.mobileTab !== 'boq') {
-      const m: Record<string, PrintSheet> = { prices: 'materials', overview: 'summary', setup: 'summary', dashboard: 'summary', compare: 'summary' };
-      setPrintSheet(m[s.mobileTab] || previewSheetFor(s.mobileTab));
-    } else setPrintSheet(previewSheetFor(s.activeCategoryId));
+    setPrintSheet(previewSheetFor(s.activeCategoryId));
   };
 
   const shortcutActionsRef = useRef({
@@ -354,7 +339,12 @@ function AppMain() {
 
   // Quick search navigation
   const MOBILE_TABS = ['drawings', 'cover', 'invoice', 'rentInvoice', 'timber', 'poster', 'photoId', '3dDraft', 'compare', 'dashboard'];
-  const goTab = (id: string) => update({ activeCategoryId: id, mobileTab: (MOBILE_TABS.includes(id) ? id : 'boq') as AppState['mobileTab'] });
+  const goTab = (id: string) => {
+    if (id === 'prices') { window.dispatchEvent(new Event('wxp:show-prices')); return; }
+    if (id === 'overview') { window.dispatchEvent(new Event('wxp:show-overview')); return; }
+    if (id === 'setup') { window.dispatchEvent(new Event('wxp:show-settings')); return; }
+    update({ activeCategoryId: id, mobileTab: (MOBILE_TABS.includes(id) ? id : 'boq') as AppState['mobileTab'] });
+  };
   useEffect(() => {
     const h = (e: Event) => {
       const doc = (e as CustomEvent<{ doc: PackageDocKey }>).detail?.doc;
@@ -390,7 +380,7 @@ function AppMain() {
     } else goTab(d.kind === 'drawing' ? 'drawings' : 'invoice');
   });
   // Project-detail fields live on the Setup page on mobile
-  useRevealField(f => { if (f.startsWith('project.') && stateRef.current.viewMode === 'mobile') { setFinalPackageOpen(false); goTab('setup'); } });
+  useRevealField(f => { if (f.startsWith('project.') && stateRef.current.viewMode === 'mobile') setFinalPackageOpen(false); });
 
   const confirmNew = () => {
     clearState();
@@ -469,7 +459,7 @@ function AppMain() {
 
   // v3.48 — "Go to quote" from a rate cell also opens the Prices tab on mobile
   useEffect(() => {
-    const h = () => { if (stateRef.current.mobileTab !== 'prices' && window.innerWidth < 1024) update({ mobileTab: 'prices' }); };
+    const h = () => { if (stateRef.current.viewMode === 'mobile') window.dispatchEvent(new Event('wxp:show-prices')); };
     window.addEventListener('wxp:go-price-entry', h);
     return () => window.removeEventListener('wxp:go-price-entry', h);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -965,7 +955,6 @@ function AppMain() {
   if (printSheet) return <><PrintView state={state} sheet={printSheet} onClose={() => setPrintSheet(null)} /><Toaster /></>;
 
   // Redirect stale mobile tabs
-  const effectiveTab = (state.mobileTab === 'formulas') ? 'setup' : state.mobileTab;
   const activeCat = state.categories.find(c => c.id === state.activeCategoryId);
   const noteContext = [state.project?.name, activeCat ? `BOQ · ${activeCat.label}` : state.activeCategoryId].filter(Boolean).join(' · ');
 
@@ -1019,7 +1008,7 @@ function AppMain() {
         </main>
       ) : (
         <MobileLayout state={state} onChange={update} highlightedItemId={highlightedItemId} onPrintSheet={setPrintSheet}
-          onOpenCalc={() => setShowCalcDialog(true)} effectiveTab={effectiveTab} />
+          onOpenCalc={() => setShowCalcDialog(true)} />
       )}
 
       {/* Material Calculation dialog */}
@@ -1464,195 +1453,88 @@ function DesktopLayout({ state, onChange, onPrintSheet, highlightedItemId, onOpe
   );
 }
 
-function MobileLayout({ state, onChange, highlightedItemId, onPrintSheet, onOpenCalc, effectiveTab }: {
+/**
+ * Phone layout = the desktop layout folded for a small screen, so the same hands work on both:
+ *   left edge  → Project Overview (+ ⚙ Project Settings), exactly where it sits on desktop
+ *   centre     → the very same CenterPanel: Estimate · Drawings · Publish · Marketing, then the sub-tabs
+ *   right edge → Price Database, exactly where it sits on desktop
+ * Anything added to the desktop CenterPanel appears here automatically.
+ */
+function MobileLayout({ state, onChange, highlightedItemId, onPrintSheet, onOpenCalc }: {
   state: AppState; onChange: (p: Partial<AppState>) => void;
   highlightedItemId: string | null;
   onPrintSheet: (s: PrintSheet) => void;
   onOpenCalc: () => void;
-  effectiveTab: AppState['mobileTab'];
 }) {
-  const [isNarrow, setIsNarrow] = useState(() => window.innerWidth < 400);
-
+  const [panel, setPanel] = useState<null | 'overview' | 'prices'>(null);
+  const [showSettings, setShowSettings] = useState(false);
   useEffect(() => {
-    const check = () => setIsNarrow(window.innerWidth < 400);
-    window.addEventListener('resize', check);
-    return () => window.removeEventListener('resize', check);
+    const prices = () => setPanel('prices');
+    const overview = () => setPanel('overview');
+    const settings = () => { setPanel(null); setShowSettings(true); };
+    window.addEventListener('wxp:show-prices', prices);
+    window.addEventListener('wxp:show-overview', overview);
+    window.addEventListener('wxp:show-settings', settings);
+    return () => { window.removeEventListener('wxp:show-prices', prices); window.removeEventListener('wxp:show-overview', overview); window.removeEventListener('wxp:show-settings', settings); };
   }, []);
+  // Picking a section somewhere else (search, a link) closes the side panel so you see it
+  const lastCat = useRef(state.activeCategoryId);
+  useEffect(() => { if (lastCat.current !== state.activeCategoryId) { lastCat.current = state.activeCategoryId; setPanel(p => (p === 'overview' ? null : p)); } }, [state.activeCategoryId]);
+  useRevealField(f => { if (f.startsWith('project.')) { setPanel(null); setShowSettings(true); } });
 
-  // Group definitions
-  type GroupId = 'estimate' | 'drawings' | 'publish' | 'marketing';
-  const groups: { id: GroupId; icon: typeof Settings; label: string }[] = [
-    { id: 'estimate', icon: ClipboardList, label: 'Estimate' },
-    { id: 'drawings', icon: Layers, label: 'Drawings' },
-    { id: 'publish', icon: Receipt, label: 'Publish' },
-    { id: 'marketing', icon: Newspaper, label: 'Marketing' },
-  ];
-
-  const subTabs: Record<GroupId, { id: AppState['mobileTab']; icon: typeof Settings; label: string }[]> = {
-    estimate: [
-      { id: 'overview', icon: LayoutDashboard, label: 'Overview' },
-      { id: 'setup', icon: Settings, label: 'Setup' },
-      { id: 'boq', icon: ClipboardList, label: 'BOQ' },
-      { id: 'prices', icon: Package, label: 'Prices' },
-      { id: 'timber', icon: TreePine, label: 'Timber' },
-      { id: 'compare', icon: Eye, label: 'Compare' },
-      { id: 'dashboard', icon: Calculator, label: 'Dashboard' },
-    ],
-    drawings: [
-      { id: 'cover', icon: FileImage, label: 'Cover Page' },
-      { id: 'drawings', icon: Layers, label: 'Drawing Register' },
-      { id: '3dDraft', icon: ClipboardList, label: '3D Draft' },
-    ],
-    publish: [
-      { id: 'invoice', icon: Receipt, label: 'Invoice' },
-      { id: 'rentInvoice', icon: Home, label: 'Rent Invoice' },
-    ],
-    marketing: [
-      { id: 'poster', icon: Newspaper, label: 'Poster' },
-      { id: 'photoId', icon: FileImage, label: 'Photo ID' },
-    ],
-  };
-
-  // Derive active group from current tab
-  const activeGroup: GroupId =
-    ['overview', 'setup', 'boq', 'prices', 'timber', 'compare', 'dashboard'].includes(effectiveTab) ? 'estimate'
-    : ['cover', 'drawings', '3dDraft'].includes(effectiveTab) ? 'drawings'
-    : effectiveTab === 'invoice' ? 'publish'
-    : effectiveTab === 'rentInvoice' ? 'publish'
-    : ['poster', 'photoId'].includes(effectiveTab) ? 'marketing'
-    : 'estimate';
-
-  const handleGroupTap = (groupId: GroupId) => {
-    // If already in this group, do nothing
-    if (groupId === activeGroup) return;
-    // Auto-select first sub-tab of the group
-    const firstTab = subTabs[groupId][0].id;
-    onChange({ mobileTab: firstTab });
-  };
-
-  const currentSubTabs = subTabs[activeGroup];
-
-  const tabSheetMap: Record<string, { sheet: PrintSheet; label: string }> = {
-    '3dDraft': { sheet: '3dDraft', label: '3D Draft' },
-    photoId: { sheet: 'photoId', label: 'Photo ID' },
-    overview: { sheet: 'summary', label: 'Summary' },
-    setup: { sheet: 'summary', label: 'Summary' },
-    boq: { sheet: 'full', label: 'BOQ' },
-    timber: { sheet: 'timber', label: 'Timber' },
-    invoice: { sheet: 'invoice', label: 'Invoice' },
-    rentInvoice: { sheet: 'rentInvoice', label: 'Rent Invoice' },
-    prices: { sheet: 'materials', label: 'Materials' },
-    cover: { sheet: 'cover', label: 'Cover' },
-    drawings: { sheet: 'drawings', label: 'Drawings' },
-    poster: { sheet: 'poster', label: 'Poster' },
-    dashboard: { sheet: 'summary', label: 'Dashboard' },
-    compare: { sheet: 'summary', label: 'Summary' },
-  };
-
-  const currentDefault = tabSheetMap[effectiveTab] || tabSheetMap.boq;
-  const showContextBar = effectiveTab !== 'prices' && effectiveTab !== 'overview';
-
+  const rail = 'w-6 shrink-0 bg-card/40 hover:bg-accent/40 active:bg-accent/60 flex flex-col items-center justify-center gap-2 transition-colors group';
+  const railText = 'text-[9px] font-bold uppercase tracking-[0.14em] text-muted-foreground group-hover:text-primary/80';
   return (
-    <div className="flex-1 flex flex-col overflow-hidden">
-      <main className="flex-1 overflow-hidden tier-5">
-        <div className="h-full flex flex-col overflow-hidden">
-          {/* Sub-tab strip for active group */}
-          <div className="px-1.5 py-1.5 border-b border-border/50 bg-card/50 shrink-0 flex items-center gap-1 overflow-x-auto scrollbar-hide mobile-tab-strip" style={{ WebkitOverflowScrolling: 'touch' } as React.CSSProperties}>
-            {currentSubTabs.map(tab => {
-              const isActive = effectiveTab === tab.id;
-              return (
-                <button key={tab.id} onClick={() => onChange({ mobileTab: tab.id })}
-                  aria-current={isActive ? 'page' : undefined}
-                  className={`shrink-0 flex items-center gap-1.5 px-3.5 py-2 rounded-md text-xs font-medium transition-colors min-h-[40px]
-                    ${isActive ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'}`}>
-                  <tab.icon className="w-4 h-4" />
-                  {tab.label}
-                </button>
-              );
-            })}
+    <main className="flex-1 flex overflow-hidden tier-5">
+      <ProjectSettingsDrawer open={showSettings} onOpenChange={setShowSettings} state={state} onChange={onChange} />
+      {/* Left rail — Project Overview, same place as on desktop */}
+      <div className="w-6 shrink-0 border-r border-border/30 flex flex-col">
+        <button onClick={() => setShowSettings(true)} className="h-9 shrink-0 flex items-center justify-center hover:bg-accent/40" aria-label="Project Settings" title="Project Settings">
+          <Settings className="w-3.5 h-3.5 text-muted-foreground" />
+        </button>
+        <button onClick={() => setPanel('overview')} className={`${rail} flex-1 w-full`} aria-label="Show project overview">
+          <LayoutDashboard className="w-3.5 h-3.5 text-muted-foreground group-hover:text-primary" />
+          <span className={railText} style={{ writingMode: 'vertical-rl' }}>Overview</span>
+          <ChevronRight className="w-3 h-3 text-muted-foreground" />
+        </button>
+      </div>
+      {/* Centre — the same panel as desktop */}
+      <div className="wxp-phone-center flex-1 min-w-0 overflow-hidden flex flex-col">
+        <CenterPanel state={state} onChange={onChange} highlightedItemId={highlightedItemId} onPrintSheet={onPrintSheet} onOpenCalc={onOpenCalc} />
+      </div>
+      {/* Right rail — Prices, same place as on desktop */}
+      <button onClick={() => setPanel('prices')} className={`${rail} border-l border-border/30`} aria-label="Show price database panel">
+        <Database className="w-3.5 h-3.5 text-muted-foreground group-hover:text-primary" />
+        <span className={railText} style={{ writingMode: 'vertical-rl' }}>Prices</span>
+        <ChevronLeft className="w-3 h-3 text-muted-foreground" />
+      </button>
+
+      <Sheet open={panel === 'overview'} onOpenChange={o => setPanel(o ? 'overview' : null)}>
+        <SheetContent side="left" className="w-[92vw] max-w-[420px] p-0 flex flex-col gap-0 [&>button.absolute]:hidden">
+          <div className="px-3.5 py-2.5 border-b border-border/40 flex items-center justify-between shrink-0 bg-card/50 panel-header">
+            <SheetTitle className="text-[10px] font-bold text-muted-foreground uppercase tracking-[0.15em]">Project Overview</SheetTitle>
+            <div className="flex items-center gap-0.5">
+              <Button variant="ghost" size="icon" className="h-9 w-9" onClick={() => { setPanel(null); setShowSettings(true); }} title="Project Settings" aria-label="Project Settings"><Settings className="w-4 h-4" /></Button>
+              <Button variant="ghost" size="icon" className="h-9 w-9" onClick={() => setPanel(null)} title="Collapse overview" aria-label="Collapse overview"><ChevronLeft className="w-4 h-4" /></Button>
+            </div>
           </div>
-          {showContextBar && (
-            <ContextPrintBar defaultSheet={currentDefault.sheet} defaultLabel={currentDefault.label} onPrintSheet={onPrintSheet} isNarrow={isNarrow} onOpenCalc={onOpenCalc} />
-          )}
-          <div className="flex-1 overflow-hidden">
-            {effectiveTab === 'overview' && <div className="h-full overflow-auto"><ProjectDashboard state={state} onChange={onChange} /></div>}
-            {effectiveTab === 'setup' && <div className="h-full overflow-auto"><LeftPanel state={state} onChange={onChange} /></div>}
-            {effectiveTab === 'boq' && <CenterPanel state={state} onChange={onChange} highlightedItemId={highlightedItemId} onPrintSheet={onPrintSheet} />}
-            {effectiveTab === 'prices' && <div className="h-full overflow-auto"><PricingDatabaseTab state={state} onChange={onChange} /></div>}
-            {effectiveTab === 'timber' && <div className="h-full overflow-auto"><TimberTab state={state} onChange={onChange} /></div>}
-            {effectiveTab === 'compare' && <div className="h-full overflow-hidden"><SupplierCompare state={state} onChange={onChange} /></div>}
-            {effectiveTab === 'invoice' && <div className="h-full overflow-auto"><InvoiceEditor state={state} onChange={onChange} /></div>}
-            {effectiveTab === 'rentInvoice' && <div className="h-full overflow-auto"><RentInvoiceEditor state={state} onChange={onChange} /></div>}
-            {effectiveTab === 'cover' && <div className="h-full overflow-auto"><CoverPageEditor state={state} onChange={onChange} onPrintSheet={onPrintSheet} /></div>}
-            {effectiveTab === 'drawings' && <div className="h-full overflow-auto p-3"><DrawingRegister drawings={mergedDrawings(state)} projectName={state.project.name} onChange={drawings => onChange(applyDrawingsChange(state, drawings))} onPrintSheet={onPrintSheet} titleBlock={state.titleBlock} paperSize={state.paperSize} project={state.project} state={state} onStateChange={onChange} /></div>}
-            {effectiveTab === '3dDraft' && <div className="h-full overflow-auto p-3"><DraftSketchEditor state={state} onChange={onChange} onOpenPrintPreview={() => onPrintSheet('3dDraft')} /></div>}
-            {effectiveTab === 'photoId' && <div className="h-full overflow-auto"><PhotoIdEditor state={state} onChange={onChange} onPrintSheet={onPrintSheet} /></div>}
-            {effectiveTab === 'poster' && <div className="h-full overflow-auto"><PosterEditor state={state} onChange={onChange} onPrintSheet={onPrintSheet} /></div>}
-            {effectiveTab === 'dashboard' && <div className="h-full overflow-auto"><DashboardView state={state} /></div>}
+          <div className="flex-1 overflow-auto"><ProjectDashboard state={state} onChange={onChange} /></div>
+        </SheetContent>
+      </Sheet>
+      <Sheet open={panel === 'prices'} onOpenChange={o => setPanel(o ? 'prices' : null)}>
+        <SheetContent side="right" className="w-[100vw] sm:max-w-[520px] p-0 flex flex-col gap-0 [&>button.absolute]:hidden">
+          <div className="px-3 py-2 border-b border-border flex items-center justify-between shrink-0 panel-header">
+            <Button variant="ghost" size="icon" className="h-9 w-9" onClick={() => setPanel(null)} aria-label="Hide price database panel"><ChevronRight className="w-4 h-4" /></Button>
+            <SheetTitle className="text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">Price Database</SheetTitle>
+            <span className="w-9" />
           </div>
-        </div>
-      </main>
-      {/* Bottom nav — 3 group tabs */}
-      <nav aria-label="App sections" className="border-t border-border/80 bg-card/95 backdrop-blur-sm flex shrink-0 safe-area-pb">
-        {groups.map(group => {
-          const isActive = activeGroup === group.id;
-          return (
-            <button key={group.id} onClick={() => handleGroupTap(group.id)}
-              aria-label={group.label} aria-current={isActive ? 'page' : undefined}
-              className={`flex-1 flex flex-col items-center justify-center gap-0.5 min-h-[56px] transition-colors relative
-                ${isActive ? 'text-primary' : 'text-muted-foreground hover:text-foreground'}`}>
-              {isActive && <span className="absolute top-0 left-3 right-3 h-[2px] bg-primary rounded-full" aria-hidden="true" />}
-              <group.icon className="w-5 h-5" />
-              <span className="text-[11px] font-semibold">{group.label}</span>
-            </button>
-          );
-        })}
-      </nav>
-    </div>
+          <div className="flex-1 overflow-hidden"><PricingDatabaseTab state={state} onChange={onChange} /></div>
+        </SheetContent>
+      </Sheet>
+    </main>
   );
 }
 
-function ContextPrintBar({ defaultSheet, defaultLabel, onPrintSheet, isNarrow, onOpenCalc }: {
-  defaultSheet: PrintSheet;
-  defaultLabel: string;
-  onPrintSheet: (s: PrintSheet) => void;
-  isNarrow?: boolean;
-  onOpenCalc: () => void;
-}) {
-  return (
-    <div className="px-2 py-1.5 border-b border-border/60 flex items-center justify-between shrink-0 bg-card/50">
-      <div className="flex items-center gap-1.5">
-        <Button variant="ghost" size="sm" className="text-xs h-8 gap-1.5" onClick={onOpenCalc} aria-label="Material calculation">
-          <Calculator className="w-3.5 h-3.5" /> {isNarrow ? '' : 'Calc'}
-        </Button>
-      </div>
-      <div className="flex items-center gap-1">
-        <Button variant="ghost" size="sm" className="text-xs h-8 gap-1.5" onClick={() => onPrintSheet(defaultSheet)} aria-label={`Print ${defaultLabel}`}>
-          <Printer className="w-3.5 h-3.5" /> {isNarrow ? '' : `Print ${defaultLabel}`}
-        </Button>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" className="h-8 w-7" aria-label="More print options">
-              <ChevronDown className="w-3.5 h-3.5" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem onClick={() => onPrintSheet('summary')}>Cost Summary</DropdownMenuItem>
-            <DropdownMenuItem onClick={() => onPrintSheet('full')}>Full Estimate (BOQ)</DropdownMenuItem>
-            <DropdownMenuItem onClick={() => onPrintSheet('materials')}>Materials List</DropdownMenuItem>
-            <DropdownMenuItem onClick={() => onPrintSheet('timber')}>Timber Schedule</DropdownMenuItem>
-            <DropdownMenuItem onClick={() => onPrintSheet('invoice')}>Invoice</DropdownMenuItem>
-            <DropdownMenuItem onClick={() => onPrintSheet('rentInvoice')}>Rent Invoice</DropdownMenuItem>
-            <DropdownMenuItem onClick={() => onPrintSheet('cover')}>Project Cover Sheet</DropdownMenuItem>
-            <DropdownMenuItem onClick={() => onPrintSheet('drawingsPreview')}>Drawing Register (Preview)</DropdownMenuItem>
-            <DropdownMenuItem onClick={() => onPrintSheet('drawings')}>Drawing Transmittal</DropdownMenuItem>
-            <DropdownMenuItem onClick={() => onPrintSheet('poster')}>Poster</DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
-    </div>
-  );
-}
 
 function parseArchiveDevice(name: string): 'Desktop' | 'Mobile' | null {
   if (name.includes('-Desktop-')) return 'Desktop';

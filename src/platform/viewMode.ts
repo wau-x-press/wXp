@@ -6,8 +6,9 @@ export type ViewMode = 'desktop' | 'laptop' | 'mobile';
 export type ViewChoice = ViewMode | 'auto';
 const KEY = 'wxp_view_choice_v1';
 
-export function autoViewMode(width = typeof window !== 'undefined' ? window.innerWidth : 1920): ViewMode {
-  if (width < 768) return 'mobile';
+export function autoViewMode(width = typeof window !== 'undefined' ? window.innerWidth : 1920, height = typeof window !== 'undefined' ? window.innerHeight : 1080): ViewMode {
+  // A phone stays in the phone layout when turned sideways (its short side is under 500 px)
+  if (width < 768 || Math.min(width, height) < 500) return 'mobile';
   if (width < 1280) return 'laptop';
   return 'desktop';
 }

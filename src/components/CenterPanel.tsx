@@ -2141,7 +2141,7 @@ function CategoryTabs({ state, onChange, onMoveCategory, onDuplicateCategory, me
   /** Desktop/laptop: main tabs and sub-tabs share one compact row */
   merged?: boolean;
 }) {
-  const subRowCls = merged ? 'contents' : 'flex items-center tier-3 shrink-0 px-2 py-1 gap-1';
+  const subRowCls = merged ? 'contents' : 'flex items-center tier-3 shrink-0 px-2 py-1 gap-1 overflow-x-auto scrollbar-hide [&>*]:shrink-0 [&_button]:whitespace-nowrap';
   const [renaming, setRenaming] = useState<string | null>(null);
   const [renameVal, setRenameVal] = useState('');
   const [deleteId, setDeleteId] = useState<string | null>(null);
@@ -2198,9 +2198,9 @@ function CategoryTabs({ state, onChange, onMoveCategory, onDuplicateCategory, me
           return (
             <button key={tab.id} onClick={() => switchToGroup(tab.id)}
               aria-current={isActive ? 'page' : undefined}
-              className={`flex shrink-0 items-center gap-1.5 text-xs font-semibold transition-all duration-150 relative ${merged ? 'px-3 py-2 min-h-[36px]' : 'px-3.5 py-2.5 min-h-[40px]'}
+              className={`flex shrink-0 items-center gap-1.5 text-xs font-semibold transition-all duration-150 relative ${merged ? 'px-3 py-2 min-h-[36px]' : 'flex-1 justify-center px-1.5 py-2.5 min-h-[42px]'}
                 ${isActive ? 'text-primary bg-primary/10' : 'text-muted-foreground hover:text-foreground hover:bg-muted/30'}`}>
-              <tab.icon className={`w-3.5 h-3.5 transition-colors ${isActive ? 'text-primary' : ''}`} />
+              <tab.icon className={`w-3.5 h-3.5 transition-colors ${isActive ? 'text-primary' : ''} ${merged ? '' : 'hidden min-[400px]:inline'}`} />
               {tab.label}
               {isActive && <span className="absolute bottom-0 left-3 right-3 h-[2px] bg-primary rounded-full" />}
             </button>
