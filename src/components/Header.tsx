@@ -13,10 +13,8 @@ const runUpdateCheck = async () => {
   else toast.info('Update checks are not available in this copy of wXp.');
 };
 import { useRef, useState } from 'react';
-import { Plus, Save, FolderOpen, Undo2, Redo2, Menu, Download, Upload, Monitor, Laptop, Smartphone, CloudUpload, CloudDownload, Loader2, Archive, HelpCircle, StickyNote, Bell, CheckCircle2, AlertCircle, FileText, ClipboardList, TreePine, Receipt, ListChecks, PackageCheck, Newspaper, ChevronDown, Check, Pencil, Eye, Cloud, Printer, Clock, PackageOpen, Search, Keyboard } from 'lucide-react';
+import { Plus, Save, FolderOpen, Undo2, Redo2, Download, Upload, Monitor, Laptop, Smartphone, CloudUpload, CloudDownload, Loader2, Archive, HelpCircle, StickyNote, Bell, CheckCircle2, AlertCircle, FileText, ClipboardList, TreePine, Receipt, ListChecks, PackageCheck, Newspaper, Check, Pencil, Eye, Cloud, Printer, Clock, Search, Keyboard } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
-import { Separator } from '@/components/ui/separator';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { AppState, PrintSheet, SavedProject } from '../types';
 import { getUnreadErrorCount } from '../notificationStore';
@@ -80,24 +78,13 @@ export default function Header(props: HeaderProps) {
     try { await onSave(); } finally { setIsSaving(false); }
   };
 
+  // Phone layout follows the chosen screen layout (not just the width), so a phone turned sideways keeps it
+  const phone = state.viewMode === 'mobile';
   const menuBtn = 'px-2 2xl:px-3 py-1 shrink-0 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-accent/60 rounded-md transition-colors cursor-pointer h-8 flex items-center gap-1.5';
 
-  return (
-    <header className="h-12 tier-1 flex items-center px-3 gap-0 shrink-0">
-      <input ref={fileRef} type="file" accept=".json" className="hidden" onChange={handleFile} />
-
-      {/* Logo */}
-      <div className="flex items-center gap-2 mr-3 select-none shrink-0">
-        <span className="text-lg font-extrabold tracking-tight leading-none">
-          <span className="text-muted-foreground">w</span>
-          <span className="text-primary">X</span>
-          <span className="text-muted-foreground">p</span>
-        </span>
-        {__WXP_CHANNEL__ === 'beta' && <span className="text-[9px] font-bold tracking-wider px-1.5 py-0.5 rounded bg-warning text-black" title="Test version: its data is kept separate from your real wXp">BETA</span>}
-      </div>
-
-      {/* Desktop/laptop menu bar */}
-      <nav className="hidden md:flex items-center gap-0.5 flex-1 min-w-0">
+  // The SAME menus are used on desktop, laptop and phone, so the phone works by muscle memory.
+  const menusA = (
+      <>
         {/* File */}
         <DropdownMenu>
           <DropdownMenuTrigger className={menuBtn}><FolderOpen className="w-3.5 h-3.5 text-primary" />File</DropdownMenuTrigger>
@@ -177,12 +164,10 @@ export default function Header(props: HeaderProps) {
             <DropdownMenuItem onClick={onOpenArchives} className="gap-2 text-xs"><Archive className="w-3.5 h-3.5" /> Archives</DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
-        <DriveStatusDot />
-        <ZoomControl />
-        <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0" title="Reset layout (panel and column widths)" aria-label="Reset layout"
-          onClick={() => { window.dispatchEvent(new Event('wxp:reset-layout')); toast.success('Layout reset to default'); }}>
-          <RotateCcw className="w-3.5 h-3.5" />
-        </Button>
+      </>
+  );
+  const menusB = (
+      <>
         <Button variant="ghost" size="sm" className="h-7 gap-1.5 text-xs shrink-0" data-tour="final-package" title="Final Package — all documents as one PDF"
           onClick={() => window.dispatchEvent(new Event('wxp:open-final-package'))}>
           <PackageCheck className="w-3.5 h-3.5 text-primary" />Final Package
@@ -226,6 +211,35 @@ export default function Header(props: HeaderProps) {
             <DropdownMenuItem onClick={onOpenVersionHistory} className="gap-2 text-xs"><Clock className="w-3.5 h-3.5" /> Version History</DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
+
+      </>
+  );
+
+  return (
+    <header className="tier-1 shrink-0" style={phone ? { height: 'auto' } : undefined}>
+     <div className="h-12 flex items-center px-3 gap-0">
+      <input ref={fileRef} type="file" accept=".json" className="hidden" onChange={handleFile} />
+
+      {/* Logo */}
+      <div className={`flex items-center gap-2 ${phone ? 'mr-1.5' : 'mr-3'} select-none shrink-0`}>
+        <span className="text-lg font-extrabold tracking-tight leading-none">
+          <span className="text-muted-foreground">w</span>
+          <span className="text-primary">X</span>
+          <span className="text-muted-foreground">p</span>
+        </span>
+        {__WXP_CHANNEL__ === 'beta' && <span className="text-[9px] font-bold tracking-wider px-1.5 py-0.5 rounded bg-warning text-black" title="Test version: its data is kept separate from your real wXp">BETA</span>}
+      </div>
+
+      {/* Desktop/laptop menu bar */}
+      <nav className={`${phone ? 'hidden' : 'flex'} items-center gap-0.5 flex-1 min-w-0`}>
+        {menusA}
+        <DriveStatusDot />
+        <ZoomControl />
+        <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0" title="Reset layout (panel and column widths)" aria-label="Reset layout"
+          onClick={() => { window.dispatchEvent(new Event('wxp:reset-layout')); toast.success('Layout reset to default'); }}>
+          <RotateCcw className="w-3.5 h-3.5" />
+        </Button>
+        {menusB}
 
         {/* Project switcher inline */}
         <div className="ml-1 pl-2 border-l border-border/40 min-w-0 flex overflow-hidden">
@@ -273,141 +287,39 @@ export default function Header(props: HeaderProps) {
         </div>
       </nav>
 
-      {/* Mobile: undo/redo + hamburger */}
-      <div className="flex md:hidden items-center gap-0.5 flex-1 min-w-0 justify-end">
-       <div className="flex items-center gap-0.5 min-w-0 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      {/* Phone, row 1: project + quick buttons */}
+      <div className={`${phone ? 'flex' : 'hidden'} items-center gap-0.5 flex-1 min-w-0`}>
         <DriveStatusDot poll={false} />
-        <Button variant="ghost" size="icon" className="h-9 w-9" aria-label="Final Package" onClick={() => window.dispatchEvent(new Event('wxp:open-final-package'))}><PackageCheck className="w-4 h-4 text-primary" /></Button>
-        {onOpenSearch && <Button variant="ghost" size="icon" className="h-9 w-9" onClick={onOpenSearch} aria-label="Quick search"><Search className="w-4 h-4" /></Button>}
-        {props.onOpenPageHelp && <Button variant="ghost" size="icon" className="h-9 w-9 text-primary" onClick={props.onOpenPageHelp} aria-label="Help for this page"><HelpCircle className="w-4 h-4" /></Button>}
-        <Button variant="ghost" size="icon" className="h-9 w-9 hidden sm:inline-flex" onClick={onOpenShortcuts} aria-label="Keyboard shortcuts"><Keyboard className="w-4 h-4" /></Button>
-        <Button variant={notepadOpen ? 'secondary' : 'ghost'} size="icon" className="h-9 w-9 relative" onClick={onToggleNotepad} aria-label="Notepad">
+        <div className="min-w-[72px] flex-1 flex overflow-hidden px-0.5 [&_button>svg:first-child]:hidden [&_button]:max-w-full">
+          <ProjectSwitcher
+            currentProjectName={state.project.name || 'Untitled Project'}
+            projects={savedProjects}
+            onSwitch={onSwitchProject}
+            onNew={onNewProject}
+            onSave={() => onSave()}
+          />
+        </div>
+        {onOpenSearch && <Button variant="ghost" size="icon" className="h-9 w-8 shrink-0" onClick={onOpenSearch} aria-label="Quick search"><Search className="w-4 h-4" /></Button>}
+        <Button variant={notepadOpen ? 'secondary' : 'ghost'} size="icon" className="h-9 w-8 shrink-0 relative" onClick={onToggleNotepad} aria-label="Notepad">
           <StickyNote className="w-4 h-4" />
           {!notepadOpen && notepadCount > 0 && <span className="absolute top-1 right-1 min-w-[14px] h-[14px] flex items-center justify-center rounded-full bg-primary text-primary-foreground text-[8px] font-bold px-0.5">{notepadCount}</span>}
         </Button>
-        <Button variant="ghost" size="icon" className="h-9 w-9 relative" onClick={onOpenNotifications} aria-label="Activity log">
+        <Button variant="ghost" size="icon" className="h-9 w-8 shrink-0 relative" onClick={onOpenNotifications} aria-label="Activity log">
           <Bell className="w-4 h-4" />
           {unreadErrors > 0 && <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-destructive" />}
         </Button>
-        <UndoHistoryButtons compact steps={props.undoSteps} index={props.undoIndex} onUndo={onUndo} onRedo={onRedo} onJump={props.onJumpHistory} />
-       </div>
-
-        <MobileMenuSheet
-          viewChoice={props.viewChoice ?? 'auto'}
-          onViewMode={onViewMode}
-          fileRef={fileRef}
-          onSave={onSave}
-          onOpenProjects={onOpenProjects}
-          onNewProject={onNewProject}
-          onExport={onExport}
-          onBackupDrive={onBackupDrive}
-          onRestoreDrive={onRestoreDrive}
-          onOpenArchives={onOpenArchives}
-          onPrintSheet={onPrintSheet}
-          onOpenNotifications={onOpenNotifications}
-          onOpenHelp={onOpenHelp}
-          autoSaveStatus={autoSaveStatus}
-          isDriveBackingUp={isDriveBackingUp}
-          isDriveRestoring={isDriveRestoring}
-          unreadErrors={unreadErrors}
-          onOpenVersionHistory={onOpenVersionHistory}
-        />
+        {/* Redo lives in Edit ▸ Redo on a phone, to leave room for the project name */}
+        <div className="shrink-0 [&_button[aria-label=Redo]]:hidden"><UndoHistoryButtons compact steps={props.undoSteps} index={props.undoIndex} onUndo={onUndo} onRedo={onRedo} onJump={props.onJumpHistory} /></div>
       </div>
+     </div>
+      {/* Phone, row 2: the desktop menu bar, same order — scroll sideways for more */}
+      <nav aria-label="Menu" className={`${phone ? 'flex' : 'hidden'} h-10 items-center gap-0.5 px-1.5 border-t border-border/30 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>*]:shrink-0`}>
+        {menusA}
+        {menusB}
+        {props.onOpenPageHelp && (
+          <button onClick={props.onOpenPageHelp} className={menuBtn + ' text-primary'} aria-label="Help for this page"><HelpCircle className="w-3.5 h-3.5" />Page help</button>
+        )}
+      </nav>
     </header>
-  );
-}
-
-function MobileMenuSheet({ viewChoice, onViewMode, fileRef, onSave, onOpenProjects, onNewProject, onExport, onBackupDrive, onRestoreDrive, onOpenArchives, onPrintSheet, onOpenNotifications, onOpenHelp, autoSaveStatus, isDriveBackingUp, isDriveRestoring, unreadErrors, onOpenVersionHistory }: {
-  viewChoice: 'desktop' | 'laptop' | 'mobile' | 'auto'; onViewMode: (m: 'desktop' | 'laptop' | 'mobile' | 'auto') => void;
-  fileRef: React.RefObject<HTMLInputElement | null>;
-  onSave: () => void | Promise<void>; onOpenProjects: () => void; onNewProject: () => void;
-  onExport: () => void; onBackupDrive: () => void; onRestoreDrive: () => void; onOpenArchives: () => void;
-  onPrintSheet: (sheet: PrintSheet) => void; onOpenNotifications: () => void; onOpenHelp: () => void;
-  autoSaveStatus: 'saved' | 'unsaved' | 'saving';
-  isDriveBackingUp?: boolean; isDriveRestoring?: boolean; unreadErrors: number;
-  onOpenVersionHistory: () => void;
-}) {
-  const [open, setOpen] = useState(false);
-  const act = (fn: () => void) => () => { setOpen(false); fn(); };
-
-  return (
-    <Sheet open={open} onOpenChange={setOpen}>
-      <SheetTrigger asChild>
-        <Button variant="ghost" size="icon" className="h-9 w-9" aria-label="Menu"><Menu className="w-5 h-5" /></Button>
-      </SheetTrigger>
-      <SheetContent side="right" className="w-[280px] p-0">
-        <div className="h-full overflow-y-auto p-4 pt-8 space-y-1">
-          <div className="flex items-center gap-1.5 px-3 py-1 mb-1 text-[10px]">
-            {autoSaveStatus === 'saved' && <span className="flex items-center gap-1 text-success"><CheckCircle2 className="w-3 h-3" /> Auto-saved</span>}
-            {autoSaveStatus === 'unsaved' && <span className="flex items-center gap-1 text-warning"><AlertCircle className="w-3 h-3" /> Unsaved changes</span>}
-            {autoSaveStatus === 'saving' && <span className="flex items-center gap-1 text-muted-foreground"><Loader2 className="w-3 h-3 animate-spin" /> Saving…</span>}
-          </div>
-          <MobileGroup label="Screen layout" icon={<Eye className="w-3.5 h-3.5 text-primary" />} defaultOpen>
-            {([['auto', 'Automatic (fits this screen)', <Eye key="a" className="w-4 h-4" />], ['mobile', 'Phone', <Smartphone key="m" className="w-4 h-4" />], ['laptop', 'Laptop', <Laptop key="l" className="w-4 h-4" />], ['desktop', 'Desktop', <Monitor key="d" className="w-4 h-4" />]] as const).map(([v, l, ic]) => (
-              <MobileAction key={v} icon={viewChoice === v ? <Check className="w-4 h-4 text-primary" /> : ic} label={l} onClick={act(() => onViewMode(v))} />
-            ))}
-          </MobileGroup>
-          <MobileGroup label="Project" icon={<FolderOpen className="w-3.5 h-3.5 text-primary" />} defaultOpen>
-            <MobileAction icon={<Save className="w-4 h-4" />} label="Save" onClick={act(onSave)} />
-            <MobileAction icon={<FolderOpen className="w-4 h-4" />} label="Open Projects" onClick={act(onOpenProjects)} />
-            <MobileAction icon={<Plus className="w-4 h-4" />} label="New Project" onClick={act(onNewProject)} />
-          </MobileGroup>
-          <MobileGroup label="JSON" icon={<Download className="w-3.5 h-3.5 text-primary" />} defaultOpen>
-            <MobileAction icon={<Download className="w-4 h-4" />} label="Export JSON" onClick={act(onExport)} />
-            <MobileAction icon={<Upload className="w-4 h-4" />} label="Import JSON" onClick={act(() => fileRef.current?.click())} />
-            <MobileAction icon={<FolderOpen className="w-4 h-4" />} label="wXp folder…" onClick={act(openProjectsFolder)} />
-            <MobileAction icon={<Download className="w-4 h-4" />} label="Save Zite images into wXp…" onClick={act(openRescueImages)} />
-            <MobileAction icon={<CheckCircle2 className="w-4 h-4" />} label={`Check for updates (v${APP_VERSION})`} onClick={act(runUpdateCheck)} />
-          </MobileGroup>
-          <MobileGroup label="Backup" icon={<Cloud className="w-3.5 h-3.5 text-primary" />} defaultOpen>
-            <MobileAction icon={isDriveBackingUp ? <Loader2 className="w-4 h-4 animate-spin" /> : <CloudUpload className="w-4 h-4" />} label="Backup to wXp folder" onClick={act(onBackupDrive)} />
-            <MobileAction icon={isDriveRestoring ? <Loader2 className="w-4 h-4 animate-spin" /> : <CloudDownload className="w-4 h-4" />} label="Restore from wXp folder" onClick={act(onRestoreDrive)} />
-            <MobileAction icon={<CheckCircle2 className="w-4 h-4" />} label="Check wXp folder" onClick={act(testDriveConnection)} />
-            <MobileAction icon={<Archive className="w-4 h-4" />} label="Archives" onClick={act(onOpenArchives)} />
-          </MobileGroup>
-          <MobileGroup label="Print Sheets" icon={<Printer className="w-3.5 h-3.5 text-primary" />} defaultOpen>
-            <MobileAction icon={<FileText className="w-4 h-4" />} label="Cost Summary" onClick={act(() => onPrintSheet('summary'))} />
-            <MobileAction icon={<ClipboardList className="w-4 h-4" />} label="Full Estimate (BOQ)" onClick={act(() => onPrintSheet('full'))} />
-            <MobileAction icon={<ListChecks className="w-4 h-4" />} label="Materials List" onClick={act(() => onPrintSheet('materials'))} />
-            <MobileAction icon={<TreePine className="w-4 h-4" />} label="Timber Schedule" onClick={act(() => onPrintSheet('timber'))} />
-            <MobileAction icon={<Receipt className="w-4 h-4" />} label="Invoice" onClick={act(() => onPrintSheet('invoice'))} />
-            <MobileAction icon={<Receipt className="w-4 h-4" />} label="Rent Invoice" onClick={act(() => onPrintSheet('rentInvoice'))} />
-            <MobileAction icon={<FileText className="w-4 h-4" />} label="Project Cover Sheet" onClick={act(() => onPrintSheet('cover'))} />
-            <MobileAction icon={<ClipboardList className="w-4 h-4" />} label="Drawing Register (Preview)" onClick={act(() => onPrintSheet('drawingsPreview'))} />
-            <MobileAction icon={<ClipboardList className="w-4 h-4" />} label="Drawing Transmittal" onClick={act(() => onPrintSheet('drawings'))} />
-            <MobileAction icon={<ClipboardList className="w-4 h-4" />} label="3D Draft Sketches" onClick={act(() => onPrintSheet('3dDraft'))} />
-            <MobileAction icon={<FileText className="w-4 h-4" />} label="Poster" onClick={act(() => onPrintSheet('poster'))} />
-          </MobileGroup>
-          <MobileGroup label="Workspace" icon={<PackageOpen className="w-3.5 h-3.5 text-primary" />} defaultOpen>
-            <MobileAction icon={<Clock className="w-4 h-4" />} label="Version History" onClick={act(onOpenVersionHistory)} />
-          </MobileGroup>
-          <Separator className="my-2" />
-          <MobileAction icon={<Bell className="w-4 h-4" />} label={`Activity Log${unreadErrors > 0 ? ` (${unreadErrors} error${unreadErrors > 1 ? 's' : ''})` : ''}`} onClick={act(onOpenNotifications)} />
-          <MobileAction icon={<HelpCircle className="w-4 h-4" />} label="Help Guide" onClick={act(onOpenHelp)} />
-        </div>
-      </SheetContent>
-    </Sheet>
-  );
-}
-
-function MobileAction({ icon, label, onClick }: { icon: React.ReactNode; label: string; onClick: () => void }) {
-  return (
-    <button onClick={onClick} className="flex items-center gap-3 w-full px-3 py-2 rounded-lg hover:bg-accent text-foreground text-sm min-h-[44px] transition-colors">
-      <span className="text-muted-foreground">{icon}</span>
-      {label}
-    </button>
-  );
-}
-
-function MobileGroup({ label, icon, defaultOpen, children }: { label: string; icon?: React.ReactNode; defaultOpen?: boolean; children: React.ReactNode }) {
-  const [open, setOpen] = useState(defaultOpen ?? true);
-  return (
-    <div>
-      <button onClick={() => setOpen(!open)} aria-expanded={open} className="flex items-center justify-between w-full px-3 py-1.5 min-h-[32px]">
-        <span className="flex items-center gap-1.5 text-[11px] font-bold text-muted-foreground uppercase tracking-widest">{icon}{label}</span>
-        <ChevronDown className={`w-3 h-3 text-muted-foreground transition-transform ${open ? '' : '-rotate-90'}`} />
-      </button>
-      {open && <div>{children}</div>}
-    </div>
   );
 }
