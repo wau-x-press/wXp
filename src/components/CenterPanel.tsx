@@ -9,7 +9,7 @@ import { getCategorySubtotal, getGrandTotal, getVersionGrandTotal, getVersionIte
 import BuildPricingDialog from './BuildPricingDialog';
 import FinalListDialog from './FinalListDialog';
 import { computeFinalList } from '../lib/finalList';
-import { Trophy } from 'lucide-react';
+import { Trophy, Ruler } from 'lucide-react';
 import BuildRateCell, { type BuildRateLink } from './BuildRateCell';
 import { EditableCell } from './EditableCell';
 import SearchableDropdown from './SearchableDropdown';
@@ -55,6 +55,7 @@ import { toast } from 'sonner';
 import { notify } from '../notificationStore';
 import TemplatesDialog from './TemplatesDialog';
 import DashboardView from './DashboardView';
+import TakeoffPage from './TakeoffPage';
 import DraftSketchEditor from './DraftSketchEditor';
 import { useViewport } from '../lib/useViewport';
 import { focusRowCell, moveCell, ADD_ITEM_EVENT } from '../lib/cellNav';
@@ -107,6 +108,7 @@ export default function CenterPanel({ state, onChange, highlightedItemId, onPrin
   const isPhotoId = state.activeCategoryId === 'photoId';
   const isCompare = state.activeCategoryId === 'compare';
   const isDashboard = state.activeCategoryId === 'dashboard';
+  const isTakeoff = state.activeCategoryId === 'takeoff';
   const activeCat = state.categories.find(c => c.id === state.activeCategoryId) || state.categories[0];
   const activeCatIndex = state.categories.findIndex(c => c.id === state.activeCategoryId);
   const activeCatColor = CHART_COLORS[Math.max(0, activeCatIndex) % CHART_COLORS.length];
@@ -739,6 +741,7 @@ export default function CenterPanel({ state, onChange, highlightedItemId, onPrin
     if (isInvoice) return 'invoice';
     if (isRentInvoice) return 'rentInvoice';
     if (isTimber) return 'timber';
+    if (isTakeoff) return 'materials';
     if (isCover) return 'cover';
     if (isDrawings) return 'drawingsPreview';
     if (is3dDraft) return '3dDraft';
@@ -747,7 +750,7 @@ export default function CenterPanel({ state, onChange, highlightedItemId, onPrin
     return 'full'; // BOQ categories default to full estimate
   };
 
-  const isBoqView = !isInvoice && !isRentInvoice && !isTimber && !isCover && !isDrawings && !is3dDraft && !isPoster && !isPhotoId && !isCompare && !isDashboard;
+  const isBoqView = !isInvoice && !isRentInvoice && !isTimber && !isCover && !isDrawings && !is3dDraft && !isPoster && !isPhotoId && !isCompare && !isDashboard && !isTakeoff;
   const jumpToItem = (id: string) => {
     document.querySelector(`[data-item-id="${id}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   };
@@ -803,7 +806,7 @@ export default function CenterPanel({ state, onChange, highlightedItemId, onPrin
           >
             <Eye className="w-3.5 h-3.5" /> Preview
           </Button>
-          {!isInvoice && !isRentInvoice && !isTimber && !isCover && !isDrawings && !is3dDraft && !isPoster && !isPhotoId && !isCompare && !isDashboard && (
+          {!isInvoice && !isRentInvoice && !isTimber && !isCover && !isDrawings && !is3dDraft && !isPoster && !isPhotoId && !isCompare && !isDashboard && !isTakeoff && (
             <>
               <Button variant="ghost" size="sm" onClick={() => onPrintSheet('summary')} title="Open the cost summary print preview" className="text-xs h-7 px-2.5 text-muted-foreground hover:text-foreground">
                 Summary
@@ -854,6 +857,7 @@ export default function CenterPanel({ state, onChange, highlightedItemId, onPrin
       {isMobile && phoneMode === 'view' && PHONE_PREVIEW_PAGES.includes(state.activeCategoryId) ? (
         <div className="flex-1 min-h-0 overflow-hidden bg-muted/20"><SplitPackagePreview state={state} onChange={onChange} sheet={getPreviewSheet() || 'full'} onClose={() => setPhoneMode('edit')} /></div>
       ) : isDashboard ? <DashboardView state={state} />
+       : isTakeoff ? <TakeoffPage state={state} onChange={onChange} />
        : is3dDraft ? <div className="h-full overflow-auto p-3"><DraftSketchEditor state={state} onChange={onChange} onOpenPrintPreview={() => onPrintSheet?.('3dDraft')} /></div>
        : isDrawings ? <div className="h-full overflow-auto p-3"><DrawingRegister drawings={mergedDrawings(state)} projectName={state.project.name} onChange={drawings => onChange(applyDrawingsChange(state, drawings))} onPrintSheet={onPrintSheet || (() => {})} titleBlock={state.titleBlock} paperSize={state.paperSize} project={state.project} state={state} onStateChange={onChange} /></div>
        : isPoster ? <div className="h-full overflow-auto"><PosterEditor state={state} onChange={onChange} onPrintSheet={onPrintSheet} /></div>
@@ -2212,7 +2216,7 @@ function deriveTopGroup(activeCategoryId: string): TopGroup {
   if (activeCategoryId === 'cover' || activeCategoryId === 'drawings' || activeCategoryId === '3dDraft') return 'drawings';
   if (activeCategoryId === 'invoice' || activeCategoryId === 'rentInvoice') return 'publish';
   if (activeCategoryId === 'poster' || activeCategoryId === 'photoId') return 'marketing';
-  return 'estimate'; // BOQ categories + timber + compare
+  return 'estimate'; // BOQ categories + take-off + timber + compare
 }
 
 const TOP_TABS: { id: TopGroup; label: string; icon: typeof ClipboardList }[] = [
@@ -2265,7 +2269,8 @@ function CategoryTabs({ state, onChange, onMoveCategory, onDuplicateCategory, me
   const isTimber = state.activeCategoryId === 'timber';
   const isCompare = state.activeCategoryId === 'compare';
   const isDashboard = state.activeCategoryId === 'dashboard';
-  const isEstimateBOQ = topGroup === 'estimate' && !isTimber && !isCompare && !isDashboard;
+  const isTakeoff = state.activeCategoryId === 'takeoff';
+  const isEstimateBOQ = topGroup === 'estimate' && !isTimber && !isCompare && !isDashboard && !isTakeoff;
   const activeCatIndex = state.categories.findIndex(c => c.id === state.activeCategoryId);
   const activeLabel = state.categories.find(c => c.id === state.activeCategoryId)?.label || 'Category';
 
@@ -2280,7 +2285,7 @@ function CategoryTabs({ state, onChange, onMoveCategory, onDuplicateCategory, me
 
   if (phone) {
     const SUB: Record<TopGroup, { id: string; label: string; icon: typeof ClipboardList }[]> = {
-      estimate: [{ id: 'timber', label: 'Timber', icon: TreePine }, { id: 'compare', label: 'Compare', icon: Eye }, { id: 'dashboard', label: 'Dashboard', icon: LayoutGrid }],
+      estimate: [{ id: 'takeoff', label: 'Take-Off', icon: Ruler }, { id: 'timber', label: 'Timber', icon: TreePine }, { id: 'compare', label: 'Compare', icon: Eye }, { id: 'dashboard', label: 'Dashboard', icon: LayoutGrid }],
       drawings: [{ id: 'cover', label: 'Cover Page', icon: FileImage }, { id: 'drawings', label: 'Drawing Register', icon: Layers }, { id: '3dDraft', label: '3D Draft', icon: Eye }],
       publish: [{ id: 'invoice', label: 'Invoice', icon: Receipt }, { id: 'rentInvoice', label: 'Rent Invoice', icon: Home }],
       marketing: [{ id: 'poster', label: 'Poster', icon: Newspaper }, { id: 'photoId', label: 'Photo ID', icon: FileImage }],
@@ -2446,6 +2451,13 @@ function CategoryTabs({ state, onChange, onMoveCategory, onDuplicateCategory, me
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
+
+              {/* Take-Off sub-tab */}
+              <button onClick={() => onChange({ activeCategoryId: 'takeoff' })} data-testid="tab-takeoff"
+                className={`flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-md min-h-[32px] transition-colors
+                  ${isTakeoff ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'}`}>
+                <Ruler className="w-3 h-3" /> Take-Off
+              </button>
 
               {/* Timber sub-tab */}
               <button onClick={() => onChange({ activeCategoryId: 'timber' })}

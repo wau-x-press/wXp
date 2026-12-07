@@ -21,6 +21,7 @@ const TABS: { id: string; label: string }[] = [
   { id: 'cover', label: 'Cover Page' },
   { id: 'invoice', label: 'Invoice' },
   { id: 'rentInvoice', label: 'Rent Invoice' },
+  { id: 'takeoff', label: 'Take-Off (measure the build)' },
   { id: 'timber', label: 'Timber' },
   { id: 'poster', label: 'Poster' },
   { id: 'compare', label: 'Supplier Compare' },
