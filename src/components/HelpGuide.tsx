@@ -138,6 +138,11 @@ const Sub = ({ children }: { children: React.ReactNode }) => (
 
 /* What's New — newest first. One short line each. Add a line with every update. */
 const WHATS_NEW: { v: string; items: string[] }[] = [
+  { v: '5.6.0', items: [
+    'Take-Off is clearer: the steps are numbered 1 Rough estimate › 2 Measure › 3 Summary & BOQ, with Settings as its own button. Calc, Split and Print sit on the same row, so there is one row of buttons fewer.',
+    'Panels fold away like FL Studio: fold the element list to a thin strip for more room, and fold the Workings or any Settings group. wXp remembers what you folded on this device.',
+    'Workings now read like real dimension paper, with Times, Dimensions, Quantity and Description headings. Settings constants are in groups (Concrete, Timber, Roofing, Blockwork, Linings, Services), and a dot marks any value you changed.',
+  ] },
   { v: '5.5.2', items: [
     'BOQ rows that come from the take-off show a small ruler mark next to the item number.',
     'Take-off rows go into the right BOQ part: roof framing into Roofing, floor framing, stairs and decks into Foundation.',
@@ -296,15 +301,16 @@ export default function HelpGuide({ open, onOpenChange, onOpenShortcuts, initial
 
             {/* ── BOQ ── */}
             <Section icon={<Ruler className="w-4 h-4" />} title="Take-Off (measure the build)">
-              <Sub>v5.5.0: Estimate ▸ Take-Off measures the whole job in build order, from site clearing and excavation to clean-up before handover, and drives the BOQ quantities.</Sub>
+              <Sub>v5.6.0: Estimate ▸ Take-Off measures the whole job in build order, from site clearing and excavation to clean-up before handover, and drives the BOQ quantities.</Sub>
               <Step n={1}><strong>Rough estimate</strong>: answer a few questions (size, floor, roof, doors and windows, services, verandah, fence). The rough price comes from your price database plus your Cost Toggles.</Step>
               <Step n={2}>When the client agrees, tap <strong>Client approved — start the take-off</strong>. The same answers become a full set of elements.</Step>
-              <Step n={3}><strong>Take-off</strong>: pick an element on the left (slab, stumps, walls, doors and windows, each roof section, stairs, plumbing, electrical…) and change its measurements. Use <strong>Add element</strong> for more: every foundation type, floor, stair and roof shape, as many as the building has. <strong>Manual take-off lines</strong> covers anything else.</Step>
-              <Step n={4}>Under each element, <strong>Workings</strong> shows the maths like dimension paper: times / dimensions / quantity, with deductions (ddt) in red.</Step>
-              <Step n={5}><strong>Summary &amp; BOQ</strong>: every material added up, waste % added, then rounded up to what you buy (lengths, sheets, bags, rolls). Tap <strong>Add to BOQ</strong> (one row or all).</Step>
+              <Step n={3}><strong>2 Measure</strong>: pick an element on the left (slab, stumps, walls, doors and windows, each roof section, stairs, plumbing, electrical…) and change its measurements. Use <strong>Add element</strong> for more: every foundation type, floor, stair and roof shape, as many as the building has. <strong>Manual take-off lines</strong> covers anything else.</Step>
+              <Step n={4}>Under each element, <strong>Workings</strong> shows the maths like dimension paper, under the headings Times, Dimensions, Quantity and Description. Deductions (ddt) are in red, and each item's total is in blue on its top line.</Step>
+              <Step n={5}><strong>3 Summary &amp; BOQ</strong>: every material added up, waste % added, then rounded up to what you buy (lengths, sheets, bags, rolls). Tap <strong>Add to BOQ</strong> (one row or all).</Step>
               <R l="Ruler mark" d="A small ruler next to a BOQ item number means its quantity comes from the take-off. Roof framing lands in Roofing; floor framing, stairs and decks in Foundation; wall framing in Walling." />
               <R l="Linked rows" d="BOQ rows added from the take-off follow it: change a wall and the studs, plates, sheets and paint change by themselves. Type a quantity in the BOQ to override it; the take-off figure is shown in the hint." />
-              <R l="Settings" d="Budget mix (your own lowest-cost ratios) or Standard mix (normal 1:2:4 structural, engineer to confirm), each use can be changed. Mixed on site (cement bags, sand, aggregate) or ready-mixed (m³). Trimmer/jack studs and lintels on or off. Waste % per trade. Every constant (stud spacing, sheet size, bag size…) can be changed." />
+              <R l="Settings" d="Budget mix (your own lowest-cost ratios) or Standard mix (normal 1:2:4 structural, engineer to confirm), each use can be changed. Mixed on site (cement bags, sand, aggregate) or ready-mixed (m³). Trimmer/jack studs and lintels on or off. Waste % per trade. Every constant (stud spacing, sheet size, bag size…) can be changed: the constants are in groups that start folded, and a dot marks any value that is not the default." />
+              <R l="Fold panels" d="The ⇤ button at the top of the element list folds it into a thin strip on the left; click the strip to open it again. The − on Workings and on each Settings group folds it away, and + opens it. wXp remembers this on each device." />
               <R l="On / off" d="The switch beside each element leaves it out without deleting it, e.g. to price an option." />
               <R l="Prices" d="New rows are priced from your price database: timber by size and stock length (75×50 × 3 m finds the 75 × 50 / 3.0 m price, cheapest first), other items by name and size. Box prices are not used for single pieces, and clips or sealant are never taken for the main item. Rows with no price show it; link them in the BOQ like any other row or add a quote." />
               <R l="Info lines" d="Roof areas, concrete volumes and truss counts are shown for checking but are not added to the BOQ." />
