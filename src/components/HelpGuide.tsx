@@ -17,7 +17,7 @@ import {
   Settings, FileImage, Newspaper, Unlink, Lightbulb,
   ArrowRightLeft, Smartphone, CloudUpload, 
   Download, Upload, HardDrive, Shield, ChevronRight, Search, X,
-  Wand2, Trophy } from 'lucide-react';
+  Wand2, Trophy, Ruler } from 'lucide-react';
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { SHORTCUT_GROUPS } from '../shortcuts';
 import { KeyCombo } from './ShortcutsGuide';
@@ -33,6 +33,7 @@ interface HelpGuideProps {
 /** Section titles — also indexed by Global Search (Ctrl+K). Keep in sync with the <Section> list below. */
 export const HELP_TOPICS: { title: string; keywords: string }[] = [
   { title: 'Getting Started', keywords: 'new project open switch dashboard auto-save' },
+  { title: 'Take-Off (measure the build)', keywords: 'take off takeoff quantity measure dimension paper rough estimate client approved elements walls studs roof slab stumps stairs waste mix concrete budget standard jack studs lintels link boq summary manual' },
   { title: 'BOQ (Estimate)', keywords: 'add item edit delete reorder categories markup unlinked pricesuggest' },
   { title: 'Estimates ↔ Prices Workflow', keywords: 'import quote rebuild cross reference quick link' },
   { title: 'Materials', keywords: 'sizes aliases price entries' },
@@ -137,6 +138,11 @@ const Sub = ({ children }: { children: React.ReactNode }) => (
 
 /* What's New — newest first. One short line each. Add a line with every update. */
 const WHATS_NEW: { v: string; items: string[] }[] = [
+  { v: '5.5.0', items: [
+    'New Take-Off page (Estimate ▸ Take-Off): Rough estimate for the client, then the full take-off from ground to handover, measured like dimension paper.',
+    'Summary & BOQ: waste % per trade, rounded up to stock lengths, sheets and bags. Add rows to the BOQ and they follow the take-off; type over a quantity to override it.',
+    'Settings: budget or standard (up to code) concrete mixes, trimmer/jack studs, lintels and every constant. The old automatic quantity guesser is gone.',
+  ] },
   { v: '5.4.0', items: [
     'Phone works like an app: View | Edit switch on every page, big BOQ cards with − / + quantity in Edit, Section ▾ and Page ▾ drop-downs, and a bottom bar (Overview · Work · Prices · Package · Menu).',
   ] },
@@ -281,6 +287,21 @@ export default function HelpGuide({ open, onOpenChange, onOpenShortcuts, initial
             </Section>
 
             {/* ── BOQ ── */}
+            <Section icon={<Ruler className="w-4 h-4" />} title="Take-Off (measure the build)">
+              <Sub>v5.5.0: Estimate ▸ Take-Off measures the whole job in build order, from site clearing and excavation to clean-up before handover, and drives the BOQ quantities.</Sub>
+              <Step n={1}><strong>Rough estimate</strong>: answer a few questions (size, floor, roof, doors and windows, services, verandah, fence). The rough price comes from your price database plus your Cost Toggles.</Step>
+              <Step n={2}>When the client agrees, tap <strong>Client approved — start the take-off</strong>. The same answers become a full set of elements.</Step>
+              <Step n={3}><strong>Take-off</strong>: pick an element on the left (slab, stumps, walls, doors and windows, each roof section, stairs, plumbing, electrical…) and change its measurements. Use <strong>Add element</strong> for more: every foundation type, floor, stair and roof shape, as many as the building has. <strong>Manual take-off lines</strong> covers anything else.</Step>
+              <Step n={4}>Under each element, <strong>Workings</strong> shows the maths like dimension paper: times / dimensions / quantity, with deductions (ddt) in red.</Step>
+              <Step n={5}><strong>Summary &amp; BOQ</strong>: every material added up, waste % added, then rounded up to what you buy (lengths, sheets, bags, rolls). Tap <strong>Add to BOQ</strong> (one row or all).</Step>
+              <R l="Linked rows" d="BOQ rows added from the take-off follow it: change a wall and the studs, plates, sheets and paint change by themselves. Type a quantity in the BOQ to override it; the take-off figure is shown in the hint." />
+              <R l="Settings" d="Budget mix (your own lowest-cost ratios) or Standard mix (normal 1:2:4 structural, engineer to confirm), each use can be changed. Mixed on site (cement bags, sand, aggregate) or ready-mixed (m³). Trimmer/jack studs and lintels on or off. Waste % per trade. Every constant (stud spacing, sheet size, bag size…) can be changed." />
+              <R l="On / off" d="The switch beside each element leaves it out without deleting it, e.g. to price an option." />
+              <R l="Prices" d="New rows are priced from your price database: timber by size and stock length (75×50 × 3 m finds the 75 × 50 / 3.0 m price, cheapest first), other items by name and size. Box prices are not used for single pieces, and clips or sealant are never taken for the main item. Rows with no price show it; link them in the BOQ like any other row or add a quote." />
+              <R l="Info lines" d="Roof areas, concrete volumes and truss counts are shown for checking but are not added to the BOQ." />
+              <Tip>Your own rows in the BOQ are never touched. Rows you added before v5.5 keep their quantity until you link them to the take-off.</Tip>
+            </Section>
+
             <Section icon={<ClipboardList className="w-4 h-4" />} title="BOQ (Estimate)">
               <R l="Add item" d="Tap the + button at the bottom of the list, or press Ctrl+Enter." />
               <R l="Edit cell" d="Tap any cell to edit it — descriptions, quantities, units, and rates are all editable." />

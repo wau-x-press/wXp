@@ -1,0 +1,77 @@
+/** Runs every element through its kind, then adds the lines into the summary (waste + stock rounding). */
+import { kindById, Ctx, Geo, r3 } from './kinds';
+import { SumRow, TakeoffState, TOLine, normalizeTakeoff, tradeIndex } from './model';
+
+export interface TakeoffResult {
+  lines: TOLine[];
+  byElement: Record<string, TOLine[]>;
+  summary: SumRow[];
+  errors: { elementId: string; message: string }[];
+}
+
+const COUNT_UNITS = new Set(['no', 'pairs', 'item', 'sheets', 'week', 'trip', 'load', 'blocks']);
+
+export function computeTakeoff(input: TakeoffState | undefined): TakeoffResult {
+  const t = normalizeTakeoff(input);
+  const on = t.elements.filter(e => e.on !== false);
+  const geo: Geo = { intWallArea: 0, extWallArea: 0, ceilingArea: 0, trimLm: 0, doorArea: 0, openingAreaInt: 0 };
+  const ctx: Ctx = { s: t.settings, c: t.settings.c, elements: on, geo };
+  const byElement: Record<string, TOLine[]> = {};
+  const errors: TakeoffResult['errors'] = [];
+  const run = (late: boolean) => {
+    for (const el of on) {
+      const k = kindById(el.kind);
+      if (!k || !!k.late !== late) continue;
+      try {
+        byElement[el.id] = k.compute(el.params || {}, ctx, el).map(l => ({ ...l, elementId: el.id, elementName: el.name }));
+      } catch (e) {
+        byElement[el.id] = [];
+        errors.push({ elementId: el.id, message: e instanceof Error ? e.message : String(e) });
+      }
+    }
+  };
+  run(false);
+  run(true);
+  const lines = on.flatMap(el => byElement[el.id] || []);
+  return { lines, byElement, summary: summarize(lines, t), errors };
+}
+
+export function summarize(lines: TOLine[], t: TakeoffState): SumRow[] {
+  const map = new Map<string, SumRow>();
+  for (const l of lines) {
+    let r = map.get(l.key);
+    if (!r) {
+      r = {
+        key: l.key, trade: l.trade, desc: l.desc, size: l.size || '', unit: l.unit, net: 0, wastePct: 0, gross: 0,
+        orderUnit: l.orderUnit || l.unit, per: l.per || 0, bulk: !!l.bulk, order: 0, info: !!l.info, sources: [],
+      };
+      r.wastePct = l.noWaste ? 0 : (t.settings.waste[l.trade] ?? 0);
+      map.set(l.key, r);
+    }
+    r.net = r3(r.net + l.net);
+    const s = r.sources.find(x => x.elementId === l.elementId);
+    if (s) s.net = r3(s.net + l.net); else r.sources.push({ elementId: l.elementId || '', name: l.elementName || '', net: l.net });
+  }
+  const rows = Array.from(map.values());
+  for (const r of rows) {
+    r.gross = r3(r.net * (1 + r.wastePct / 100));
+    r.order = orderQty(r);
+  }
+  return rows.sort((a, b) => tradeIndex(a.trade) - tradeIndex(b.trade));
+}
+
+/** Round up to stock units (lengths, sheets, bags, rolls) or to the bulk step (0.5 m³). */
+export function orderQty(r: Pick<SumRow, 'gross' | 'per' | 'bulk' | 'unit' | 'orderUnit'>): number {
+  if (r.gross <= 0) return 0;
+  if (r.per > 0) return r.bulk ? r3(Math.ceil(r.gross / r.per - 1e-9) * r.per) : Math.ceil(r.gross / r.per - 1e-9);
+  if (COUNT_UNITS.has(r.orderUnit) || COUNT_UNITS.has(r.unit)) return Math.ceil(r.gross - 1e-9);
+  return Math.round(r.gross * 100) / 100;
+}
+
+/** Quantity a linked BOQ row should take: the order quantity (stock units). */
+export function takeoffQtyMap(t: TakeoffState | undefined): Map<string, SumRow> {
+  const m = new Map<string, SumRow>();
+  if (!t || !t.elements?.length) return m;
+  for (const r of computeTakeoff(t).summary) m.set(r.key, r);
+  return m;
+}

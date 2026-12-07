@@ -12,7 +12,7 @@ const SKIP = /delete|remove|clear|reset|new project|discard|wipe|erase|lock all|
   await page.goto('http://127.0.0.1:4174/'); await require('./unlock.cjs')(page); await page.waitForTimeout(2000);
   await (await page.$$('input[type=file][accept=".json"]'))[0].setInputFiles(backup); await page.waitForTimeout(800);
   await page.getByRole('button', { name: /restore|import|continue|yes/i }).last().click(); await page.waitForTimeout(3000);
-  const views = [['Estimate'], ['Drawings', 'Cover Page'], ['Drawings', 'Drawing Register'], ['Drawings', '3D Draft'], ['Publish'], ['Marketing'], ['Timber'], ['Compare'], ['Dashboard']];
+  const views = [['Estimate'], ['Drawings', 'Cover Page'], ['Drawings', 'Drawing Register'], ['Drawings', '3D Draft'], ['Publish'], ['Marketing'], ['Take-Off'], ['Timber'], ['Compare'], ['Dashboard']];
   const tried = new Set();
   const closeOverlays = async () => { for (let i = 0; i < 3; i++) { const c = page.getByRole('button', { name: /^(Close|Cancel)$/ }).first(); if (await c.isVisible().catch(() => false)) { await c.click({ timeout: 1200 }).catch(() => {}); await page.waitForTimeout(250); } } };
   const toastsNow = async () => (await page.locator('[data-sonner-toast]').allInnerTexts()).map(s => s.replace(/\n/g, ' '));

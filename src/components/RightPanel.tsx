@@ -17,7 +17,7 @@ export default function RightPanel({ state, onChange, onPrintSheet }: RightPanel
   const grand = getGrandTotal(state);
 
   // If viewing invoice/timber special tabs, show project summary only
-  const showFormulas = !!activeCategory && state.activeCategoryId !== 'invoice' && state.activeCategoryId !== 'timber';
+  const showFormulas = !!activeCategory && state.activeCategoryId !== 'invoice' && state.activeCategoryId !== 'timber' && state.activeCategoryId !== 'takeoff';
 
   return (
     <div className="h-full overflow-y-auto p-3 md:p-4 space-y-4">

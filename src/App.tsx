@@ -337,7 +337,7 @@ function AppMain() {
   }, [handleUndo, handleRedo]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Quick search navigation
-  const MOBILE_TABS = ['drawings', 'cover', 'invoice', 'rentInvoice', 'timber', 'poster', 'photoId', '3dDraft', 'compare', 'dashboard'];
+  const MOBILE_TABS = ['takeoff', 'drawings', 'cover', 'invoice', 'rentInvoice', 'timber', 'poster', 'photoId', '3dDraft', 'compare', 'dashboard'];
   const goTab = (id: string) => {
     if (id === 'prices') { window.dispatchEvent(new Event('wxp:show-prices')); return; }
     if (id === 'overview') { window.dispatchEvent(new Event('wxp:show-overview')); return; }
@@ -1227,6 +1227,7 @@ function previewSheetFor(activeCategoryId: string): PrintSheet {
     case 'invoice': return 'invoice';
     case 'rentInvoice': return 'rentInvoice';
     case 'timber': return 'timber';
+    case 'takeoff': return 'materials';
     case 'dashboard': case 'compare': return 'summary';
     default: return 'full';
   }

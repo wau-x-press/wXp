@@ -11,13 +11,14 @@ const KEY_LABELS: Partial<Record<keyof AppState, string>> = {
   transmittal: 'Edited transmittal', timberCutOverrides: 'Changed timber cut pieces', quoteReferences: 'Changed quote references',
   drawingSettings: 'Changed drawing settings', draftSettings: 'Changed 3D draft settings', paperSize: 'Changed paper size',
   customMaterialGroups: 'Changed material groups', categoryMappingRules: 'Changed material group rules',
+  takeoff: 'Changed take-off',
 };
 
 /** Item fields the user types — engine-calculated values (qty, rate, total) are ignored unless overridden. */
 const ITEM_FIELDS: { key: keyof EstimateItem; label: string }[] = [
   { key: 'description', label: 'description' }, { key: 'size', label: 'size' }, { key: 'unit', label: 'unit' },
   { key: 'enabled', label: 'on/off' }, { key: 'qtyFormula', label: 'qty formula' }, { key: 'timberLength', label: 'length' },
-  { key: 'locked', label: 'lock' }, { key: 'materialId', label: 'price link' },
+  { key: 'locked', label: 'lock' }, { key: 'materialId', label: 'price link' }, { key: 'takeoffKey', label: 'take-off link' },
 ];
 
 const fmt = (v: unknown) => (v === undefined || v === null || v === '' ? '—' : typeof v === 'number' ? String(+v.toFixed(2)) : String(v));

@@ -71,8 +71,10 @@ export interface EstimateItem {
   qtyFormulaError?: string;
   /** Set when a linked row was deleted — the formula was frozen to its last value */
   qtyFormulaBroken?: string;
-  /** Qty the engine would calculate from project settings (0 = no auto qty). Set by recalculate. */
+  /** Qty the Take-Off gives this row (0 = not linked). Set by recalculate. */
   autoQty?: number;
+  /** v5.5 Take-Off summary key this row follows (qty = take-off order quantity unless overridden). */
+  takeoffKey?: string;
   timberLength?: string;
   locked?: boolean;
   rateSource?: RateSource;
@@ -950,7 +952,7 @@ export interface AppState {
   invoice: InvoiceData;
   rentInvoice: RentInvoiceData;
   viewMode: 'desktop' | 'laptop' | 'mobile';
-  mobileTab: 'overview' | 'setup' | 'boq' | 'formulas' | 'timber' | 'invoice' | 'rentInvoice' | 'prices' | 'cover' | 'drawings' | 'poster' | 'photoId' | '3dDraft' | 'compare' | 'dashboard';
+  mobileTab: 'overview' | 'setup' | 'boq' | 'takeoff' | 'formulas' | 'timber' | 'invoice' | 'rentInvoice' | 'prices' | 'cover' | 'drawings' | 'poster' | 'photoId' | '3dDraft' | 'compare' | 'dashboard';
   activeCategoryId: string;
   showQuoteReferences: boolean;
   quoteReferences: QuoteReference[];
@@ -982,6 +984,8 @@ export interface AppState {
   /** v3.61 Which estimate the Overview shows: 'base' | 'final' | build id (unset = Final List when it has rows) */
   overviewSource?: string;
   /** v3.68 Final Package: document order, ticks, chosen estimate, last save */
+  /** v5.5 Take-Off: elements, settings and the rough estimate. */
+  takeoff?: import('./takeoff/model').TakeoffState;
   finalPackage?: { order: import('./components/PrintView').PackageDocKey[]; included: Record<string, boolean>; source: string; lastSaved?: { at: number; link?: string; pages: number; rev?: number; hash?: string; bytes?: number; fileName?: string }; rev?: number; keepTwo?: boolean; docTitles?: Partial<Record<string, string>>; compareBuilds?: boolean; overrideDates?: boolean; excludedQuoteRefs?: string[]; quoteRefEdits?: Record<string, { supplier?: string; ref?: string; date?: string }>; skippedChecks?: string[] };
 }
 
