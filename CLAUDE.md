@@ -21,6 +21,8 @@ Windows .exe (Electron) and, later, Android .apk (Capacitor — on hold; phones 
 ## Every change
 - Add a Version History entry (getDefaultVersionHistory() in src/store.ts) with a full continuation
   prompt, and update the Help Guide (src/components/HelpGuide.tsx, What's New + sections).
+- Update the page's help tour (src/pageHelp.ts, stable data-tour marks) with every change, run the
+  tour check yourself (e2e/tours.cjs, once it exists) and make sure it passes before pushing.
 - Big features bump the middle version number, small fixes the last (package.json too).
 - Saved-data structure change → bump CURRENT_SCHEMA (src/platform/schema.ts) + migration; field
   defaults go in migrateState (src/store.ts).
