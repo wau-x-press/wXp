@@ -106,13 +106,13 @@ export default function InvoiceEditor({ state, onChange }: Props) {
         </div>
 
         {/* Company branding card */}
-        <MobileCard title="Company Branding" onEdit={() => setEditSection('branding')}>
+        <MobileCard tour="invoice-branding" title="Company Branding" onEdit={() => setEditSection('branding')}>
           <div className="text-xs text-foreground">{inv.companyName || '—'}</div>
           <div className="text-[10px] text-muted-foreground">{inv.companyEmail || ''} · {inv.companyPhone || ''}</div>
         </MobileCard>
 
         {/* Invoice info card */}
-        <MobileCard title="Invoice Info" onEdit={() => setEditSection('info')}>
+        <MobileCard tour="invoice-base" title="Invoice Info" onEdit={() => setEditSection('info')}>
           <div className="flex gap-3 text-[10px]">
             <span>No: <span className="text-foreground font-mono">{inv.invoiceNo || '—'}</span></span>
             <span>Date: <span className="text-foreground">{inv.invoiceDate || '—'}</span></span>
@@ -121,7 +121,7 @@ export default function InvoiceEditor({ state, onChange }: Props) {
         </MobileCard>
 
         {/* Line Items card */}
-        <MobileCard title={`Line Items (${inv.lineItems.length})`} onEdit={() => setEditSection('lines')}>
+        <MobileCard tour="invoice-lines" title={`Line Items (${inv.lineItems.length})`} onEdit={() => setEditSection('lines')}>
           {inv.lineItems.slice(0, 4).map(li => (
             <div key={li.id} className="flex items-center justify-between text-[10px] py-0.5">
               <span className="truncate flex-1 min-w-0">{li.description}</span>
@@ -133,14 +133,14 @@ export default function InvoiceEditor({ state, onChange }: Props) {
         </MobileCard>
 
         {/* Payment details card */}
-        <MobileCard title="Payment Details" onEdit={() => setEditSection('payment')}>
+        <MobileCard tour="invoice-bank" title="Payment Details" onEdit={() => setEditSection('payment')}>
           <div className="text-[10px] text-muted-foreground">
             {inv.bankName || '—'} · {inv.accountName || '—'} · {inv.accountNumber || '—'}
           </div>
         </MobileCard>
 
         {/* Signature card */}
-        <MobileCard title="Signature" onEdit={() => setEditSection('signature')}>
+        <MobileCard tour="invoice-signature" title="Signature" onEdit={() => setEditSection('signature')}>
           <div className="text-[10px] text-muted-foreground">
             {inv.useDigitalSignature ? (inv.signature ? '✓ Signed' : 'Not signed yet') : 'Manual signature'}
           </div>
@@ -233,7 +233,7 @@ export default function InvoiceEditor({ state, onChange }: Props) {
   return (
     <div className="flex-1 overflow-auto p-3 md:p-4 space-y-5">
       {/* Branding Toggle */}
-      <div className="bg-muted/40 border border-border/50 border-l-[3px] border-l-primary rounded-xl p-4 md:p-5">
+      <div data-tour="invoice-branding" className="bg-muted/40 border border-border/50 border-l-[3px] border-l-primary rounded-xl p-4 md:p-5">
         <div className="flex items-center justify-between mb-3">
           <h4 className="text-base font-bold text-foreground uppercase tracking-wide">Company Branding</h4>
           <div className="flex items-center gap-2">
@@ -287,7 +287,7 @@ export default function InvoiceEditor({ state, onChange }: Props) {
       </div>
 
       {/* Percentage Base */}
-      <div className="flex flex-wrap items-center gap-4 bg-muted rounded-lg p-3">
+      <div className="flex flex-wrap items-center gap-4 bg-muted rounded-lg p-3" data-tour="invoice-base">
         <div className="flex items-center gap-2">
           <span className="text-xs text-muted-foreground">Base:</span>
           <Button size="sm" variant={inv.percentageBase === 'project' ? 'default' : 'outline'} className="h-7 text-xs" onClick={() => setInv({ percentageBase: 'project' })}>Project Cost</Button>
@@ -297,7 +297,7 @@ export default function InvoiceEditor({ state, onChange }: Props) {
       </div>
 
       {/* Line Items Table */}
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto" data-tour="invoice-lines">
         <table className="w-full text-xs min-w-[400px]">
           <thead>
             <tr className="text-muted-foreground border-b border-border">
@@ -344,7 +344,7 @@ export default function InvoiceEditor({ state, onChange }: Props) {
 
       {/* Totals */}
       <div className="flex items-center justify-between">
-        <Button size="sm" variant="ghost" className="text-sm h-10 gap-1 border border-primary/30 text-primary hover:bg-primary/10" onClick={addLine}>
+        <Button size="sm" variant="ghost" className="text-sm h-10 gap-1 border border-primary/30 text-primary hover:bg-primary/10" onClick={addLine} data-tour="invoice-add-line">
           <Plus className="w-3.5 h-3.5" /> Add Line
         </Button>
         <div className="text-right space-y-1">
@@ -379,7 +379,7 @@ export default function InvoiceEditor({ state, onChange }: Props) {
       </div>
 
       {/* Less Payments Received */}
-      <div className="bg-muted/40 border border-border/50 border-l-[3px] border-l-primary rounded-xl p-4 md:p-5 space-y-2">
+      <div data-tour="invoice-payments" className="bg-muted/40 border border-border/50 border-l-[3px] border-l-primary rounded-xl p-4 md:p-5 space-y-2">
         <div className="flex items-center justify-between">
           <h4 className="text-base font-bold text-foreground uppercase tracking-wide">Less Payments Received</h4>
           <Switch checked={inv.showPayments || false} onCheckedChange={v => setInv({ showPayments: v })} className="scale-90" />
@@ -414,7 +414,7 @@ export default function InvoiceEditor({ state, onChange }: Props) {
       </div>
 
       {/* Bank / Payment Details */}
-      <div className="bg-muted/40 border border-border/50 border-l-[3px] border-l-primary rounded-xl p-4 md:p-5 space-y-2">
+      <div data-tour="invoice-bank" className="bg-muted/40 border border-border/50 border-l-[3px] border-l-primary rounded-xl p-4 md:p-5 space-y-2">
         <h4 className="text-base font-bold text-foreground uppercase tracking-wide">Payment Details</h4>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <div>
@@ -443,7 +443,7 @@ export default function InvoiceEditor({ state, onChange }: Props) {
       </div>
 
       {/* Signature */}
-      <div data-field="invoice.signature" className="bg-muted/40 border border-border/50 border-l-[3px] border-l-primary rounded-xl p-4 md:p-5 space-y-2">
+      <div data-field="invoice.signature" data-tour="invoice-signature" className="bg-muted/40 border border-border/50 border-l-[3px] border-l-primary rounded-xl p-4 md:p-5 space-y-2">
         <div className="flex items-center gap-2.5 mb-3">
           <PenTool className="w-4 h-4 text-[hsl(var(--gold))]" />
           <h4 className="text-base font-bold text-foreground uppercase tracking-wide">Signature</h4>
@@ -462,9 +462,9 @@ export default function InvoiceEditor({ state, onChange }: Props) {
   );
 }
 
-function MobileCard({ title, onEdit, children }: { title: string; onEdit: () => void; children: React.ReactNode }) {
+function MobileCard({ title, onEdit, children, tour }: { title: string; onEdit: () => void; children: React.ReactNode; tour?: string }) {
   return (
-    <button type="button" className="bg-card rounded-lg border border-border/60 p-3 active:bg-muted/40 transition-colors cursor-pointer w-full text-left" onClick={onEdit}>
+    <button type="button" data-tour={tour} className="bg-card rounded-lg border border-border/60 p-3 active:bg-muted/40 transition-colors cursor-pointer w-full text-left" onClick={onEdit}>
       <div className="flex items-center justify-between mb-1">
         <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-[0.1em]">{title}</span>
         <Pencil className="w-3 h-3 text-muted-foreground" aria-hidden="true" />

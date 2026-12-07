@@ -104,10 +104,10 @@ export default function DraftSketchEditor({ state, onChange, onOpenPrintPreview 
     <div className="space-y-3">
       <div className="sticky top-0 z-20 -mx-3 -mt-3 px-3 py-2 bg-background/95 backdrop-blur-sm border-b border-border flex items-center justify-between flex-wrap gap-2">
         <h3 className="text-sm font-bold text-foreground">3D Draft Sketches</h3>
-        <div className="flex gap-1.5 flex-wrap">
+        <div className="flex gap-1.5 flex-wrap" data-tour="draft-tools">
           <Popover>
             <PopoverTrigger asChild>
-              <Button variant="outline" size="sm" className="text-xs h-7 gap-1"><Settings2 className="w-3 h-3" /> Page settings</Button>
+              <Button variant="outline" size="sm" className="text-xs h-7 gap-1" data-tour="draft-page-settings"><Settings2 className="w-3 h-3" /> Page settings</Button>
             </PopoverTrigger>
             <PopoverContent align="end" className="w-[340px] max-h-[75vh] overflow-y-auto p-3">
               <PackageSettingsPanel settings={settings} onSettingsChange={updateSettings} fallbackProjectName={state.project.name} />
@@ -127,7 +127,7 @@ export default function DraftSketchEditor({ state, onChange, onOpenPrintPreview 
             </Button>
           )}
           {sketches.length > 0 && onOpenPrintPreview && (
-            <Button size="sm" className="text-xs h-7 gap-1" onClick={onOpenPrintPreview}>
+            <Button size="sm" className="text-xs h-7 gap-1" onClick={onOpenPrintPreview} data-tour="draft-print">
               <Printer className="w-3 h-3" /> Print Preview
             </Button>
           )}
@@ -137,7 +137,7 @@ export default function DraftSketchEditor({ state, onChange, onOpenPrintPreview 
       {sketches.length === 0 ? (
         <DropZoneArea onFilesAdded={handleBulkUpload} />
       ) : (
-        <div className="space-y-2">
+        <div className="space-y-2" data-tour="draft-sketches">
           {sketches.map((sketch, idx) => (
             <SketchCard
               key={sketch.id}
@@ -342,7 +342,7 @@ export function SketchCard({ sketch, index, total, onChange, onDelete, onMoveUp,
             {hasSrc ? 'Replace' : 'Upload'}
           </Button>
           <div className="flex-1" />
-          <Button aria-label="Delete sketch" variant="ghost" size="sm" className="h-6 text-[10px] px-2 text-destructive hover:text-destructive" onClick={onDelete}>
+          <Button aria-label="Delete sketch" data-tour="draft-delete" variant="ghost" size="sm" className="h-6 text-[10px] px-2 text-destructive hover:text-destructive" onClick={onDelete}>
             <Trash2 className="w-3 h-3" />
           </Button>
         </div>
@@ -385,7 +385,7 @@ function DropZoneArea({ onFilesAdded }: { onFilesAdded: (files: File[]) => void 
       onDragOver={e => { e.preventDefault(); setDragOver(true); }}
       onDragLeave={() => setDragOver(false)}
       onDrop={e => { e.preventDefault(); setDragOver(false); const files = Array.from(e.dataTransfer.files).filter(f => f.type.startsWith('image/')); if (files.length > 0) onFilesAdded(files); }}
-      onClick={() => fileRef.current?.click()}
+      onClick={() => fileRef.current?.click()} data-tour="draft-sketches"
       className={`border-2 border-dashed rounded-lg py-8 text-center cursor-pointer transition-colors ${dragOver ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/40'}`}
     >
       <input ref={fileRef} type="file" accept="image/*" multiple className="hidden" onChange={e => { if (e.target.files) onFilesAdded(Array.from(e.target.files)); e.target.value = ''; }} />

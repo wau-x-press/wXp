@@ -768,7 +768,7 @@ export default function CenterPanel({ state, onChange, highlightedItemId, onPrin
             {/* ⋯ Tools — the computer's toolbar (Preview, Summary, Materials, Refresh Links, Templates, Group, Calc, Print) */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <button className="h-9 w-9 shrink-0 rounded-lg grid place-items-center text-muted-foreground hover:bg-muted/60" aria-label="Tools"><MoreHorizontal className="w-5 h-5" /></button>
+                <button className="h-9 w-9 shrink-0 rounded-lg grid place-items-center text-muted-foreground hover:bg-muted/60" aria-label="Tools" data-tour="tools"><MoreHorizontal className="w-5 h-5" /></button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="min-w-[210px]">
                 {onPrintSheet && <DropdownMenuItem className="gap-2 py-2.5 text-sm" onClick={() => { const s2 = getPreviewSheet(); if (s2) onPrintSheet(s2); }}><Printer className="w-4 h-4 text-primary" /> Print / PDF</DropdownMenuItem>}
@@ -787,7 +787,7 @@ export default function CenterPanel({ state, onChange, highlightedItemId, onPrin
             </DropdownMenu>
             {/* View | Edit — always in reach */}
             {!isCompare && !isDashboard && (
-              <div role="group" aria-label="View or edit" className="flex shrink-0 rounded-lg bg-muted/60 p-0.5">
+              <div role="group" aria-label="View or edit" data-tour="phone-mode" className="flex shrink-0 rounded-lg bg-muted/60 p-0.5">
                 <button onClick={() => setPhoneMode('view')} aria-pressed={phoneMode === 'view'} aria-label="View"
                   className={`h-8 px-2 rounded-md flex items-center gap-1 text-xs font-semibold ${phoneMode === 'view' ? 'bg-card text-primary shadow-sm' : 'text-muted-foreground'}`}><Eye className="w-4 h-4" /><span className="hidden min-[380px]:inline">View</span></button>
                 <button onClick={() => setPhoneMode('edit')} aria-pressed={phoneMode === 'edit'} aria-label="Edit"
@@ -802,12 +802,12 @@ export default function CenterPanel({ state, onChange, highlightedItemId, onPrin
       {/* Preview & Print bar — computer only (the phone has it under ⋯). v5.6: the Take-Off puts these
           tools on its own step row instead, so it has one row of buttons fewer. */}
       {onPrintSheet && !isMobile && !isTakeoff && (
-        <div className="relative flex items-center gap-0.5 px-2.5 py-1 tier-4 shrink-0 overflow-x-auto scrollbar-none [&>*]:shrink-0 [&_button]:whitespace-nowrap">
+        <div data-tour="page-tools" className="relative flex items-center gap-0.5 px-2.5 py-1 tier-4 shrink-0 overflow-x-auto scrollbar-none [&>*]:shrink-0 [&_button]:whitespace-nowrap">
           <Button variant="ghost" size="sm"
             onClick={() => {
               const s = getPreviewSheet(); if (s) onPrintSheet(s);
             }}
-            className="text-xs h-7 gap-1.5 px-2.5 text-muted-foreground hover:text-foreground"
+            className="text-xs h-7 gap-1.5 px-2.5 text-muted-foreground hover:text-foreground" data-tour="preview"
           >
             <Eye className="w-3.5 h-3.5" /> Preview
           </Button>
@@ -819,10 +819,10 @@ export default function CenterPanel({ state, onChange, highlightedItemId, onPrin
               <Button variant="ghost" size="sm" onClick={() => onPrintSheet('materials')} title="Open the materials list print preview" className="text-xs h-7 px-2.5 text-muted-foreground hover:text-foreground">
                 Materials
               </Button>
-              <Button variant="ghost" size="sm" onClick={refreshLinks} className="text-xs h-7 px-2.5 gap-1.5 text-muted-foreground hover:text-foreground" title="Refresh all BOQ links against the price database">
+              <Button variant="ghost" size="sm" onClick={refreshLinks} data-tour="refresh-links" className="text-xs h-7 px-2.5 gap-1.5 text-muted-foreground hover:text-foreground" title="Refresh all BOQ links against the price database">
                 <RefreshCw className="w-3.5 h-3.5" /> Refresh Links
               </Button>
-              <Button variant="ghost" size="sm" onClick={() => setShowTemplates(true)} className="text-xs h-7 px-2.5 gap-1.5 text-muted-foreground hover:text-foreground" title="BOQ Templates">
+              <Button variant="ghost" size="sm" onClick={() => setShowTemplates(true)} data-tour="templates" className="text-xs h-7 px-2.5 gap-1.5 text-muted-foreground hover:text-foreground" title="BOQ Templates">
                 <FileText className="w-3.5 h-3.5" /> Templates
               </Button>
               <Button variant={grouping.grouped ? 'secondary' : 'ghost'} size="sm" data-tour="boq-group" onClick={() => grouping.setGrouped(!grouping.grouped)}
@@ -835,12 +835,12 @@ export default function CenterPanel({ state, onChange, highlightedItemId, onPrin
           <div className="flex-1" />
           {!isMobile && isBoqView && <CategoryProgressInline items={activeCat.items} onJumpToUnlinked={jumpToItem} />}
           {onOpenCalc && (
-            <Button variant="ghost" size="sm" onClick={onOpenCalc} className="text-xs h-7 gap-1.5 px-2.5 text-muted-foreground hover:text-foreground" title="Material Calculation">
+            <Button variant="ghost" size="sm" onClick={onOpenCalc} data-tour="calc" className="text-xs h-7 gap-1.5 px-2.5 text-muted-foreground hover:text-foreground" title="Material Calculation">
               <Database className="w-3.5 h-3.5" /> Calc
             </Button>
           )}
           {onToggleSplit && (
-            <Button variant={splitActive ? 'secondary' : 'ghost'} size="sm" onClick={onToggleSplit}
+            <Button variant={splitActive ? 'secondary' : 'ghost'} size="sm" onClick={onToggleSplit} data-tour="split-view"
               className={`text-xs h-7 gap-1.5 px-2.5 shrink-0 whitespace-nowrap ${splitActive ? 'text-primary bg-primary/10' : 'text-muted-foreground hover:text-foreground'}`}
               title={splitActive ? 'Close split preview' : 'Split screen: editor + print preview'}>
               <Columns className="w-3.5 h-3.5" /> {splitActive ? 'Close Split' : 'Split View'}
@@ -850,7 +850,7 @@ export default function CenterPanel({ state, onChange, highlightedItemId, onPrin
             onClick={() => {
               const s = getPreviewSheet(); if (s) onPrintSheet(s);
             }}
-            className="text-xs h-7 gap-1.5 px-2.5 text-primary hover:text-primary/80 hover:bg-primary/10"
+            className="text-xs h-7 gap-1.5 px-2.5 text-primary hover:text-primary/80 hover:bg-primary/10" data-tour="print-pdf"
           >
             <Printer className="w-3.5 h-3.5" /> Print / PDF
           </Button>
@@ -864,9 +864,9 @@ export default function CenterPanel({ state, onChange, highlightedItemId, onPrin
       ) : isDashboard ? <PageSuspense><DashboardView state={state} /></PageSuspense>
        : isTakeoff ? <PageSuspense><TakeoffPage state={state} onChange={onChange} toolbar={!isMobile && onPrintSheet ? (
           <>
-            {onOpenCalc && <Button variant="ghost" size="sm" onClick={onOpenCalc} className="text-xs h-7 gap-1.5 px-2 text-muted-foreground hover:text-foreground" title="Material Calculation"><Database className="w-3.5 h-3.5" /> Calc</Button>}
-            {onToggleSplit && <Button variant={splitActive ? 'secondary' : 'ghost'} size="sm" onClick={onToggleSplit} className={`text-xs h-7 gap-1.5 px-2 ${splitActive ? 'text-primary bg-primary/10' : 'text-muted-foreground hover:text-foreground'}`} title={splitActive ? 'Close split preview' : 'Split screen: editor + print preview'}><Columns className="w-3.5 h-3.5" /> {splitActive ? 'Close Split' : 'Split'}</Button>}
-            <Button variant="ghost" size="sm" onClick={() => { const sh = getPreviewSheet(); if (sh) onPrintSheet(sh); }} className="text-xs h-7 gap-1.5 px-2 text-primary hover:text-primary/80 hover:bg-primary/10" title="Preview and print / save as PDF"><Printer className="w-3.5 h-3.5" /> Print / PDF</Button>
+            {onOpenCalc && <Button variant="ghost" size="sm" onClick={onOpenCalc} data-tour="calc" className="text-xs h-7 gap-1.5 px-2 text-muted-foreground hover:text-foreground" title="Material Calculation"><Database className="w-3.5 h-3.5" /> Calc</Button>}
+            {onToggleSplit && <Button variant={splitActive ? 'secondary' : 'ghost'} size="sm" onClick={onToggleSplit} data-tour="split-view" className={`text-xs h-7 gap-1.5 px-2 ${splitActive ? 'text-primary bg-primary/10' : 'text-muted-foreground hover:text-foreground'}`} title={splitActive ? 'Close split preview' : 'Split screen: editor + print preview'}><Columns className="w-3.5 h-3.5" /> {splitActive ? 'Close Split' : 'Split'}</Button>}
+            <Button variant="ghost" size="sm" onClick={() => { const sh = getPreviewSheet(); if (sh) onPrintSheet(sh); }} data-tour="print-pdf" className="text-xs h-7 gap-1.5 px-2 text-primary hover:text-primary/80 hover:bg-primary/10" title="Preview and print / save as PDF"><Printer className="w-3.5 h-3.5" /> Print / PDF</Button>
           </>
         ) : undefined} /></PageSuspense>
        : is3dDraft ? <div className="h-full overflow-auto p-3"><DraftSketchEditor state={state} onChange={onChange} onOpenPrintPreview={() => onPrintSheet?.('3dDraft')} /></div>
@@ -965,16 +965,16 @@ export default function CenterPanel({ state, onChange, highlightedItemId, onPrin
           )}
           {/* Mobile version tabs */}
           {isMobile && versions.length > 0 && (
-            <MobileVersionTabs
+            <div data-tour="builds"><MobileVersionTabs
               versions={versions} activeVersionId={state.activeVersionId}
               onSelect={id => onChange({ activeVersionId: id })}
               onAdd={addVersion} onDelete={deleteVersion} onRename={renameVersion}
               onUpdateDesc={updateVersionDesc} onCopyBase={copyBaseToVersion}
-            />
+            /></div>
           )}
           {isMobile && versions.length > 0 && (
             <div className="px-3 pt-1.5">
-              <Button size="sm" variant="outline" className="w-full h-8 text-xs gap-1" onClick={() => setFinalOpen(true)}>
+              <Button data-tour="final-list" size="sm" variant="outline" className="w-full h-8 text-xs gap-1" onClick={() => setFinalOpen(true)}>
                 <Trophy className="w-3.5 h-3.5" /> Final List — best price{finalTotal.rows.length > 0 && ` · ${CURRENCY_FORMAT(finalTotal.finalGrand)}`}
               </Button>
             </div>
@@ -1049,15 +1049,15 @@ export default function CenterPanel({ state, onChange, highlightedItemId, onPrin
                   <thead className="sticky top-0 bg-card z-10 sticky-header-shadow">
                     <tr className="text-muted-foreground border-b border-border text-[10px] uppercase tracking-wider [&>th]:align-bottom"
                       style={{ backgroundColor: activeCatColor + '12' }}>
-                      <th className="w-8 py-2" style={{ borderLeft: `3px solid ${activeCatColor}` }}></th>
-                      <th className="w-10 py-2 text-center font-semibold">ON</th>
-                      <th className="w-12 py-2 text-left font-semibold">#</th>
-                      <th className="py-2 text-left min-w-[120px] font-semibold">Description</th>
-                      <th className="w-36 py-2 text-left font-semibold">Size</th>
-                      <th className="w-24 py-2 pr-1 text-right font-semibold">Qty</th>
+                      <th className="w-8 py-2" style={{ borderLeft: `3px solid ${activeCatColor}` }} data-tour="col-drag"></th>
+                      <th className="w-10 py-2 text-center font-semibold" data-tour="col-on">ON</th>
+                      <th className="w-12 py-2 text-left font-semibold" data-tour="col-num">#</th>
+                      <th className="py-2 text-left min-w-[120px] font-semibold" data-tour="col-desc">Description</th>
+                      <th className="w-36 py-2 text-left font-semibold" data-tour="col-size">Size</th>
+                      <th className="w-24 py-2 pr-1 text-right font-semibold" data-tour="col-qty">Qty</th>
                       <th className="w-20 py-2 pl-2 text-left font-semibold">Unit</th>
-                      <th className="w-24 py-2 pr-3 text-right font-semibold whitespace-nowrap">{dense ? 'Rate' : 'Rate (K)'}</th>
-                      <th className={`${dense ? 'w-24' : 'w-32'} py-2 text-right font-semibold whitespace-nowrap`}>{dense ? 'Total' : 'Total (K)'}</th>
+                      <th className="w-24 py-2 pr-3 text-right font-semibold whitespace-nowrap" data-tour="col-rate">{dense ? 'Rate' : 'Rate (K)'}</th>
+                      <th className={`${dense ? 'w-24' : 'w-32'} py-2 text-right font-semibold whitespace-nowrap`} data-tour="col-total">{dense ? 'Total' : 'Total (K)'}</th>
                       {versions.map((ver, vi) => (
                         <th key={ver.id} colSpan={3} style={{ width: buildColW, minWidth: buildColW }} className={`relative pt-1 pb-2 pl-3 text-center border-l-[3px] border-primary/40 normal-case tracking-normal ${state.activeVersionId === ver.id ? 'bg-primary/10' : ''}`}>
                           {vi === 0 && <BuildSplitter width={buildColW} onChange={setBuildColW} />}
@@ -1079,7 +1079,7 @@ export default function CenterPanel({ state, onChange, highlightedItemId, onPrin
                         </th>
                       ))}
                       <th className="w-8 py-2">
-                        <button onClick={addVersion} className="text-muted-foreground hover:text-primary" aria-label="Add Build Version" title="Add build version">
+                        <button onClick={addVersion} className="text-muted-foreground hover:text-primary" aria-label="Add Build Version" title="Add build version" data-tour="add-build-col">
                           <Plus className="w-3.5 h-3.5 mx-auto" />
                         </button>
                       </th>
@@ -1448,14 +1448,14 @@ function SortableItemRow({ item, dragDisabled, onUpdate, onDelete, onDuplicate, 
     <tr ref={(node) => { setNodeRef(node); (rowRef as React.MutableRefObject<HTMLTableRowElement | null>).current = node; }}
       style={style} {...attributes} data-item-id={item.id} onKeyDownCapture={handleRowKeys}
       className={`group/row border-b border-border/50 hover:bg-muted/30 ${!item.enabled ? 'row-off' : ''} ${isLocked && item.enabled ? 'row-complete' : ''} ${!isLocked && item.enabled ? 'row-open' : ''} ${item.enabled && !isLocked && rowHasWarning(item) ? 'row-warn' : ''} ${hasOverride && !isLocked ? 'override-amber' : ''} ${highlighted ? 'animate-highlight' : ''} ${isUnlinked ? 'bg-warning/5' : ''} ${ratePulse || linkFlow.pulse ? 'bg-success/10 ring-2 ring-inset ring-success/60 transition-all duration-500' : ''}`}>
-      <td className={`py-1.5 px-1 text-center ${isLocked || dragDisabled ? '' : 'cursor-grab'}`} {...(isLocked || dragDisabled ? {} : listeners)}
+      <td data-tour="row-drag" className={`py-1.5 px-1 text-center ${isLocked || dragDisabled ? '' : 'cursor-grab'}`} {...(isLocked || dragDisabled ? {} : listeners)}
         title={dragDisabled ? 'Drag to reorder is off while rows are grouped — switch Group off to reorder' : undefined}
         style={{ borderLeft: isLocked && item.enabled ? '3px solid hsl(var(--success))' : isUnlinked ? '3px dashed hsl(var(--warning))' : `3px solid ${categoryColor}` }}>
         {isLocked || dragDisabled ? <GripVertical className="w-3.5 h-3.5 text-muted-foreground/20 mx-auto" /> : <GripVertical className="w-3.5 h-3.5 text-muted-foreground hover:text-foreground mx-auto" />}
       </td>
-      <td className="text-center py-1.5 px-1"><Switch checked={item.enabled} onCheckedChange={v => onUpdate({ enabled: v })} className="scale-75" disabled={isLocked} aria-label={`Include item ${item.itemNo ?? ''} in estimate`} data-category-color style={item.enabled ? { '--switch-color': categoryColor } as React.CSSProperties : undefined} /></td>
+      <td className="text-center py-1.5 px-1"><Switch data-tour="row-switch" checked={item.enabled} onCheckedChange={v => onUpdate({ enabled: v })} className="scale-75" disabled={isLocked} aria-label={`Include item ${item.itemNo ?? ''} in estimate`} data-category-color style={item.enabled ? { '--switch-color': categoryColor } as React.CSSProperties : undefined} /></td>
       <td className="py-1.5 text-muted-foreground font-mono">
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-1" data-tour="row-number">
           <span>{item.displayNo || item.itemNo}</span>
           {item.takeoffKey && <Ruler className="w-3 h-3 text-primary shrink-0" aria-label="Quantity from the take-off"><title>Quantity follows the take-off</title></Ruler>}
           <button onClick={() => onUpdate({ locked: !isLocked })} className={`min-w-[24px] min-h-[24px] flex items-center justify-center ${isLocked ? (item.enabled ? 'lock-badge' : 'text-warning hover:text-warning/80') : 'text-muted-foreground hover:text-foreground'}`} aria-label={isLocked ? 'Unlock item' : 'Lock item'}>
@@ -1654,6 +1654,7 @@ onRateUnconfirmed={() => onUpdate(item.overrides?.rateOverridden ? { rateSource:
               className="text-muted-foreground hover:text-primary shrink-0 p-0.5 rounded hover:bg-primary/10 transition-colors"
               title="Link this description to a rate"
               aria-label="Link to rate"
+              data-tour="link-rate"
             >
               <LinkRateIcon className="w-3 h-3" />
             </button>
@@ -1745,7 +1746,7 @@ onRateUnconfirmed={() => onUpdate(item.overrides?.rateOverridden ? { rateSource:
         {!isLocked && (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <button className="text-muted-foreground hover:text-foreground" aria-label="Item actions"><MoreVertical className="w-3.5 h-3.5" /></button>
+              <button className="text-muted-foreground hover:text-foreground" aria-label="Item actions" data-tour="row-menu"><MoreVertical className="w-3.5 h-3.5" /></button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="text-xs">
               <DropdownMenuItem onClick={onDuplicate}><Copy className="w-3 h-3 mr-1.5" /> Duplicate</DropdownMenuItem>
@@ -1849,7 +1850,7 @@ function MobileSpreadsheetView({ mode = 'view', items, searchTerm, onMoveItem, o
             };
             const stop = (e: React.SyntheticEvent) => e.stopPropagation();
             return (
-              <div key={item.id} data-item-id={item.id} role="button" tabIndex={0}
+              <div key={item.id} data-item-id={item.id} role="button" tabIndex={0} data-tour="boq-card"
                 onClick={() => setEditingItem(item)}
                 onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); setEditingItem(item); } }}
                 aria-label={`${item.displayNo || item.itemNo} ${item.description} — tap to edit`}
@@ -2157,7 +2158,7 @@ function BottomBar({ activeCat, state, isMobile, versions, activeVersion, onAddI
     return (
       <div data-tour="bottom-bar" className="border-t border-border/60 px-2.5 py-2 flex items-center justify-between shrink-0 bg-card/90 backdrop-blur-md">
         <div className="flex items-center gap-0.5">
-          <Button size="sm" variant="ghost" className="text-xs h-8 gap-1 px-2" onClick={onAddItem}><Plus className="w-3 h-3" /> Add</Button>
+          <Button size="sm" variant="ghost" className="text-xs h-8 gap-1 px-2" onClick={onAddItem} data-tour="add-item"><Plus className="w-3 h-3" /> Add</Button>
           {activeCat.items.length > 0 && (
             <Button size="sm" variant="ghost" className="text-xs h-8 px-2" onClick={toggleLock}>
               {allLocked ? <Unlock className="w-3 h-3" /> : <Lock className="w-3 h-3" />}
@@ -2186,14 +2187,14 @@ function BottomBar({ activeCat, state, isMobile, versions, activeVersion, onAddI
   return (
     <div data-tour="bottom-bar" className="border-t border-border/60 pl-3 pr-3 sm:pr-44 py-2 flex items-center justify-between shrink-0 bg-card/90 backdrop-blur-md gap-3">
       <div className="flex items-center gap-1.5 shrink-0">
-        <Button size="sm" variant="ghost" className="text-xs h-8 gap-1" onClick={onAddItem}><Plus className="w-3 h-3" /> Add Item</Button>
+        <Button size="sm" variant="ghost" className="text-xs h-8 gap-1" onClick={onAddItem} data-tour="add-item"><Plus className="w-3 h-3" /> Add Item</Button>
         {activeCat.items.length > 0 && (
           <Button size="sm" variant="ghost" className="text-xs h-8 gap-1" onClick={toggleLock}>
             {allLocked ? <><Unlock className="w-3 h-3" /> Unlock All</> : <><Lock className="w-3 h-3" /> Lock All</>}
           </Button>
         )}
       </div>
-      <div className="flex items-center gap-3 min-w-0">
+      <div className="flex items-center gap-3 min-w-0" data-tour="totals">
         {/* Lock progress */}
         {overall.total > 0 && (
           <div className="hidden 2xl:flex items-center gap-2">
@@ -2248,7 +2249,7 @@ function CategoryTabs({ state, onChange, onMoveCategory, onDuplicateCategory, me
   /** Desktop/laptop: main tabs and sub-tabs share one compact row */
   merged?: boolean;
 }) {
-  const subRowCls = merged ? 'contents' : 'flex items-center tier-3 shrink-0 px-2 py-1 gap-1 overflow-x-auto scrollbar-hide [&>*]:shrink-0 [&_button]:whitespace-nowrap';
+  const subRowCls = merged ? 'flex items-center gap-0.5 shrink-0' : 'flex items-center tier-3 shrink-0 px-2 py-1 gap-1 overflow-x-auto scrollbar-hide [&>*]:shrink-0 [&_button]:whitespace-nowrap';
   const [renaming, setRenaming] = useState<string | null>(null);
   const [renameVal, setRenameVal] = useState('');
   const [deleteId, setDeleteId] = useState<string | null>(null);
@@ -2314,7 +2315,7 @@ function CategoryTabs({ state, onChange, onMoveCategory, onDuplicateCategory, me
         {/* Section ▾ — the same four sections as the computer's tabs */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <button className={`${trig} bg-primary/10 text-primary shrink-0`} aria-label="Section">
+            <button className={`${trig} bg-primary/10 text-primary shrink-0`} aria-label="Section" data-tour="sections">
               <top.icon className="w-4 h-4" /> {top.label} <ChevronDown className="w-3.5 h-3.5 opacity-70" />
             </button>
           </DropdownMenuTrigger>
@@ -2338,7 +2339,7 @@ function CategoryTabs({ state, onChange, onMoveCategory, onDuplicateCategory, me
         ) : (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <button className={`${trig} flex-1 justify-between`} aria-label="Page"
+              <button className={`${trig} flex-1 justify-between`} aria-label="Page" data-tour="page-tabs"
                 style={isEstimateBOQ ? { backgroundColor: catColor, color: contrastTextColor(catColor) } : { backgroundColor: 'hsl(var(--muted) / 0.6)' }}>
                 <span className="truncate">{pageLabel}</span><ChevronDown className="w-3.5 h-3.5 opacity-70 shrink-0" />
               </button>
@@ -2385,9 +2386,9 @@ function CategoryTabs({ state, onChange, onMoveCategory, onDuplicateCategory, me
   }
 
   return (
-    <div data-tour={merged ? 'top-tabs' : undefined} className={merged ? 'flex items-center tier-3 shrink-0 pr-1.5 gap-0.5 overflow-x-auto scrollbar-hide [&_button]:shrink-0 [&_button]:whitespace-nowrap' : 'contents'}>
+    <div data-tour="top-tabs" className={merged ? 'flex items-center tier-3 shrink-0 pr-1.5 gap-0.5 overflow-x-auto scrollbar-hide [&_button]:shrink-0 [&_button]:whitespace-nowrap' : 'contents'}>
       {/* ── Top-level group tabs ── */}
-      <div data-tour={merged ? undefined : 'top-tabs'} className={merged ? 'flex items-center self-stretch shrink-0 px-1.5 gap-0.5 border-r border-border/70' : 'flex items-center tier-2 shrink-0 px-1.5 gap-0.5'}
+      <div data-tour="sections" className={merged ? 'flex items-center self-stretch shrink-0 px-1.5 gap-0.5 border-r border-border/70' : 'flex items-center tier-2 shrink-0 px-1.5 gap-0.5'}
         style={merged ? { backgroundColor: 'hsl(var(--tier-2))' } : undefined}>
         {TOP_TABS.map(tab => {
           const isActive = topGroup === tab.id;
@@ -2407,7 +2408,7 @@ function CategoryTabs({ state, onChange, onMoveCategory, onDuplicateCategory, me
 
       {/* ── Sub-navigation per group ── */}
       {topGroup === 'estimate' && (
-        <div className={subRowCls}>
+        <div className={subRowCls} data-tour="page-tabs">
           {renaming ? (
             <div className="flex items-center gap-1 px-1 py-1">
               <input value={renameVal} onChange={e => setRenameVal(e.target.value)}
@@ -2423,7 +2424,7 @@ function CategoryTabs({ state, onChange, onMoveCategory, onDuplicateCategory, me
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   {isEstimateBOQ ? (
-                    <button
+                    <button data-tour="category-menu"
                       className="text-xs font-semibold px-2.5 py-1.5 flex items-center gap-1.5 min-h-[32px] rounded-md shadow-sm transition-colors"
                       style={{
                         backgroundColor: CHART_COLORS[activeCatIndex % CHART_COLORS.length],
@@ -2497,7 +2498,7 @@ function CategoryTabs({ state, onChange, onMoveCategory, onDuplicateCategory, me
               {isEstimateBOQ && (
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <button className="text-muted-foreground hover:text-foreground min-w-[28px] min-h-[28px] flex items-center justify-center" aria-label="Category options">
+                    <button className="text-muted-foreground hover:text-foreground min-w-[28px] min-h-[28px] flex items-center justify-center" aria-label="Category options" data-tour="category-options">
                       <MoreVertical className="w-3.5 h-3.5" />
                     </button>
                   </DropdownMenuTrigger>
@@ -2531,7 +2532,7 @@ function CategoryTabs({ state, onChange, onMoveCategory, onDuplicateCategory, me
       )}
 
       {topGroup === 'drawings' && (
-        <div className={subRowCls}>
+        <div className={subRowCls} data-tour="page-tabs">
           <button onClick={() => onChange({ activeCategoryId: 'cover' })}
             className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md min-h-[32px] transition-colors
               ${state.activeCategoryId === 'cover' ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'}`}>
@@ -2552,7 +2553,7 @@ function CategoryTabs({ state, onChange, onMoveCategory, onDuplicateCategory, me
 
       {/* Publish sub-nav: Invoice / Rent Invoice */}
       {topGroup === 'publish' && (
-        <div className={subRowCls}>
+        <div className={subRowCls} data-tour="page-tabs">
           <button onClick={() => onChange({ activeCategoryId: 'invoice' })}
             className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md min-h-[32px] transition-colors
               ${state.activeCategoryId === 'invoice' ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'}`}>
@@ -2568,7 +2569,7 @@ function CategoryTabs({ state, onChange, onMoveCategory, onDuplicateCategory, me
 
       {/* Marketing sub-nav: Poster / Photo ID */}
       {topGroup === 'marketing' && (
-        <div className={subRowCls}>
+        <div className={subRowCls} data-tour="page-tabs">
           <button onClick={() => onChange({ activeCategoryId: 'poster' })}
             className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md min-h-[32px] transition-colors
               ${state.activeCategoryId === 'poster' ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'}`}>

@@ -54,12 +54,12 @@ export default function RentInvoiceEditor({ state, onChange }: Props) {
             <div className="text-2xl font-bold text-primary font-mono">{CURRENCY_FORMAT(ri.amountDue || grandTotal)}</div>
           </div>
 
-          <RiMobileCard title="Bill From" onEdit={() => setEditSection('billFrom')}>
+          <RiMobileCard tour="rent-bill-from" title="Bill From" onEdit={() => setEditSection('billFrom')}>
             <div className="text-xs text-foreground">{ri.billFromName || '—'}</div>
             <div className="text-[10px] text-muted-foreground">{ri.billFromContact || ''} · {ri.billFromEmail || ''}</div>
           </RiMobileCard>
 
-          <RiMobileCard title="Bill To" onEdit={() => setEditSection('billTo')}>
+          <RiMobileCard tour="rent-bill-to" title="Bill To" onEdit={() => setEditSection('billTo')}>
             <div className="text-xs text-foreground">{ri.billToName || '—'}</div>
             <div className="text-[10px] text-muted-foreground">{ri.billToAddress || '—'}</div>
           </RiMobileCard>
@@ -72,7 +72,7 @@ export default function RentInvoiceEditor({ state, onChange }: Props) {
             </div>
           </RiMobileCard>
 
-          <RiMobileCard title={`Line Items (${ri.lineItems.length})`} onEdit={() => setEditSection('lines')}>
+          <RiMobileCard tour="rent-lines" title={`Line Items (${ri.lineItems.length})`} onEdit={() => setEditSection('lines')}>
             {ri.lineItems.slice(0, 4).map(li => (
               <div key={li.id} className="flex items-center justify-between text-[10px] py-0.5">
                 <span className="truncate flex-1 min-w-0">{li.description || '—'}</span>
@@ -83,11 +83,11 @@ export default function RentInvoiceEditor({ state, onChange }: Props) {
             <div className="text-xs font-bold text-right mt-1">Total: <span className="text-primary font-mono">{CURRENCY_FORMAT(grandTotal)}</span></div>
           </RiMobileCard>
 
-          <RiMobileCard title="Payment Details" onEdit={() => setEditSection('payment')}>
+          <RiMobileCard tour="rent-payment" title="Payment Details" onEdit={() => setEditSection('payment')}>
             <div className="text-[10px] text-muted-foreground">{ri.bankName || '—'} · {ri.payeeName || '—'} · {ri.accountNumber || '—'}</div>
           </RiMobileCard>
 
-          <RiMobileCard title="Signature" onEdit={() => setEditSection('signature')}>
+          <RiMobileCard tour="rent-signature" title="Signature" onEdit={() => setEditSection('signature')}>
             <div className="text-[10px] text-muted-foreground">{ri.useDigitalSignature ? (ri.signature ? '✓ Signed' : 'Not signed') : 'Manual'}</div>
           </RiMobileCard>
 
@@ -170,7 +170,7 @@ export default function RentInvoiceEditor({ state, onChange }: Props) {
     <TooltipProvider>
       <div className="flex-1 overflow-auto p-3 md:p-4 space-y-5">
         {/* Bill From */}
-        <Section icon={<Building2 className="w-4 h-4" />} title="Bill From">
+        <Section tour="rent-bill-from" icon={<Building2 className="w-4 h-4" />} title="Bill From">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <Field label="Name">
               <Input value={ri.billFromName} onChange={e => setRi({ billFromName: e.target.value })} className="h-10 text-sm bg-secondary/50 border-border/50 gold-focus" />
@@ -193,7 +193,7 @@ export default function RentInvoiceEditor({ state, onChange }: Props) {
         </Section>
 
         {/* Bill To */}
-        <Section icon={<User className="w-4 h-4" />} title="Bill To">
+        <Section tour="rent-bill-to" icon={<User className="w-4 h-4" />} title="Bill To">
           <div className="grid grid-cols-1 gap-3">
             <Field label="Tenant / Company Name">
               <Input value={ri.billToName} onChange={e => setRi({ billToName: e.target.value })} className="h-10 text-sm bg-secondary/50 border-border/50 gold-focus" />
@@ -223,7 +223,7 @@ export default function RentInvoiceEditor({ state, onChange }: Props) {
         </Section>
 
         {/* Line Items */}
-        <Section icon={<FileText className="w-4 h-4" />} title="Line Items">
+        <Section tour="rent-lines" icon={<FileText className="w-4 h-4" />} title="Line Items">
           {/* Desktop table */}
           <div className="hidden sm:block">
             <div className="rounded-lg border border-border/50 overflow-hidden shadow-xs">
@@ -299,7 +299,7 @@ export default function RentInvoiceEditor({ state, onChange }: Props) {
           <Button
             variant="outline"
             className="w-full mt-4 h-10 text-sm font-medium gap-2 border-dashed border-border/50 hover:border-primary/50 text-muted-foreground hover:text-primary hover:bg-primary/5 transition-colors"
-            onClick={addLine}
+            onClick={addLine} data-tour="rent-add-line"
           >
             <Plus className="w-4 h-4" /> Add Line Item
           </Button>
@@ -312,7 +312,7 @@ export default function RentInvoiceEditor({ state, onChange }: Props) {
         </Section>
 
         {/* Payment Advice */}
-        <Section icon={<CreditCard className="w-4 h-4" />} title="Payment Advice">
+        <Section tour="rent-payment" icon={<CreditCard className="w-4 h-4" />} title="Payment Advice">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <Field label="Payee Name">
               <Input value={ri.payeeName} onChange={e => setRi({ payeeName: e.target.value })} className="h-10 text-sm bg-secondary/50 border-border/50 gold-focus" />
@@ -328,7 +328,7 @@ export default function RentInvoiceEditor({ state, onChange }: Props) {
                 <Input type="number" value={ri.amountDue || ''} onChange={e => setRi({ amountDue: parseFloat(e.target.value) || 0 })} className="h-10 text-sm bg-secondary/50 border-border/50 gold-focus tabular-nums flex-1" />
                 <Tooltip>
                   <TooltipTrigger asChild>
-                    <Button size="icon" variant="outline" className="h-10 w-10 shrink-0 border-border/50 hover:border-primary/50 hover:text-primary hover:bg-primary/5 transition-colors" onClick={syncAmountDue} aria-label="Sync amount due with grand total">
+                    <Button size="icon" variant="outline" className="h-10 w-10 shrink-0 border-border/50 hover:border-primary/50 hover:text-primary hover:bg-primary/5 transition-colors" onClick={syncAmountDue} aria-label="Sync amount due with grand total" data-tour="rent-sync">
                       <RefreshCw className="w-4 h-4" />
                     </Button>
                   </TooltipTrigger>
@@ -340,7 +340,7 @@ export default function RentInvoiceEditor({ state, onChange }: Props) {
         </Section>
 
         {/* Signature */}
-        <Section icon={<PenTool className="w-4 h-4" />} title="Signature">
+        <Section tour="rent-signature" icon={<PenTool className="w-4 h-4" />} title="Signature">
           <SwitchField label="Use Digital Signature" checked={ri.useDigitalSignature} onCheckedChange={(checked) => setRi({ useDigitalSignature: checked })} />
           {ri.useDigitalSignature ? (
             <SignaturePad value={ri.signature} onChange={(sig) => setRi({ signature: sig })} />
@@ -370,9 +370,9 @@ export default function RentInvoiceEditor({ state, onChange }: Props) {
   );
 }
 
-function Section({ icon, title, children }: { icon: React.ReactNode; title: string; children: React.ReactNode }) {
+function Section({ icon, title, children, tour }: { icon: React.ReactNode; title: string; children: React.ReactNode; tour?: string }) {
   return (
-    <div className="bg-card border border-border/50 rounded-xl overflow-hidden shadow-sm">
+    <div data-tour={tour} className="bg-card border border-border/50 rounded-xl overflow-hidden shadow-sm">
       <div className="flex items-center gap-2.5 px-4 md:px-5 pt-4 md:pt-5 pb-3">
         <div className="w-7 h-7 rounded-lg bg-primary/10 border border-primary/15 flex items-center justify-center text-primary">{icon}</div>
         <h4 className="text-[13px] font-bold text-foreground tracking-wide uppercase">{title}</h4>
@@ -451,9 +451,9 @@ function SwitchField({ label, checked, onCheckedChange }: { label: string; check
   );
 }
 
-function RiMobileCard({ title, onEdit, children }: { title: string; onEdit: () => void; children: React.ReactNode }) {
+function RiMobileCard({ title, onEdit, children, tour }: { title: string; onEdit: () => void; children: React.ReactNode; tour?: string }) {
   return (
-    <button type="button" className="bg-card rounded-lg border border-border/60 p-3 active:bg-muted/40 transition-colors cursor-pointer w-full text-left" onClick={onEdit}>
+    <button type="button" data-tour={tour} className="bg-card rounded-lg border border-border/60 p-3 active:bg-muted/40 transition-colors cursor-pointer w-full text-left" onClick={onEdit}>
       <div className="flex items-center justify-between mb-1">
         <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-[0.1em]">{title}</span>
         <Pencil className="w-3 h-3 text-muted-foreground" aria-hidden="true" />

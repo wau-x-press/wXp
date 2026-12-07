@@ -80,14 +80,14 @@ function DesktopCoverEditor(props: Props) {
       <Toolbar {...c} paperSize={state.paperSize} onPaper={v => onChange({ paperSize: v })} onPrint={onPrintSheet ? () => onPrintSheet('cover') : undefined} />
       <div className="flex justify-end px-3 py-1 border-b border-border/40 bg-card/60 shrink-0"><SplitLockButton locked={lock.locked} onToggle={lock.toggle} /></div>
       <div ref={rowRef} className="flex-1 min-h-0 flex flex-col lg:flex-row">
-        <div ref={previewRef} className="min-h-[50vh] lg:min-h-0 shrink-0 lg:border-r border-border w-full lg:w-[var(--split-w)]" style={{ ['--split-w' as string]: `${split.width}px` }}>
+        <div ref={previewRef} data-tour="cover-preview" className="min-h-[50vh] lg:min-h-0 shrink-0 lg:border-r border-border w-full lg:w-[var(--split-w)]" style={{ ['--split-w' as string]: `${split.width}px` }}>
           <SheetViewer sheetSelector="[data-sheet]" focus={focusReq ?? undefined} initialFit="page"
             toolbarStart={<span className="text-[11px] text-muted-foreground truncate px-1">Click a part to edit · drag the render to move it · Ctrl + scroll to zoom</span>}>
             <RealCover state={state} highlight={active} onAreaClick={focusFromPage} onRenderChange={c.setRender} />
           </SheetViewer>
         </div>
         <SplitDivider side="left" width={split.width} onWidth={split.setWidth} onReset={() => split.setWidth(null)} />
-        <div className="flex-1 min-w-0 min-h-0 overflow-auto p-3 space-y-2.5">
+        <div className="flex-1 min-w-0 min-h-0 overflow-auto p-3 space-y-2.5" data-tour="cover-sections">
           <SectionShell refFn={el => (sectionRefs.current.branding = el)} area="branding" title="Company Branding" active={active} open={open} onToggle={toggle} onFocus={focusFromSection}
             show={c.cs.show.logo} onShow={v => c.setShow('logo', v)} showLabel="Logo">
             <BrandingFields {...c} />
@@ -120,7 +120,7 @@ function DesktopCoverEditor(props: Props) {
 
 function Toolbar({ cs, setSettings, paperSize, onPaper, onPrint }: ReturnType<typeof useCover> & { paperSize: PaperSize; onPaper: (v: PaperSize) => void; onPrint?: () => void }) {
   return (
-    <div className="shrink-0 flex flex-wrap items-center gap-2 px-3 py-2 border-b border-border bg-card/50">
+    <div className="shrink-0 flex flex-wrap items-center gap-2 px-3 py-2 border-b border-border bg-card/50" data-tour="cover-toolbar">
       <LayoutPicker value={cs.layout} onChange={layout => setSettings({ layout })} />
       <Popover>
         <PopoverTrigger asChild>
@@ -165,7 +165,7 @@ function Seg({ label, value, options, onChange }: { label: string; value: string
 
 function LayoutPicker({ value, onChange }: { value: CoverLayout; onChange: (v: CoverLayout) => void }) {
   return (
-    <div className="flex items-center gap-1.5" role="radiogroup" aria-label="Cover layout">
+    <div className="flex items-center gap-1.5" role="radiogroup" aria-label="Cover layout" data-tour="cover-layout">
       {LAYOUTS.map(l => (
         <button key={l.id} type="button" role="radio" aria-checked={value === l.id} title={l.hint} onClick={() => onChange(l.id)}
           className={cn('flex items-center gap-2 rounded-md border px-1.5 py-1 text-xs transition-colors',
@@ -256,7 +256,7 @@ function SectionShell({ area, title, active, open, onToggle, onFocus, show, onSh
 }) {
   const isOpen = open.has(area);
   return (
-    <div ref={refFn} data-field={dataField} onFocusCapture={() => onFocus(area)}
+    <div ref={refFn} data-field={dataField} data-tour={`cover-${area}`} onFocusCapture={() => onFocus(area)}
       className={cn('bg-card border rounded-xl shadow-sm transition-colors scroll-mt-3', active === area ? 'border-primary ring-1 ring-primary/30' : 'border-border/60')}>
       <div className="flex items-center gap-2 px-3 py-2.5">
         <button type="button" className="flex-1 flex items-center gap-2 text-left" onClick={() => { onToggle(area); onFocus(area); }} aria-expanded={isOpen}>
@@ -434,7 +434,7 @@ function MobileCoverEditor(props: Props) {
 
   return (
     <Tabs value={tab} onValueChange={setTab} className="flex flex-col">
-      <TabsList className="mx-3 mt-3 grid grid-cols-2">
+      <TabsList className="mx-3 mt-3 grid grid-cols-2" data-tour="cover-preview">
         <TabsTrigger value="preview" className="gap-1.5"><Eye className="w-3.5 h-3.5" /> Tap the page</TabsTrigger>
         <TabsTrigger value="edit" className="gap-1.5"><Pencil className="w-3.5 h-3.5" /> List</TabsTrigger>
       </TabsList>
@@ -442,24 +442,24 @@ function MobileCoverEditor(props: Props) {
         <ScaledCover state={state} onAreaClick={tapArea} onRenderChange={c.setRender} />
         <p className="text-[11px] text-muted-foreground text-center">Tap a part of the page to edit it · drag or pinch the render to place it</p>
       </TabsContent>
-      <TabsContent value="edit" className="p-3 space-y-2">
-        <CvMobileCard title="Layout & Page" onEdit={() => setEdit('layout')}>
+      <TabsContent value="edit" className="p-3 space-y-2" data-tour="cover-sections">
+        <CvMobileCard tour="cover-layout" title="Layout & Page" onEdit={() => setEdit('layout')}>
           <div className="text-xs text-foreground">{LAYOUTS.find(l => l.id === cs.layout)?.label} · {state.paperSize} {cs.orientation}</div>
         </CvMobileCard>
-        <CvMobileCard title="Company Branding" onEdit={() => setEdit('branding')}>
+        <CvMobileCard tour="cover-branding" title="Company Branding" onEdit={() => setEdit('branding')}>
           <div className="text-xs text-foreground">{cp.companyName || '—'}</div>
           {cp.logoUrl && <div className="text-[10px] text-muted-foreground">Logo set ✓{cs.show.logo ? '' : ' (hidden)'}</div>}
         </CvMobileCard>
         <CvMobileCard title="Project Description" onEdit={() => setEdit('description')}>
           <div className="text-xs text-muted-foreground line-clamp-2">{cp.projectDescription || 'No description'}</div>
         </CvMobileCard>
-        <CvMobileCard title="3D Render" onEdit={() => setEdit('render')}>
+        <CvMobileCard tour="cover-render" title="3D Render" onEdit={() => setEdit('render')}>
           <div className="text-xs text-muted-foreground">{cp.renderImageUrl ? 'Image set ✓' : 'No image'}{cs.show.render ? '' : ' (hidden)'}</div>
         </CvMobileCard>
-        <CvMobileCard title="Contact Info" onEdit={() => setEdit('contact')}>
+        <CvMobileCard tour="cover-contact" title="Contact Info" onEdit={() => setEdit('contact')}>
           <div className="text-[10px] text-muted-foreground">{cp.contactPhone || '—'} · {cp.contactEmail || '—'}</div>
         </CvMobileCard>
-        <CvMobileCard title="Signature" onEdit={() => setEdit('signature')}>
+        <CvMobileCard tour="cover-signature" title="Signature" onEdit={() => setEdit('signature')}>
           <div className="text-[10px] text-muted-foreground">{cp.useDigitalSignature ? (cp.signature ? '✓ Signed' : 'Not signed') : 'Manual'}</div>
         </CvMobileCard>
         <CvMobileCard title="Attached Drawings" onEdit={() => setEdit('drawings')}>
@@ -493,9 +493,9 @@ function MobileCoverEditor(props: Props) {
   );
 }
 
-function CvMobileCard({ title, onEdit, children }: { title: string; onEdit: () => void; children: React.ReactNode }) {
+function CvMobileCard({ title, onEdit, children, tour }: { title: string; onEdit: () => void; children: React.ReactNode; tour?: string }) {
   return (
-    <button type="button" className="bg-card rounded-lg border border-border/60 p-3 active:bg-muted/40 transition-colors w-full text-left" onClick={onEdit}>
+    <button type="button" data-tour={tour} className="bg-card rounded-lg border border-border/60 p-3 active:bg-muted/40 transition-colors w-full text-left" onClick={onEdit}>
       <div className="flex items-center justify-between mb-1">
         <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-[0.1em]">{title}</span>
         <Pencil className="w-3 h-3 text-muted-foreground" aria-hidden="true" />

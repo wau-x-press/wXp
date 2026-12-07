@@ -5,6 +5,7 @@
 import { ReactNode, useMemo, useState } from 'react';
 import { FoldPanel } from '@/components/ui/fold-panel';
 import { usePanelFold } from '@/lib/panelFold';
+import { useTourReveal } from '@/lib/tour';
 import { AppState } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
@@ -35,6 +36,12 @@ export default function TakeoffPage({ state, onChange, toolbar }: {
   const phone = state.viewMode === 'mobile';
   const setT = (next: TakeoffState) => onChange({ takeoff: next });
   const setElements = (elements: TOElement[]) => setT({ ...t, elements });
+  // v5.7 Page Help tour: open the step / element / list a tour step points at
+  useTourReveal(a => {
+    if (a.startsWith('takeoff:tab:')) setTab(a.slice(12) as Tab);
+    else if (a === 'takeoff:list') { setTab('takeoff'); if (phone) setSel(null); }
+    else if (a === 'takeoff:element') { setTab('takeoff'); if (t.elements[0] && !t.elements.some(e => e.id === sel)) setSel(t.elements[0].id); }
+  });
 
   const addElement = (kind: string) => {
     const k = kindById(kind)!;
@@ -54,23 +61,23 @@ export default function TakeoffPage({ state, onChange, toolbar }: {
   const items = result.summary.filter(r => !r.info).length;
   return (
     <div className="flex-1 min-h-0 flex flex-col" data-testid="takeoff-page">
-      <div className="flex items-center gap-1 px-2 py-1.5 border-b border-border/60 bg-card/40 shrink-0 overflow-x-auto scrollbar-none [&>*]:shrink-0" role="tablist" aria-label="Take-off steps">
+      <div className="flex items-center gap-1 px-2 py-1.5 border-b border-border/60 bg-card/40 shrink-0 overflow-x-auto scrollbar-none [&>*]:shrink-0" role="tablist" aria-label="Take-off steps" data-tour="takeoff-steps">
         {steps.map((x, i) => (
           <div key={x.id} className="flex items-center">
             {i > 0 && <ChevronRight className="w-3.5 h-3.5 text-muted-foreground/60 mx-0.5" aria-hidden />}
-            <button onClick={() => setTab(x.id)} aria-pressed={tab === x.id} role="tab" aria-selected={tab === x.id} title={x.tip}
+            <button onClick={() => setTab(x.id)} aria-pressed={tab === x.id} role="tab" aria-selected={tab === x.id} title={x.tip} data-tour={`takeoff-step-${x.id}`}
               className={`flex items-center gap-1.5 rounded-md pl-1.5 pr-2.5 h-8 text-xs font-semibold whitespace-nowrap ${tab === x.id ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground'}`}>
               <span className={`w-5 h-5 rounded-full text-[11px] flex items-center justify-center ${tab === x.id ? 'bg-primary-foreground/20' : 'bg-muted'}`}>{x.n}</span>
               {x.label}
             </button>
           </div>
         ))}
-        <button onClick={() => setTab('settings')} aria-pressed={tab === 'settings'} role="tab" aria-selected={tab === 'settings'} title="Concrete mixes, waste % and constants"
+        <button onClick={() => setTab('settings')} aria-pressed={tab === 'settings'} role="tab" aria-selected={tab === 'settings'} title="Concrete mixes, waste % and constants" data-tour="takeoff-settings"
           className={`ml-2 flex items-center gap-1.5 rounded-md px-2.5 h-8 text-xs font-semibold whitespace-nowrap border border-border/60 ${tab === 'settings' ? 'bg-primary text-primary-foreground border-primary' : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground'}`}>
           <Settings2 className="w-3.5 h-3.5" />Settings
         </button>
         <div className="ml-auto flex items-center gap-1 pl-2">
-          {!phone && <span className="text-[11px] text-muted-foreground px-1.5">{t.elements.length} element{t.elements.length === 1 ? '' : 's'} · {items} item{items === 1 ? '' : 's'}</span>}
+          {!phone && <span className="text-[11px] text-muted-foreground px-1.5" data-tour="takeoff-count">{t.elements.length} element{t.elements.length === 1 ? '' : 's'} · {items} item{items === 1 ? '' : 's'}</span>}
           {tab === 'takeoff' && <AddMenu onAdd={addElement} />}
           {toolbar && <><span className="w-px h-5 bg-border mx-1" aria-hidden />{toolbar}</>}
         </div>
@@ -90,7 +97,7 @@ function AddMenu({ onAdd }: { onAdd: (kind: string) => void }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button size="sm" className="h-8 gap-1"><Plus className="w-3.5 h-3.5" />Add element</Button>
+        <Button size="sm" className="h-8 gap-1" data-tour="takeoff-add"><Plus className="w-3.5 h-3.5" />Add element</Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="max-h-[70vh] overflow-y-auto w-72">
         {TRADES.map(tr => {
@@ -136,7 +143,7 @@ function TakeoffPanel({ t, result, sel, setSel, setElements, phone, onAdd }: {
     </div>
   );
   const list = (
-    <nav aria-label="Take-off elements" className="space-y-3 p-2">
+    <nav aria-label="Take-off elements" className="space-y-3 p-2" data-tour="takeoff-elements">
       {TRADES.map(tr => {
         const els = t.elements.filter(e => (kindById(e.kind)?.trade ?? 'carpentry') === tr.id);
         if (!els.length) return null;
@@ -174,7 +181,7 @@ function TakeoffPanel({ t, result, sel, setSel, setElements, phone, onAdd }: {
   return (
     <div className="flex h-full min-h-0">
       {listFolded ? (
-        <button onClick={() => setListFolded(false)} title="Open the element list" aria-label="Open the element list" data-testid="takeoff-list-open"
+        <button onClick={() => setListFolded(false)} title="Open the element list" aria-label="Open the element list" data-testid="takeoff-list-open" data-tour="takeoff-list-fold"
           className="w-9 shrink-0 border-r border-border/60 bg-muted/20 hover:bg-muted/50 flex flex-col items-center gap-2 pt-2 text-muted-foreground hover:text-foreground">
           <PanelLeftOpen className="w-4 h-4" />
           <span className="text-[10px] font-bold uppercase tracking-widest [writing-mode:vertical-rl]">Elements ({t.elements.length})</span>
@@ -183,7 +190,7 @@ function TakeoffPanel({ t, result, sel, setSel, setElements, phone, onAdd }: {
         <div className="w-72 shrink-0 border-r border-border/60 flex flex-col min-h-0">
           <div className="flex items-center justify-between h-9 px-3 border-b border-border/50 bg-muted/30 shrink-0">
             <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Elements ({t.elements.length})</span>
-            <button onClick={() => setListFolded(true)} title="Fold the list away to give the measurements more room" aria-label="Fold the element list away" data-testid="takeoff-list-fold"
+            <button onClick={() => setListFolded(true)} title="Fold the list away to give the measurements more room" aria-label="Fold the element list away" data-testid="takeoff-list-fold" data-tour="takeoff-list-fold"
               className="w-6 h-6 rounded flex items-center justify-center text-muted-foreground hover:bg-muted hover:text-foreground"><PanelLeftClose className="w-4 h-4" /></button>
           </div>
           <div className="flex-1 min-h-0 overflow-y-auto">{list}</div>
@@ -201,7 +208,7 @@ function ElementEditor({ el, lines, onChange, onDelete, onDuplicate, onMove, onB
   if (!kind) return <div className="p-4 text-sm">Unknown element type “{el.kind}”.</div>;
   const setP = (k: string, v: any) => onChange({ ...el, params: { ...el.params, [k]: v } });
   return (
-    <div className="p-3 sm:p-4 space-y-4 max-w-5xl">
+    <div className="p-3 sm:p-4 space-y-4 max-w-5xl" data-tour="takeoff-editor">
       <div className="flex items-start gap-2 flex-wrap">
         {onBack && <Button variant="ghost" size="sm" className="h-9 gap-1" onClick={onBack}><ArrowLeft className="w-4 h-4" />Elements</Button>}
         <div className="flex-1 min-w-[12rem]">
@@ -215,7 +222,7 @@ function ElementEditor({ el, lines, onChange, onDelete, onDuplicate, onMove, onB
           <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" aria-label="Delete element" onClick={() => { if (confirm(`Delete “${el.name}”?`)) onDelete(); }}><Trash2 className="w-4 h-4" /></Button>
         </div>
       </div>
-      <div className="grid gap-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3" data-tour="takeoff-fields">
         {kind.fields.filter(f => f.t !== 'rows').map(f => <FieldInput key={f.k} f={f as Field} v={el.params[f.k]} onChange={v => setP(f.k, v)} />)}
       </div>
       {kind.fields.filter((f): f is RowsField => f.t === 'rows').map(f => <RowsEditor key={f.k} f={f} rows={el.params[f.k] || []} onChange={v => setP(f.k, v)} />)}
@@ -290,11 +297,11 @@ function RowsEditor({ f, rows, onChange }: { f: RowsField; rows: Record<string, 
 
 /** Dimension paper: Times · Dimensions · Quantity · Description, deductions marked ddt. */
 function Workings({ lines }: { lines: TOLine[] }) {
-  if (!lines.length) return <div className="text-sm text-muted-foreground">No quantities yet — fill in the measurements above.</div>;
+  if (!lines.length) return <div className="text-sm text-muted-foreground" data-tour="takeoff-workings">No quantities yet — fill in the measurements above.</div>;
   // v5.6: one table with column headings, so every number sits under its name.
   const th = 'px-2 py-1.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground';
   return (
-    <FoldPanel id="takeoff.workings" title="Workings (dimension paper)" hint="Times × dimensions = quantity. Red lines marked ddt are taken off.">
+    <FoldPanel id="takeoff.workings" tour="takeoff-workings" title="Workings (dimension paper)" hint="Times × dimensions = quantity. Red lines marked ddt are taken off.">
       <div className="overflow-x-auto -m-3" aria-label="Workings">
         <table className="w-full text-[12px] tabular-nums">
           <thead className="border-b border-border/60 bg-muted/20">
@@ -340,11 +347,11 @@ function SummaryPanel({ state, rows, onChange, phone }: { state: AppState; rows:
   const addOne = (r: SumRow) => onChange({ categories: addRowsToBoq(state, [r]).categories });
   const unlink = (itemId: string) => onChange({ categories: setItemLink(state, itemId, undefined) });
   const orphans = state.categories.flatMap(c => c.items.filter(it => it.takeoffKey && !rows.some(r => r.key === it.takeoffKey)).map(it => ({ it, c })));
-  if (!rows.length) return <div className="p-6 text-sm text-muted-foreground">Nothing measured yet. Add elements in step 2 (Measure) or start from a Rough Estimate.</div>;
+  if (!rows.length) return <div className="p-6 text-sm text-muted-foreground" data-tour="takeoff-summary">Nothing measured yet. Add elements in step 2 (Measure) or start from a Rough Estimate.</div>;
   return (
-    <div className="p-3 sm:p-4 space-y-3">
+    <div className="p-3 sm:p-4 space-y-3" data-tour="takeoff-summary">
       <div className="flex flex-wrap items-center gap-2">
-        <Button size="sm" className="h-9 gap-1" disabled={!notLinked.length} onClick={addAll}><ListPlus className="w-4 h-4" />Add {notLinked.length} to BOQ</Button>
+        <Button size="sm" className="h-9 gap-1" disabled={!notLinked.length} onClick={addAll} data-tour="takeoff-add-boq"><ListPlus className="w-4 h-4" />Add {notLinked.length} to BOQ</Button>
         <label className="flex items-center gap-2 text-xs text-muted-foreground"><Switch className="inline-touch" checked={showInfo} onCheckedChange={setShowInfo} aria-label="Show information lines" />Show info lines (roof areas, concrete volumes, truss count)</label>
         <span className="text-xs text-muted-foreground ml-auto">BOQ rows linked here follow the take-off. Type over a BOQ quantity to override it.</span>
       </div>
@@ -441,7 +448,7 @@ function SettingsPanel({ t, setT }: { t: TakeoffState; setT: (t: TakeoffState) =
   const field = 'text-xs flex flex-col justify-end gap-1';
   return (
     <div className="p-3 sm:p-4 space-y-3 max-w-5xl">
-      <FoldPanel id="takeoff.settings.concrete" title="Concrete" hint="Which mix ratios to use, and how concrete arrives">
+      <FoldPanel id="takeoff.settings.concrete" tour="settings-concrete" title="Concrete" hint="Which mix ratios to use, and how concrete arrives">
         <div className="space-y-3">
           <div className="flex flex-wrap gap-2">
             {(['budget', 'standard'] as const).map(m => (
@@ -466,13 +473,13 @@ function SettingsPanel({ t, setT }: { t: TakeoffState; setT: (t: TakeoffState) =
           </div>
         </div>
       </FoldPanel>
-      <FoldPanel id="takeoff.settings.framing" title="Framing" hint="Extra studs and lintels at openings">
+      <FoldPanel id="takeoff.settings.framing" tour="settings-framing" title="Framing" hint="Extra studs and lintels at openings">
         <div className="flex flex-wrap gap-2">
           <label className="flex items-center gap-2 text-sm rounded-md border border-border px-3 h-10"><Switch className="inline-touch" checked={s.jackStuds} onCheckedChange={v => set({ jackStuds: v })} aria-label="Trimmer and jack studs" />Trimmer & jack studs at every opening</label>
           <label className="flex items-center gap-2 text-sm rounded-md border border-border px-3 h-10"><Switch className="inline-touch" checked={s.lintels} onCheckedChange={v => set({ lintels: v })} aria-label="Lintels" />Lintel over every door and window</label>
         </div>
       </FoldPanel>
-      <FoldPanel id="takeoff.settings.waste" title="Waste allowance per trade (%)" hint="Added on top of the measured quantity before rounding up to stock">
+      <FoldPanel id="takeoff.settings.waste" tour="settings-waste" title="Waste allowance per trade (%)" hint="Added on top of the measured quantity before rounding up to stock">
         <div className="grid gap-x-3 gap-y-2 grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 items-end">
           {TRADES.filter(x => x.id !== 'prelims' && x.id !== 'cleanup').map(tr => (
             <label key={tr.id} className={field}><span className="text-muted-foreground leading-tight">{tr.label}</span>
@@ -481,7 +488,7 @@ function SettingsPanel({ t, setT }: { t: TakeoffState; setT: (t: TakeoffState) =
           ))}
         </div>
       </FoldPanel>
-      <div className="flex items-center justify-between pt-2">
+      <div className="flex items-center justify-between pt-2" data-tour="settings-constants">
         <div>
           <h3 className="text-sm font-semibold">Constants</h3>
           <p className="text-[11px] text-muted-foreground">Stock sizes, spacings and coverage rates. Open a group to change one. A dot marks a value you changed.</p>
@@ -523,7 +530,7 @@ function RoughPanel({ state, t, setT, goTakeoff }: { state: AppState; t: Takeoff
   };
   return (
     <div className="p-3 sm:p-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
-      <div className="space-y-4">
+      <div className="space-y-4" data-tour="rough-inputs">
         <p className="text-sm text-muted-foreground">Answer a few questions for a budget price. When the client approves, the same answers become the full take-off, which you then refine.</p>
         {groups.map(g => (
           <section key={g} className="space-y-2">
@@ -540,14 +547,14 @@ function RoughPanel({ state, t, setT, goTakeoff }: { state: AppState; t: Takeoff
         ))}
       </div>
       <aside className="space-y-3 lg:sticky lg:top-0 self-start">
-        <div className="rounded-xl border border-primary/40 bg-primary/5 p-4 space-y-1" aria-label="Rough price">
+        <div className="rounded-xl border border-primary/40 bg-primary/5 p-4 space-y-1" aria-label="Rough price" data-tour="rough-price">
           <div className="text-xs uppercase tracking-wider text-muted-foreground font-semibold">Rough price</div>
           <div className="text-3xl font-bold tabular-nums">{kina(price.grand)}</div>
           <div className="text-xs text-muted-foreground">Materials {kina(price.materials)} · {floorA > 0 ? `${kina(price.grand / floorA)} per m² of floor` : ''}</div>
           <div className="text-xs text-muted-foreground">Labour, freight and contingency follow your Cost Toggles.</div>
           {price.unpriced > 0 && <div className="text-xs text-amber-600">{price.unpriced} of {price.rows.length} items have no price in the database yet, so this price is low. Add quotes in Prices.</div>}
         </div>
-        <Button className="w-full h-10 gap-2" onClick={approve}><ClipboardCheck className="w-4 h-4" />Client approved — start the take-off</Button>
+        <Button className="w-full h-10 gap-2" onClick={approve} data-tour="rough-approve"><ClipboardCheck className="w-4 h-4" />Client approved — start the take-off</Button>
         <details className="rounded-lg border border-border/60">
           <summary className="cursor-pointer px-3 py-2 text-sm font-medium">What this price includes ({price.rows.length} items)</summary>
           <div className="max-h-80 overflow-y-auto divide-y divide-border/40">

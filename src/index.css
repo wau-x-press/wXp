@@ -761,3 +761,16 @@ input.wxp-cell-input:focus-visible { outline: none; }
 @media (max-height: 480px) {
   .wxp-thumbbar > button { min-height: 40px; flex-direction: row; gap: 6px; }
 }
+
+/* Page Help tour (v5.7): pulsing ring round the highlighted part + arrow that nudges toward it */
+@keyframes wxp-tour-pulse {
+  0% { box-shadow: 0 0 0 0 hsl(var(--primary) / 0.7); }
+  70% { box-shadow: 0 0 0 14px hsl(var(--primary) / 0); }
+  100% { box-shadow: 0 0 0 0 hsl(var(--primary) / 0); }
+}
+.wxp-tour-pulse { animation: wxp-tour-pulse 1.6s ease-out infinite; border: 2px solid hsl(var(--primary)); }
+@keyframes wxp-tour-nudge-y { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(var(--wxp-nudge, -6px)); } }
+@keyframes wxp-tour-nudge-x { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(var(--wxp-nudge, -6px)); } }
+.wxp-tour-nudge-y { animation: wxp-tour-nudge-y 0.9s ease-in-out infinite; }
+.wxp-tour-nudge-x { animation: wxp-tour-nudge-x 0.9s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .wxp-tour-pulse, .wxp-tour-nudge-y, .wxp-tour-nudge-x { animation: none; } }

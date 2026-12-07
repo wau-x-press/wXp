@@ -242,7 +242,7 @@ export default function Header(props: HeaderProps) {
 
       {/* Desktop/laptop menu bar */}
       <nav className={`${phone ? 'hidden' : 'flex'} items-center gap-0.5 flex-1 min-w-0`}>
-        {menusA}
+        <div data-tour="menus" className="flex items-center gap-0.5 shrink-0">{menusA}</div>
         <DriveStatusDot />
         <ZoomControl />
         <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0" title="Reset layout (panel and column widths)" aria-label="Reset layout"
@@ -252,7 +252,7 @@ export default function Header(props: HeaderProps) {
         {menusB}
 
         {/* Project switcher inline */}
-        <div className="ml-1 pl-2 border-l border-border/40 min-w-0 flex overflow-hidden">
+        <div className="ml-1 pl-2 border-l border-border/40 min-w-0 flex overflow-hidden" data-tour="project">
           <ProjectSwitcher
             currentProjectName={state.project.name ? `${state.project.client ? state.project.client + ' — ' : ''}${state.project.name}` : 'Untitled Project'}
             projects={savedProjects}
@@ -268,29 +268,29 @@ export default function Header(props: HeaderProps) {
         {/* Right side: auto-save + bell */}
         <div className="flex items-center gap-1.5 2xl:gap-2 shrink-0 pl-2">
           {onOpenSearch && (
-            <Button variant="outline" size="sm" className="h-7 gap-1.5 text-xs text-muted-foreground" onClick={onOpenSearch} aria-label="Quick search">
+            <Button variant="outline" size="sm" className="h-7 gap-1.5 text-xs text-muted-foreground" onClick={onOpenSearch} aria-label="Quick search" data-tour="search">
               <Search className="w-3.5 h-3.5" /> <span className="hidden 2xl:inline">Search</span> <kbd className="hidden 2xl:inline font-mono text-[10px] opacity-70">Ctrl K</kbd>
             </Button>
           )}
-          <UndoHistoryButtons steps={props.undoSteps} index={props.undoIndex} onUndo={onUndo} onRedo={onRedo} onJump={props.onJumpHistory} />
-          <div className="flex items-center gap-1 text-[10px]">
+          <div data-tour="undo" className="flex items-center"><UndoHistoryButtons steps={props.undoSteps} index={props.undoIndex} onUndo={onUndo} onRedo={onRedo} onJump={props.onJumpHistory} /></div>
+          <div className="flex items-center gap-1 text-[10px]" data-tour="save-status">
             {autoSaveStatus === 'saved' && <span className="flex items-center gap-1 text-success"><CheckCircle2 className="w-3 h-3" /> Saved</span>}
             {autoSaveStatus === 'unsaved' && <span className="flex items-center gap-1 text-warning"><AlertCircle className="w-3 h-3" /> Unsaved</span>}
             {autoSaveStatus === 'saving' && <span className="flex items-center gap-1 text-muted-foreground"><Loader2 className="w-3 h-3 animate-spin" /> Saving…</span>}
           </div>
           {props.onOpenPageHelp && (
-            <Button size="sm" variant="outline" onClick={props.onOpenPageHelp} className="h-7 px-2 gap-1 text-[11px] border-primary/40 text-primary" title="Help for this page (F1)">
+            <Button size="sm" variant="outline" onClick={props.onOpenPageHelp} className="h-7 px-2 gap-1 text-[11px] border-primary/40 text-primary" title="Help for this page (F1)" data-tour="page-help">
               <HelpCircle className="w-3.5 h-3.5" /> Page help
             </Button>
           )}
           <button onClick={onOpenShortcuts} className="relative p-1.5 rounded-md hover:bg-accent/50 transition-colors" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)">
             <Keyboard className="w-3.5 h-3.5 text-muted-foreground" />
           </button>
-          <button onClick={onToggleNotepad} className={`relative p-1.5 rounded-md transition-colors ${notepadOpen ? 'bg-primary/15 text-primary' : 'hover:bg-accent/50'}`} aria-label="Notepad">
+          <button onClick={onToggleNotepad} className={`relative p-1.5 rounded-md transition-colors ${notepadOpen ? 'bg-primary/15 text-primary' : 'hover:bg-accent/50'}`} aria-label="Notepad" data-tour="notepad">
             <StickyNote className={`w-3.5 h-3.5 ${notepadOpen ? 'text-primary' : 'text-muted-foreground'}`} />
             {!notepadOpen && notepadCount > 0 && <span className="absolute -top-0.5 -right-0.5 min-w-[14px] h-[14px] flex items-center justify-center rounded-full bg-primary text-primary-foreground text-[8px] font-bold px-0.5">{notepadCount}</span>}
           </button>
-          <button onClick={onOpenNotifications} className="relative p-1.5 rounded-md hover:bg-accent/50 transition-colors" aria-label="Activity log">
+          <button onClick={onOpenNotifications} className="relative p-1.5 rounded-md hover:bg-accent/50 transition-colors" aria-label="Activity log" data-tour="activity-log">
             <Bell className="w-3.5 h-3.5 text-muted-foreground" />
             {unreadErrors > 0 && <span className="absolute top-0.5 right-0.5 w-2 h-2 rounded-full bg-destructive" />}
           </button>
@@ -300,7 +300,7 @@ export default function Header(props: HeaderProps) {
       {/* Phone, row 1: project + quick buttons */}
       <div className={`${phone ? 'flex' : 'hidden'} items-center gap-0.5 flex-1 min-w-0`}>
         <DriveStatusDot poll={false} />
-        <div className="min-w-[72px] flex-1 flex overflow-hidden px-0.5 [&_button>svg:first-child]:hidden [&_button]:max-w-full">
+        <div className="min-w-[72px] flex-1 flex overflow-hidden px-0.5 [&_button>svg:first-child]:hidden [&_button]:max-w-full" data-tour="project">
           <ProjectSwitcher
             currentProjectName={state.project.name || 'Untitled Project'}
             projects={savedProjects}
@@ -309,17 +309,17 @@ export default function Header(props: HeaderProps) {
             onSave={() => onSave()}
           />
         </div>
-        {onOpenSearch && <Button variant="ghost" size="icon" className="h-9 w-8 shrink-0" onClick={onOpenSearch} aria-label="Quick search"><Search className="w-4 h-4" /></Button>}
-        <Button variant={notepadOpen ? 'secondary' : 'ghost'} size="icon" className="h-9 w-8 shrink-0 relative" onClick={onToggleNotepad} aria-label="Notepad">
+        {onOpenSearch && <Button variant="ghost" size="icon" className="h-9 w-8 shrink-0" onClick={onOpenSearch} aria-label="Quick search" data-tour="search"><Search className="w-4 h-4" /></Button>}
+        <Button variant={notepadOpen ? 'secondary' : 'ghost'} size="icon" className="h-9 w-8 shrink-0 relative" onClick={onToggleNotepad} aria-label="Notepad" data-tour="notepad">
           <StickyNote className="w-4 h-4" />
           {!notepadOpen && notepadCount > 0 && <span className="absolute top-1 right-1 min-w-[14px] h-[14px] flex items-center justify-center rounded-full bg-primary text-primary-foreground text-[8px] font-bold px-0.5">{notepadCount}</span>}
         </Button>
-        <Button variant="ghost" size="icon" className="h-9 w-8 shrink-0 relative" onClick={onOpenNotifications} aria-label="Activity log">
+        <Button variant="ghost" size="icon" className="h-9 w-8 shrink-0 relative" onClick={onOpenNotifications} aria-label="Activity log" data-tour="activity-log">
           <Bell className="w-4 h-4" />
           {unreadErrors > 0 && <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-destructive" />}
         </Button>
         {/* Redo lives in Edit ▸ Redo on a phone, to leave room for the project name */}
-        <div className="shrink-0 [&_button[aria-label=Redo]]:hidden"><UndoHistoryButtons compact steps={props.undoSteps} index={props.undoIndex} onUndo={onUndo} onRedo={onRedo} onJump={props.onJumpHistory} /></div>
+        <div className="shrink-0 [&_button[aria-label=Redo]]:hidden" data-tour="undo"><UndoHistoryButtons compact steps={props.undoSteps} index={props.undoIndex} onUndo={onUndo} onRedo={onRedo} onJump={props.onJumpHistory} /></div>
       </div>
      </div>
       {/* Phone: the computer's menu bar as a "Menu" page (opened from the bottom bar's Menu button) */}

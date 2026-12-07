@@ -24,17 +24,17 @@ export default function PosterEditor({ state, onChange, onPrintSheet }: Props) {
   if (isMobile) {
     return (
       <div className="flex-1 overflow-auto p-3 space-y-2">
-        <PsMobileCard title="Headline & Subtitle" onEdit={() => setEditSection('headline')}>
+        <PsMobileCard tour="poster-headline" title="Headline & Subtitle" onEdit={() => setEditSection('headline')}>
           <div className="text-xs text-foreground font-bold truncate">{poster.headline || '—'}</div>
           <div className="text-[10px] text-muted-foreground truncate">{poster.subtitle || '—'}</div>
         </PsMobileCard>
 
-        <PsMobileCard title="Company Branding" onEdit={() => setEditSection('branding')}>
+        <PsMobileCard tour="poster-branding" title="Company Branding" onEdit={() => setEditSection('branding')}>
           <div className="text-xs text-foreground">{poster.companyName || '—'}</div>
           <div className="text-[10px] text-muted-foreground truncate">{poster.tagline || '—'}</div>
         </PsMobileCard>
 
-        <PsMobileCard title="Images" onEdit={() => setEditSection('images')}>
+        <PsMobileCard tour="poster-images" title="Images" onEdit={() => setEditSection('images')}>
           <div className="text-[10px] text-muted-foreground">{poster.galleryImages.length} hero image(s) · {poster.floorPlanUrl ? 'Floor plan ✓' : 'No floor plan'}</div>
         </PsMobileCard>
 
@@ -42,15 +42,15 @@ export default function PosterEditor({ state, onChange, onPrintSheet }: Props) {
           <div className="text-[10px] text-muted-foreground truncate">{poster.highlightCallout || '—'}</div>
         </PsMobileCard>
 
-        <PsMobileCard title={`Feature Badges (${poster.featureBadges.length})`} onEdit={() => setEditSection('badges')}>
+        <PsMobileCard tour="poster-badges" title={`Feature Badges (${poster.featureBadges.length})`} onEdit={() => setEditSection('badges')}>
           <div className="flex flex-wrap gap-1">{poster.featureBadges.slice(0, 4).map((b, i) => <span key={i} className="text-[9px] bg-muted rounded px-1.5 py-0.5">{b}</span>)}</div>
         </PsMobileCard>
 
-        <PsMobileCard title={`Features (${poster.services.length})`} onEdit={() => setEditSection('features')}>
+        <PsMobileCard tour="poster-features" title={`Features (${poster.services.length})`} onEdit={() => setEditSection('features')}>
           {poster.services.slice(0, 3).map(s => <div key={s.id} className="text-[10px] text-muted-foreground truncate">{s.title}</div>)}
         </PsMobileCard>
 
-        <PsMobileCard title="Contact" onEdit={() => setEditSection('contact')}>
+        <PsMobileCard tour="poster-contact" title="Contact" onEdit={() => setEditSection('contact')}>
           <div className="text-[10px] text-muted-foreground">{poster.contactPhone || '—'} · {poster.contactEmail || '—'}</div>
         </PsMobileCard>
 
@@ -113,7 +113,7 @@ export default function PosterEditor({ state, onChange, onPrintSheet }: Props) {
       </div>
 
       {/* Headline & Subtitle */}
-      <Section title="Headline & Subtitle">
+      <Section tour="poster-headline" title="Headline & Subtitle">
         <Field label="Headline (big bold text)">
           <Textarea value={poster.headline} onChange={e => setPoster({ headline: e.target.value })} placeholder='e.g. 3 BEDROOM\nLOW SET HOME DESIGN' className="text-base min-h-[56px]" rows={2} />
         </Field>
@@ -123,7 +123,7 @@ export default function PosterEditor({ state, onChange, onPrintSheet }: Props) {
       </Section>
 
       {/* Company Branding */}
-      <Section title="Company Branding">
+      <Section tour="poster-branding" title="Company Branding">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 [&>*]:mt-0">
           <Field label="Company Name">
             <Input value={poster.companyName} onChange={e => setPoster({ companyName: e.target.value })} className="h-11 text-base" />
@@ -138,7 +138,7 @@ export default function PosterEditor({ state, onChange, onPrintSheet }: Props) {
       </Section>
 
       {/* Hero & Floor Plan Images */}
-      <Section title="Images">
+      <Section tour="poster-images" title="Images">
         <p className="text-sm text-muted-foreground mb-2">Upload 1–4 hero images (3D renders). The first image is the main hero.</p>
         <GalleryUpload images={poster.galleryImages} onChange={galleryImages => setPoster({ galleryImages })} />
         <div className="mt-3">
@@ -155,19 +155,19 @@ export default function PosterEditor({ state, onChange, onPrintSheet }: Props) {
       </Section>
 
       {/* Feature Badges */}
-      <Section title="Feature Badges (bottom banner)">
+      <Section tour="poster-badges" title="Feature Badges (bottom banner)">
         <p className="text-sm text-muted-foreground mb-1">Shown in the gold banner at the bottom with checkmark icons.</p>
         <BadgesList badges={poster.featureBadges} onChange={featureBadges => setPoster({ featureBadges })} />
       </Section>
 
       {/* Services / Features */}
-      <Section title="Features / Selling Points">
+      <Section tour="poster-features" title="Features / Selling Points">
         <p className="text-sm text-muted-foreground mb-1">Shown with checkmark icons on the poster sidebar.</p>
         <ServicesList services={poster.services} onChange={services => setPoster({ services })} />
       </Section>
 
       {/* Contact Info */}
-      <Section title="Contact Information">
+      <Section tour="poster-contact" title="Contact Information">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 [&>*]:mt-0">
           <Field label="Phone"><Input value={poster.contactPhone} onChange={e => setPoster({ contactPhone: e.target.value })} placeholder="+675 ..." className="h-11 text-base" /></Field>
           <Field label="WhatsApp"><Input value={poster.contactWhatsapp} onChange={e => setPoster({ contactWhatsapp: e.target.value })} placeholder="+675 ..." className="h-11 text-base" /></Field>
@@ -181,9 +181,9 @@ export default function PosterEditor({ state, onChange, onPrintSheet }: Props) {
 
 /* ── Shared helpers ── */
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function Section({ title, children, tour }: { title: string; children: React.ReactNode; tour?: string }) {
   return (
-    <div className="bg-card border border-border/50 shadow-sm border-l-[3px] border-l-[hsl(var(--gold))] rounded-xl p-4 md:p-5">
+    <div data-tour={tour} className="bg-card border border-border/50 shadow-sm border-l-[3px] border-l-[hsl(var(--gold))] rounded-xl p-4 md:p-5">
       <h4 className="text-[13px] font-bold text-foreground mb-4 uppercase tracking-wider">{title}</h4>
       {children}
     </div>
@@ -323,9 +323,9 @@ function GalleryUpload({ images, onChange }: { images: string[]; onChange: (imgs
   );
 }
 
-function PsMobileCard({ title, onEdit, children }: { title: string; onEdit: () => void; children: React.ReactNode }) {
+function PsMobileCard({ title, onEdit, children, tour }: { title: string; onEdit: () => void; children: React.ReactNode; tour?: string }) {
   return (
-    <button type="button" className="bg-card rounded-lg border border-border/60 p-3 active:bg-muted/40 transition-colors cursor-pointer w-full text-left" onClick={onEdit}>
+    <button type="button" data-tour={tour} className="bg-card rounded-lg border border-border/60 p-3 active:bg-muted/40 transition-colors cursor-pointer w-full text-left" onClick={onEdit}>
       <div className="flex items-center justify-between mb-1">
         <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-[0.1em]">{title}</span>
         <Pencil className="w-3 h-3 text-muted-foreground" aria-hidden="true" />

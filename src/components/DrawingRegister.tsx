@@ -280,7 +280,7 @@ export default function DrawingRegister({ drawings, onChange, onPrintSheet, proj
   const pageSettings = (zClass = 'z-50') => (
     <Popover>
       <PopoverTrigger asChild>
-        <Button variant="outline" size="sm" className="h-8 gap-1.5 text-xs"><Settings2 className="w-3.5 h-3.5" /> Page settings <span className="text-black font-mono">{paperSize}</span></Button>
+        <Button variant="outline" size="sm" className="h-8 gap-1.5 text-xs" data-tour="drawings-page-settings"><Settings2 className="w-3.5 h-3.5" /> Page settings <span className="text-black font-mono">{paperSize}</span></Button>
       </PopoverTrigger>
       <PopoverContent align="end" className={`w-[340px] max-h-[75vh] overflow-y-auto p-3 ${zClass}`}>
         <DrawingPackageSettings settings={settings} onSettingsChange={p => onStateChange({ drawingSettings: { ...settings, ...p } })}
@@ -313,27 +313,27 @@ export default function DrawingRegister({ drawings, onChange, onPrintSheet, proj
           <p className="text-[11px] text-black">{drawings.length} drawing{drawings.length === 1 ? '' : 's'} · {withFiles.length} with files · Upload → Adjust → Title block → Print</p>
         </div>
         <div className="flex items-center gap-1.5 flex-wrap">
-          <Button size="sm" className="h-8 gap-1.5 text-xs" onClick={() => bulkRef.current?.click()} disabled={bulkUploading}>
+          <Button size="sm" className="h-8 gap-1.5 text-xs" onClick={() => bulkRef.current?.click()} disabled={bulkUploading} data-tour="drawings-upload">
             {bulkUploading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />} Upload drawings
           </Button>
-          <Button variant="outline" size="sm" className="h-8 gap-1.5 text-xs" onClick={() => setShowDriveLoad(true)}><CloudDownload className="w-3.5 h-3.5" /> Link from folder</Button>
+          <Button variant="outline" size="sm" className="h-8 gap-1.5 text-xs" onClick={() => setShowDriveLoad(true)} data-tour="drawings-link"><CloudDownload className="w-3.5 h-3.5" /> Link from folder</Button>
           <Button variant="outline" size="sm" className="h-8 gap-1.5 text-xs" onClick={addDrawing}><Plus className="w-3.5 h-3.5" /> Add</Button>
-          <Button variant="outline" size="sm" className="h-8 gap-1.5 text-xs" onClick={() => setShowEditAll(true)} disabled={drawings.length === 0}><PanelsTopLeft className="w-3.5 h-3.5" /> Edit All</Button>
+          <Button variant="outline" size="sm" className="h-8 gap-1.5 text-xs" onClick={() => setShowEditAll(true)} disabled={drawings.length === 0} data-tour="drawings-edit-all"><PanelsTopLeft className="w-3.5 h-3.5" /> Edit All</Button>
           {pageSettings()}
         </div>
       </div>
 
       {/* Output bar */}
-      <div className="flex items-center gap-1.5 flex-wrap rounded-lg border border-border bg-card px-2 py-1.5">
-        <div className="inline-flex rounded-md border border-border overflow-hidden">
+      <div className="flex items-center gap-1.5 flex-wrap rounded-lg border border-border bg-card px-2 py-1.5" data-tour="drawings-output">
+        <div className="inline-flex rounded-md border border-border overflow-hidden" data-tour="drawings-view">
           {([['cards', LayoutGrid, 'Cards'], ['list', List, 'List']] as const).map(([v, I, label]) => (
             <Button key={v} variant={view === v ? 'secondary' : 'ghost'} size="sm" className="h-7 rounded-none gap-1 text-xs" onClick={() => setView(v)}><I className="w-3.5 h-3.5" /> {label}</Button>
           ))}
         </div>
         <div className="flex-1" />
         <Button variant="ghost" size="sm" className="h-7 gap-1 text-xs" onClick={() => onPrintSheet('cover')}><FileText className="w-3.5 h-3.5" /> Cover</Button>
-        <Button variant="ghost" size="sm" className="h-7 gap-1 text-xs" onClick={() => setShowTransmittal(true)}><Send className="w-3.5 h-3.5" /> Transmittal</Button>
-        <Button variant="ghost" size="sm" className="h-7 gap-1 text-xs" onClick={() => onPrintSheet('drawingsPreview')}><Printer className="w-3.5 h-3.5" /> Print Preview</Button>
+        <Button variant="ghost" size="sm" className="h-7 gap-1 text-xs" onClick={() => setShowTransmittal(true)} data-tour="drawings-transmittal"><Send className="w-3.5 h-3.5" /> Transmittal</Button>
+        <Button variant="ghost" size="sm" className="h-7 gap-1 text-xs" onClick={() => onPrintSheet('drawingsPreview')} data-tour="drawings-print"><Printer className="w-3.5 h-3.5" /> Print Preview</Button>
         <Button variant="outline" size="sm" className="h-7 gap-1 text-xs" onClick={() => runPdf('download')} disabled={withFiles.length === 0 || pdfBusy === 'all'}>
           {pdfBusy === 'all' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />} Download set PDF
         </Button>
@@ -521,8 +521,8 @@ function DrawingCard(p: CardProps) {
           <span className="flex-1" /><DriveState d={d} />
         </div>
         <div className="flex items-center gap-1.5 mt-auto">
-          <Button size="sm" className="h-8 flex-1 gap-1.5 text-xs" onClick={p.onAdjust} disabled={!has}><Move className="w-3.5 h-3.5" /> Adjust</Button>
-          <Button variant="outline" size="sm" className="h-8 flex-1 gap-1.5 text-xs" onClick={p.onDetails}><Pencil className="w-3.5 h-3.5" /> Details</Button>
+          <Button size="sm" className="h-8 flex-1 gap-1.5 text-xs" onClick={p.onAdjust} disabled={!has} data-tour="drawing-adjust"><Move className="w-3.5 h-3.5" /> Adjust</Button>
+          <Button variant="outline" size="sm" className="h-8 flex-1 gap-1.5 text-xs" onClick={p.onDetails} data-tour="drawing-details"><Pencil className="w-3.5 h-3.5" /> Details</Button>
           <RowMenu {...p} />
         </div>
       </div>
@@ -600,7 +600,7 @@ function SortableListRow({ p, sheetOf, busy }: { p: CardProps; sheetOf: string; 
               <TableRow ref={setNodeRef} style={style} data-record-id={d.id} className={`cursor-pointer ${isDragging ? 'bg-muted shadow-md' : ''}`} onClick={p.onDetails}>
                 <TableCell className="px-1" onClick={e => e.stopPropagation()}>{handle}</TableCell>
                 <TableCell className="font-mono text-xs font-bold text-primary">{d.number}{d.sourceSketchId && <> <SketchBadge /></>}</TableCell>
-                <TableCell className="text-xs max-w-[220px] truncate">{d.title || 'Untitled'}</TableCell>
+                <TableCell className="text-xs max-w-[220px] truncate" data-tour="drawing-details">{d.title || 'Untitled'}</TableCell>
                 <TableCell className="font-mono text-xs">{d.revision}</TableCell>
                 <TableCell className="font-mono text-xs hidden sm:table-cell">{d.scale || '—'}</TableCell>
                 <TableCell className="text-xs hidden md:table-cell">{d.date}</TableCell>
@@ -609,7 +609,7 @@ function SortableListRow({ p, sheetOf, busy }: { p: CardProps; sheetOf: string; 
                 <TableCell className="hidden md:table-cell"><DriveState d={d} /></TableCell>
                 <TableCell onClick={e => e.stopPropagation()}>
                   <div className="flex items-center justify-end gap-1">
-                    <Button variant="outline" size="sm" className="h-7 gap-1 text-xs" onClick={p.onAdjust} disabled={!hasDrawingFile(d)}><Move className="w-3 h-3" /> Adjust</Button>
+                    <Button variant="outline" size="sm" className="h-7 gap-1 text-xs" onClick={p.onAdjust} disabled={!hasDrawingFile(d)} data-tour="drawing-adjust"><Move className="w-3 h-3" /> Adjust</Button>
                     <RowMenu {...p} pdfBusy={busy} />
                   </div>
                 </TableCell>
@@ -634,7 +634,7 @@ function DropZone({ onFiles, busy, onBrowse, bare, children }: { onFiles: (f: Fi
       {busy ? (
         <div className="flex items-center justify-center gap-2 text-xs text-black"><Loader2 className="w-4 h-4 animate-spin" /> Uploading files…</div>
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-3" data-tour="drawings-drop">
           <Upload className="w-8 h-8 mx-auto text-black/60" />
           <div>
             <p className="text-sm font-medium">No drawings yet</p>

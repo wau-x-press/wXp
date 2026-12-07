@@ -201,8 +201,8 @@ export default function SupplierCompare({ state, onChange }: Props) {
 
   if (suppliers.length < 2) {
     return (
-      <div className="h-full flex items-center justify-center p-6">
-        <div className="text-center space-y-3 max-w-sm">
+      <div className="h-full flex items-start sm:items-center justify-center p-6 pt-8 sm:pt-6">
+        <div className="text-center space-y-3 max-w-sm" data-tour="compare-empty">
           <div className="w-14 h-14 rounded-full bg-primary/10 flex items-center justify-center mx-auto">
             <Scale className="w-7 h-7 text-primary" />
           </div>
@@ -221,8 +221,8 @@ export default function SupplierCompare({ state, onChange }: Props) {
 
   if (rows.length === 0) {
     return (
-      <div className="h-full flex items-center justify-center p-6">
-        <div className="text-center space-y-3 max-w-sm">
+      <div className="h-full flex items-start sm:items-center justify-center p-6 pt-8 sm:pt-6">
+        <div className="text-center space-y-3 max-w-sm" data-tour="compare-empty">
           <AlertTriangle className="w-10 h-10 text-muted-foreground mx-auto" />
           <h3 className="text-sm font-semibold text-foreground">No Shared Items Found</h3>
           <p className="text-xs text-muted-foreground">
@@ -245,7 +245,7 @@ export default function SupplierCompare({ state, onChange }: Props) {
       />
 
       {/* Actions bar */}
-      <div className="flex items-center gap-2 px-3 py-2 border-b border-border bg-card/50 shrink-0">
+      <div className="flex items-center gap-2 px-3 py-2 border-b border-border bg-card/50 shrink-0" data-tour="compare-actions">
         <Button size="sm" variant="outline" onClick={selectAll} className="text-xs h-7">
           {selectedRows.size === rows.length ? 'Deselect All' : 'Select All'}
         </Button>
@@ -262,7 +262,7 @@ export default function SupplierCompare({ state, onChange }: Props) {
       </div>
 
       {/* Comparison Table */}
-      <div className="flex-1 overflow-auto">
+      <div className="flex-1 overflow-auto" data-tour="compare-table">
         <table className="w-full text-xs">
           <thead className="sticky top-0 bg-card z-10 border-b border-border">
             <tr>

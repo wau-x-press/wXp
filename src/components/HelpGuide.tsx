@@ -17,7 +17,7 @@ import {
   Settings, FileImage, Newspaper, Unlink, Lightbulb,
   ArrowRightLeft, Smartphone, CloudUpload, 
   Download, Upload, HardDrive, Shield, ChevronRight, Search, X,
-  Wand2, Trophy, Ruler } from 'lucide-react';
+  Wand2, Trophy, Ruler, HelpCircle } from 'lucide-react';
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { SHORTCUT_GROUPS } from '../shortcuts';
 import { KeyCombo } from './ShortcutsGuide';
@@ -138,6 +138,12 @@ const Sub = ({ children }: { children: React.ReactNode }) => (
 
 /* What's New — newest first. One short line each. Add a line with every update. */
 const WHATS_NEW: { v: string; items: string[] }[] = [
+  { v: '5.7.0', items: [
+    'Page tours rebuilt: Page help ▸ Start tour of this page dims the screen, rings the part being explained with a pulsing light and points an arrow at it. Next / Back (or the ← → keys) step through.',
+    'Every page now has a tour, including the Take-Off (its 3 steps, Settings, the fold buttons and the Workings). The tour opens whatever it needs by itself: the right Take-Off step, a folded panel, the phone\'s Overview tab.',
+    'Tours work on the phone too, and skip parts you do not have yet (for example row tips when a category is empty). Panels a tour opened fold back when it ends.',
+    'Every tour is checked automatically on a computer, a laptop and a phone before each update, so a step can no longer point at nothing.',
+  ] },
   { v: '5.6.0', items: [
     'Take-Off is clearer: the steps are numbered 1 Rough estimate › 2 Measure › 3 Summary & BOQ, with Settings as its own button. Calc, Split and Print sit on the same row, so there is one row of buttons fewer.',
     'Panels fold away like FL Studio: fold the element list to a thin strip for more room, and fold the Workings or any Settings group. wXp remembers what you folded on this device.',
@@ -289,6 +295,19 @@ export default function HelpGuide({ open, onOpenChange, onOpenShortcuts, initial
                 No help topics match “{query}”. Try a shorter word.
               </div>
             )}
+
+            {/* ── Page help & tours ── */}
+            <Section icon={<HelpCircle className="w-4 h-4" />} title="Page help & tours">
+              <Sub>v5.7.0: every page has its own help and a guided tour.</Sub>
+              <Step n={1}>Press <strong>F1</strong> or <strong>Page help</strong> (top right). On a phone: <strong>Menu ▸ Help for this page</strong>.</Step>
+              <Step n={2}><strong>Start tour of this page</strong> walks you round the page. The screen goes dark except the part being explained, which has a pulsing ring and an arrow pointing at it.</Step>
+              <Step n={3}>Press <strong>Next</strong> / <strong>Back</strong> (or the → ← keys). <strong>Esc</strong> or ✕ closes the tour.</Step>
+              <R l="App basics tour" d="The parts that are the same on every page: sections, search, notes, undo, Final Package, Overview and Prices." />
+              <R l="Quick show" d="In the help panel, tap any part under Quick show to jump straight to that step of the tour." />
+              <R l="Opens things for you" d="If a part is inside a folded panel, another Take-Off step or the phone's Overview tab, the tour opens it first. Panels it opened fold back when the tour ends." />
+              <R l="Skipped parts" d="Parts that need something you have not made yet (a BOQ row, a build, a take-off element, a drawing) are skipped, and the help says what they need." />
+              <Tip>The tours are tested on a computer, a laptop and a phone before every update.</Tip>
+            </Section>
 
             {/* ── Getting Started ── */}
             <Section icon={<Rocket className="w-4 h-4" />} title="Getting Started">

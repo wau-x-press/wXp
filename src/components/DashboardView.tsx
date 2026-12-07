@@ -80,7 +80,7 @@ function CostOverview({ state }: { state: AppState }) {
   return (
     <div className="p-4 space-y-5 max-w-5xl mx-auto">
       {/* Summary cards */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3" data-tour="dash-cards">
         <SummaryCard label="Materials Total" value={CURRENCY_FORMAT(stats.materialsTotal)} accent />
         {state.costToggles.labour && <SummaryCard label={`Labour (${state.costToggles.labourRate}%)`} value={CURRENCY_FORMAT(stats.labourAmount)} />}
         {state.costToggles.freight && <SummaryCard label={`Freight (${state.costToggles.freightRate}%)`} value={CURRENCY_FORMAT(stats.freightAmount)} />}
@@ -90,7 +90,7 @@ function CostOverview({ state }: { state: AppState }) {
       <BuildsFinalSection state={state} />
 
       {/* Charts row */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4" data-tour="dash-charts">
         {/* Pie chart */}
         <div className="bg-card rounded-lg border border-border/60 p-4">
           <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-[0.15em] mb-3">Cost Breakdown by Category</p>
@@ -166,7 +166,7 @@ function CostOverview({ state }: { state: AppState }) {
       </div>
 
       {/* Category summary table */}
-      <div className="bg-card rounded-lg border border-border/60 overflow-hidden">
+      <div className="bg-card rounded-lg border border-border/60 overflow-hidden" data-tour="dash-table">
         <div className="px-4 py-3 border-b border-border/40">
           <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-[0.15em]">Category Summary Table</p>
         </div>
