@@ -53,9 +53,27 @@ jobs:
       - name: Landing page
         run: |
           cat > site/index.html <<'HTML'
-          <!doctype html><meta charset="utf-8"><title>wXp</title>
-          <meta http-equiv="refresh" content="0; url=./app/">
-          <p><a href="./app/">Open wXp</a> · <a href="./beta/">Test version (beta)</a></p>
+          <!doctype html><html lang="en"><head><meta charset="utf-8">
+          <meta name="viewport" content="width=device-width, initial-scale=1">
+          <title>wXp</title>
+          <style>
+            body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#1f2933;color:#e5e7eb;font:16px/1.4 system-ui,sans-serif}
+            main{width:min(360px,calc(100% - 32px));text-align:center}
+            h1{font-size:40px;margin:0 0 24px;letter-spacing:-1px}
+            a{display:block;margin:12px 0;padding:16px;border-radius:12px;text-decoration:none;font-weight:600;font-size:18px}
+            .app{background:#4da3e8;color:#0b1520}
+            .beta{border:2px solid #f59e0b;color:#f59e0b}
+            small{display:block;margin-top:4px;font-weight:400;font-size:13px;opacity:.85}
+            p{font-size:13px;opacity:.7}
+          </style></head><body><main>
+          <h1>wXp</h1>
+          <a class="app" href="./app/">Open wXp<small>Your real projects</small></a>
+          <a class="beta" href="./beta/">Test version (beta)<small>Newest changes · its own separate data</small></a>
+          <p id="t">Opening wXp in <b id="n">5</b> s… <a href="#" id="stop" style="display:inline;padding:0;margin:0;color:#9ca3af;font-size:13px">stay here</a></p>
+          </main><script>
+            var n=5,el=document.getElementById('n'),t=setInterval(function(){n--;el.textContent=n;if(n<=0){clearInterval(t);location.href='./app/';}},1000);
+            document.getElementById('stop').onclick=function(e){e.preventDefault();clearInterval(t);document.getElementById('t').textContent='';};
+          </script></body></html>
           HTML
           touch site/.nojekyll
 

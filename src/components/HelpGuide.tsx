@@ -138,6 +138,9 @@ const Sub = ({ children }: { children: React.ReactNode }) => (
 
 /* What's New — newest first. One short line each. Add a line with every update. */
 const WHATS_NEW: { v: string; items: string[] }[] = [
+  { v: '5.5.1', items: [
+    'The web address now opens a start page with two buttons: Open wXp, or Test version (beta). It opens wXp by itself after 5 seconds.',
+  ] },
   { v: '5.5.0', items: [
     'New Take-Off page (Estimate ▸ Take-Off): Rough estimate for the client, then the full take-off from ground to handover, measured like dimension paper.',
     'Summary & BOQ: waste % per trade, rounded up to stock lengths, sheets and bags. Add rows to the BOQ and they follow the take-off; type over a quantity to override it.',
