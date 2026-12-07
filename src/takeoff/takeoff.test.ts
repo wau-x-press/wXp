@@ -5,7 +5,7 @@ import { describe, it, expect } from 'vitest';
 import { computeTakeoff, orderQty, takeoffQtyMap } from './engine';
 import { KINDS } from './kinds';
 import { defaultTakeoff, normalizeTakeoff, TakeoffState, TOElement } from './model';
-import { addRowsToBoq, linkedItems } from './boq';
+import { addRowsToBoq, linkedItems, boqTradeFor } from './boq';
 import { buildRoughModel, ROUGH_DEFAULTS } from './rough';
 import { matchPriceEntry, looseMaterial } from './match';
 import { defaultState } from '../store';
@@ -159,5 +159,15 @@ describe('take-off price matching (made-up price list)', () => {
     const mats = [{ id: 'm1', name: 'Hinges', descriptionAliases: [], priceEntryIds: ['h1'] }, { id: 'm2', name: 'Corrugated Roofing Sheet', descriptionAliases: [], priceEntryIds: [] }] as any;
     expect(looseMaterial('Gate (frame, mesh, hinges, latch)', mats)).toBeNull();
     expect(looseMaterial('Butt hinges 100 mm', mats)?.id).toBe('m1');
+  });
+});
+
+describe('take-off rows land in the right BOQ category', () => {
+  it('roof framing goes to Roofing, floor framing and stairs to Foundation, wall framing stays with Walling', () => {
+    expect(boqTradeFor('roof.chord.100x50', 'carpentry').cat).toBe('roofing');
+    expect(boqTradeFor('frm.joist.150x50', 'carpentry').cat).toBe('foundation');
+    expect(boqTradeFor('stair.tread.250x38', 'carpentry').cat).toBe('foundation');
+    expect(boqTradeFor('frm.studs.75x50', 'carpentry').cat).toBe('walling');
+    expect(boqTradeFor('roof.sheet.corrugated', 'roofing').cat).toBe('roofing');
   });
 });

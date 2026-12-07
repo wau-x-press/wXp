@@ -1,5 +1,5 @@
 import { getViewChoice, setViewChoice, resolveViewMode, type ViewChoice } from './platform/viewMode';
-import { useState, useEffect, useCallback, useRef, MouseEvent as ReactMouseEvent } from 'react';
+import { useState, useEffect, useCallback, useRef, lazy, Suspense, MouseEvent as ReactMouseEvent } from 'react';
 import SplitPackagePreview from './components/SplitPackagePreview';
 import { useUpload } from '@/platform/upload';
 import { Toaster } from '@/components/ui/sonner';
@@ -21,7 +21,7 @@ import Header from './components/Header';
 import { useViewport, readPanelPref, writePanelPref, setZoomMode, applyZoom, zoomIn, zoomOut, zoomReset } from './lib/useViewport';
 import ProjectDashboard from './components/ProjectDashboard';
 import FinalListDialog from './components/FinalListDialog';
-import FinalPackageView from './components/FinalPackageView';
+const FinalPackageView = lazy(() => import('./components/FinalPackageView'));
 import { OPEN_FINAL_PACKAGE_EVENT, openFinalPackage, EDIT_PACKAGE_DOC_EVENT, DOC_EDIT_TARGET } from './lib/finalPackage';
 import { SplitDivider, useSplitWidth, useSplitLock } from './components/SplitDivider';
 import type { PackageDocKey } from './components/PrintView';
@@ -38,7 +38,7 @@ import QuickCalculator from './components/QuickCalculator';
 import NotepadFab, { useNoteCount, TOGGLE_VOICE_NOTE_EVENT } from './components/NotepadFab';
 import NotificationLog from './components/NotificationLog';
 import PricingDatabaseTab from './components/PricingDatabaseTab';
-import VersionHistoryDrawer from './components/VersionHistoryDrawer';
+const VersionHistoryDrawer = lazy(() => import('./components/VersionHistoryDrawer'));
 import QuickSearch from './components/QuickSearch';
 import { describeChange } from './lib/historyLabel';
 import { appendChange, mergeChangeLogs } from './lib/changeLog';
@@ -1137,7 +1137,7 @@ function AppMain() {
       <QuickCalculator open={showCalc} onClose={() => setShowCalc(false)} />
       <NotepadFab open={showNotepad} onClose={() => setShowNotepad(false)} context={noteContext} />
       <NotificationLog open={showNotifications} onOpenChange={setShowNotifications} />
-      <VersionHistoryDrawer open={showVersionHistory} onOpenChange={setShowVersionHistory} entries={state.versionHistory || []} />
+      {showVersionHistory && <Suspense fallback={null}><VersionHistoryDrawer open={showVersionHistory} onOpenChange={setShowVersionHistory} entries={state.versionHistory || []} /></Suspense>}
       <QuickSearch open={showSearch} onOpenChange={setShowSearch} state={state}
         onGoTab={goTab}
         onGoPrices={() => { window.dispatchEvent(new Event('wxp:show-prices')); update({ mobileTab: 'prices' }); }}
@@ -1210,7 +1210,7 @@ function AppMain() {
       )}
 
       <FinalListDialog open={finalListOpen} onOpenChange={setFinalListOpen} state={state} onChange={update} />
-      {finalPackageOpen && <FinalPackageView state={state} onChange={update} onClose={() => setFinalPackageOpen(false)} />}
+      {finalPackageOpen && <Suspense fallback={null}><FinalPackageView state={state} onChange={update} onClose={() => setFinalPackageOpen(false)} /></Suspense>}
       <Toaster />
     </div>
   );

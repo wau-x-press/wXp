@@ -152,3 +152,12 @@ describe('exporting from the app writes a save file', () => {
     expect(f.session.versionHistory).toBeUndefined(); expect(f.session.changeLog).toBeUndefined(); expect(f.session.priceDatabase).toBeUndefined();
   });
 });
+
+describe('save file and the device layout', () => {
+  it('never stores the computer/phone layout', () => {
+    const out = toSaveFile({ session: { viewMode: 'desktop', project: { name: 'Test' } }, projects: [{ id: 'p1', state: { viewMode: 'mobile' } }] });
+    expect(out.session.viewMode).toBeUndefined();
+    expect(out.projects[0].state.viewMode).toBeUndefined();
+    expect(out.session.project.name).toBe('Test');
+  });
+});
