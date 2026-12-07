@@ -10,15 +10,22 @@ export function linkedItems(state: AppState): Map<string, { item: EstimateItem; 
 }
 
 /** Category a trade's rows go into: the template category when the project has it, else one named after the trade. */
-function categoryFor(cats: Category[], trade: TradeId): { cats: Category[]; id: string } {
+/** Framing that belongs with another part of the BOQ: roof framing with Roofing, floors/stairs/decks with Foundation. */
+export function boqTradeFor(key: string, trade: TradeId): { trade: TradeId; cat: string; label: string } {
   const t = TRADES.find(x => x.id === trade)!;
-  const byId = cats.find(c => c.id === t.cat);
+  if (trade === 'carpentry' && key.startsWith('roof.')) return { trade, cat: 'roofing', label: 'Roof framing' };
+  if (trade === 'carpentry' && /^(frm\.bearer|frm\.joist|flr\.|stair\.|deck\.)/.test(key)) return { trade, cat: 'foundation', label: 'Floor framing & stairs' };
+  return { trade, cat: t.cat, label: t.label };
+}
+
+function categoryFor(cats: Category[], where: { trade: TradeId; cat: string; label: string }): { cats: Category[]; id: string } {
+  const byId = cats.find(c => c.id === where.cat);
   if (byId) return { cats, id: byId.id };
-  const byLabel = cats.find(c => c.label.toLowerCase().includes(t.label.split(/[ ,&]/)[0].toLowerCase()));
+  const byLabel = cats.find(c => c.label.toLowerCase().includes(where.label.split(/[ ,&]/)[0].toLowerCase()));
   if (byLabel) return { cats, id: byLabel.id };
-  const id = `to_${trade}`;
+  const id = `to_${where.label.toLowerCase().replace(/[^a-z0-9]+/g, "_")}`;
   if (cats.some(c => c.id === id)) return { cats, id };
-  return { cats: [...cats, { id, label: t.label, items: [] }], id };
+  return { cats: [...cats, { id, label: where.label, items: [] }], id };
 }
 
 /** Add summary rows to the BOQ (skips rows already linked). Rates link from the price database where the name matches. */
@@ -29,7 +36,7 @@ export function addRowsToBoq(state: AppState, rows: SumRow[]): { categories: Cat
   const stamp = Date.now();
   for (const r of rows) {
     if (linked.has(r.key)) continue;
-    const res = categoryFor(cats, r.trade);
+    const res = categoryFor(cats, boqTradeFor(r.key, r.trade));
     cats = res.cats;
     const ci = cats.findIndex(c => c.id === res.id);
     const cat = cats[ci];

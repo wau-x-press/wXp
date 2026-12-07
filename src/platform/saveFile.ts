@@ -14,7 +14,8 @@ import { emptyTombstones, mergeDatabase, mergeMaterial } from './rollover';
 type Obj = Record<string, any>;
 const DB_KEYS = ['priceDatabase', 'supplierQuotes', 'materials'] as const;
 /** Parts of a saved project / session that belong to the app, not to you, or that are stored once at the top. */
-const APP_OWNED = [...DB_KEYS, 'versionHistory', 'changeLog'] as const;
+// viewMode belongs to the device (computer or phone), never to the file, so a save file never changes the layout.
+const APP_OWNED = [...DB_KEYS, 'versionHistory', 'changeLog', 'viewMode'] as const;
 /** Diagnostics and scratch data that do not belong in a save file. */
 const DROPPED_TOP = ['errorLog', 'ideaStates', 'searchHistory', 'searchPriority', 'calculator'] as const;
 

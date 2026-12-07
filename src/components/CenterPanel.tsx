@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useMemo, Fragment } from 'react';
+import { useState, useRef, useEffect, useMemo, Fragment, lazy, Suspense } from 'react';
 import { Plus, Trash2, Receipt, TreePine, Pencil, Check, X, GripVertical, ChevronUp, ChevronDown, ChevronLeft, ChevronRight, MoreVertical, Copy, FileEdit, Lock, Unlock, LayoutGrid, Search, Link2, Database, AlertTriangle, FileImage, Layers, Newspaper, ClipboardList, Home, Eye, Printer, RefreshCw, FileText, Columns, Tag, Info } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { Switch } from '@/components/ui/switch';
@@ -44,18 +44,18 @@ import SplitPackagePreview from './SplitPackagePreview';
 import { usePhoneMode } from '../lib/phoneMode';
 /** Phone "View" shows these pages as the finished document instead of the editor */
 const PHONE_PREVIEW_PAGES = ['cover', 'invoice', 'rentInvoice', 'poster', 'photoId', '3dDraft', 'timber'];
-import InvoiceEditor from './InvoiceEditor';
-import RentInvoiceEditor from './RentInvoiceEditor';
-import CoverPageEditor from './CoverPageEditor';
+const InvoiceEditor = lazy(() => import('./InvoiceEditor'));
+const RentInvoiceEditor = lazy(() => import('./RentInvoiceEditor'));
+const CoverPageEditor = lazy(() => import('./CoverPageEditor'));
 import DrawingRegister from './DrawingRegister';
-import PosterEditor from './PosterEditor';
-import PhotoIdEditor from './PhotoIdEditor';
+const PosterEditor = lazy(() => import('./PosterEditor'));
+const PhotoIdEditor = lazy(() => import('./PhotoIdEditor'));
 import { CHART_COLORS } from './ProjectDashboard';
 import { toast } from 'sonner';
 import { notify } from '../notificationStore';
 import TemplatesDialog from './TemplatesDialog';
-import DashboardView from './DashboardView';
-import TakeoffPage from './TakeoffPage';
+const DashboardView = lazy(() => import('./DashboardView'));
+const TakeoffPage = lazy(() => import('./TakeoffPage'));
 import DraftSketchEditor from './DraftSketchEditor';
 import { useViewport } from '../lib/useViewport';
 import { focusRowCell, moveCell, ADD_ITEM_EVENT } from '../lib/cellNav';
@@ -73,8 +73,12 @@ function contrastTextColor(cssColor: string | undefined): string {
   // Approximate: light backgrounds get black, dark get white
   return l > 0.55 ? '#000' : '#fff';
 }
-import TimberTab from './TimberTab';
-import SupplierCompare from './SupplierCompare';
+const TimberTab = lazy(() => import('./TimberTab'));
+/** Pages above load the first time they are opened, so the app starts faster. */
+function PageSuspense({ children }: { children: React.ReactNode }) {
+  return <Suspense fallback={<div className="flex-1 flex items-center justify-center p-8 text-sm text-muted-foreground">Loading…</div>}>{children}</Suspense>;
+}
+const SupplierCompare = lazy(() => import('./SupplierCompare'));
 import { DndContext, closestCenter, PointerSensor, TouchSensor, useSensor, useSensors, DragEndEvent } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy, useSortable, arrayMove } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
@@ -856,17 +860,17 @@ export default function CenterPanel({ state, onChange, highlightedItemId, onPrin
 
       {isMobile && phoneMode === 'view' && PHONE_PREVIEW_PAGES.includes(state.activeCategoryId) ? (
         <div className="flex-1 min-h-0 overflow-hidden bg-muted/20"><SplitPackagePreview state={state} onChange={onChange} sheet={getPreviewSheet() || 'full'} onClose={() => setPhoneMode('edit')} /></div>
-      ) : isDashboard ? <DashboardView state={state} />
-       : isTakeoff ? <TakeoffPage state={state} onChange={onChange} />
+      ) : isDashboard ? <PageSuspense><DashboardView state={state} /></PageSuspense>
+       : isTakeoff ? <PageSuspense><TakeoffPage state={state} onChange={onChange} /></PageSuspense>
        : is3dDraft ? <div className="h-full overflow-auto p-3"><DraftSketchEditor state={state} onChange={onChange} onOpenPrintPreview={() => onPrintSheet?.('3dDraft')} /></div>
        : isDrawings ? <div className="h-full overflow-auto p-3"><DrawingRegister drawings={mergedDrawings(state)} projectName={state.project.name} onChange={drawings => onChange(applyDrawingsChange(state, drawings))} onPrintSheet={onPrintSheet || (() => {})} titleBlock={state.titleBlock} paperSize={state.paperSize} project={state.project} state={state} onStateChange={onChange} /></div>
-       : isPoster ? <div className="h-full overflow-auto"><PosterEditor state={state} onChange={onChange} onPrintSheet={onPrintSheet} /></div>
-       : isPhotoId ? <div className="h-full overflow-auto"><PhotoIdEditor state={state} onChange={onChange} onPrintSheet={onPrintSheet} /></div>
-       : isCover ? <CoverPageEditor state={state} onChange={onChange} onPrintSheet={onPrintSheet} />
-       : isInvoice ? <InvoiceEditor state={state} onChange={onChange} />
-       : isRentInvoice ? <RentInvoiceEditor state={state} onChange={onChange} />
-       : isTimber ? <TimberTab state={state} onChange={onChange} />
-       : isCompare ? <SupplierCompare state={state} onChange={onChange} />
+       : isPoster ? <div className="h-full overflow-auto"><PageSuspense><PosterEditor state={state} onChange={onChange} onPrintSheet={onPrintSheet} /></PageSuspense></div>
+       : isPhotoId ? <div className="h-full overflow-auto"><PageSuspense><PhotoIdEditor state={state} onChange={onChange} onPrintSheet={onPrintSheet} /></PageSuspense></div>
+       : isCover ? <PageSuspense><CoverPageEditor state={state} onChange={onChange} onPrintSheet={onPrintSheet} /></PageSuspense>
+       : isInvoice ? <PageSuspense><InvoiceEditor state={state} onChange={onChange} /></PageSuspense>
+       : isRentInvoice ? <PageSuspense><RentInvoiceEditor state={state} onChange={onChange} /></PageSuspense>
+       : isTimber ? <PageSuspense><TimberTab state={state} onChange={onChange} /></PageSuspense>
+       : isCompare ? <PageSuspense><SupplierCompare state={state} onChange={onChange} /></PageSuspense>
        : (
         <>
           {/* Build versions bar — compare builds of the same project */}
@@ -1446,6 +1450,7 @@ function SortableItemRow({ item, dragDisabled, onUpdate, onDelete, onDuplicate, 
       <td className="py-1.5 text-muted-foreground font-mono">
         <div className="flex items-center gap-1">
           <span>{item.displayNo || item.itemNo}</span>
+          {item.takeoffKey && <Ruler className="w-3 h-3 text-primary shrink-0" aria-label="Quantity from the take-off"><title>Quantity follows the take-off</title></Ruler>}
           <button onClick={() => onUpdate({ locked: !isLocked })} className={`min-w-[24px] min-h-[24px] flex items-center justify-center ${isLocked ? (item.enabled ? 'lock-badge' : 'text-warning hover:text-warning/80') : 'text-muted-foreground hover:text-foreground'}`} aria-label={isLocked ? 'Unlock item' : 'Lock item'}>
             {isLocked ? <Lock className="w-3 h-3" /> : <Unlock className="w-3 h-3" />}
           </button>
@@ -1594,7 +1599,7 @@ onRateUnconfirmed={() => onUpdate(item.overrides?.rateOverridden ? { rateSource:
       </td>
       <td data-cell="qty" className="py-1.5 pr-1 text-right font-bold focus-within:ring-1 focus-within:ring-inset focus-within:ring-ring rounded-sm"><QtyFormulaCell itemId={item.id} qty={item.qty} formula={item.qtyFormula} error={item.qtyFormulaError} broken={item.qtyFormulaBroken} onCommit={u => onUpdate(u)} disabled={isLocked}
         manual={item.overrides?.qty !== undefined && !!item.autoQty && Math.abs(item.qty - item.autoQty) > 1e-9}
-        hint={item.overrides?.qty !== undefined && !!item.autoQty && Math.abs(item.qty - item.autoQty) > 1e-9 ? `Manually changed · calculated qty is ${item.autoQty} · click to edit` : undefined} /></td>
+        hint={item.overrides?.qty !== undefined && !!item.autoQty && Math.abs(item.qty - item.autoQty) > 1e-9 ? `Typed over · ${item.takeoffKey ? 'take-off' : 'calculated'} qty is ${item.autoQty} · click to edit` : undefined} /></td>
       <td data-cell="unit" className="py-1.5 text-center focus-within:ring-1 focus-within:ring-inset focus-within:ring-ring rounded-sm">
         <SearchableDropdown title="Unit" value={item.unit} options={UNIT_OPTIONS} onChange={v => onUpdate({ unit: v })} width="w-[120px]" disabled={isLocked} />
       </td>
@@ -1845,7 +1850,7 @@ function MobileSpreadsheetView({ mode = 'view', items, searchTerm, onMoveItem, o
                   ${!item.enabled ? 'opacity-55' : ''} ${highlightedItemId === item.id ? 'animate-highlight' : ''}`}
                 style={{ borderLeft: isLocked && item.enabled ? '4px solid hsl(var(--success))' : isUnlinked ? '4px dashed hsl(var(--warning))' : `4px solid ${categoryColor}` }}>
                 <div className="flex items-start gap-2">
-                  <span className="mt-0.5 shrink-0 rounded-md bg-muted px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground">{item.displayNo || item.itemNo}</span>
+                  <span className="mt-0.5 shrink-0 rounded-md bg-muted px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground inline-flex items-center gap-1">{item.displayNo || item.itemNo}{item.takeoffKey && <Ruler className="w-3 h-3 text-primary shrink-0" aria-label="Quantity from the take-off"><title>Quantity follows the take-off</title></Ruler>}</span>
                   <div className="flex-1 min-w-0">
                     <div className={`text-sm font-semibold leading-snug line-clamp-2 ${item.description ? '' : 'italic text-muted-foreground'}`}>{item.description || 'Custom Item — tap to fill in'}</div>
                     <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-muted-foreground min-w-0">
@@ -1887,7 +1892,7 @@ function MobileSpreadsheetView({ mode = 'view', items, searchTerm, onMoveItem, o
               style={{ borderLeft: isLocked && item.enabled ? '3px solid hsl(var(--success))' : isUnlinked ? '3px dashed hsl(var(--warning))' : `3px solid ${categoryColor}` }}
               aria-label={`${item.displayNo || item.itemNo} ${item.description} — tap to edit`}
             >
-              <span className="w-6 shrink-0 font-mono text-[10px] text-muted-foreground">{item.displayNo || item.itemNo}</span>
+              <span className="min-w-6 shrink-0 font-mono text-[10px] text-muted-foreground inline-flex items-center gap-0.5">{item.displayNo || item.itemNo}{item.takeoffKey && <Ruler className="w-3 h-3 text-primary shrink-0" aria-label="Quantity from the take-off"><title>Quantity follows the take-off</title></Ruler>}</span>
               <div className="flex-1 min-w-0 flex items-center gap-1">
                 {isLocked && <Lock className={`w-2.5 h-2.5 shrink-0 ${item.enabled ? 'text-success' : 'text-warning'}`} />}
                 {item.stickyNote?.text && <span className="shrink-0" onKeyDown={e => e.stopPropagation()}><StickyNote size="xs" note={item.stickyNote} onChange={n => onUpdateItem(item.id, { stickyNote: n })} /></span>}
@@ -1988,6 +1993,7 @@ function MobileItemEditCard({ item, items, onUpdate, onDelete, onDuplicate, onMo
         <Switch checked={item.enabled} onCheckedChange={v => onUpdate({ enabled: v })} className="scale-75 shrink-0" disabled={isLocked} aria-label={`Include item ${item.itemNo ?? ''} in estimate`}
           data-category-color style={item.enabled ? { '--switch-color': categoryColor } as React.CSSProperties : undefined} />
         <span className="font-mono text-muted-foreground">{item.displayNo || item.itemNo}</span>
+        {item.takeoffKey && <Ruler className="w-3 h-3 text-primary shrink-0" aria-label="Quantity from the take-off"><title>Quantity follows the take-off</title></Ruler>}
         <button onClick={() => onUpdate({ locked: !isLocked })}
           className={`min-w-[28px] min-h-[28px] flex items-center justify-center shrink-0 ${isLocked ? 'text-warning' : 'text-muted-foreground'}`}
           aria-label={isLocked ? 'Unlock' : 'Lock'}>

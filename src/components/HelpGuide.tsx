@@ -138,6 +138,11 @@ const Sub = ({ children }: { children: React.ReactNode }) => (
 
 /* What's New — newest first. One short line each. Add a line with every update. */
 const WHATS_NEW: { v: string; items: string[] }[] = [
+  { v: '5.5.2', items: [
+    'BOQ rows that come from the take-off show a small ruler mark next to the item number.',
+    'Take-off rows go into the right BOQ part: roof framing into Roofing, floor framing, stairs and decks into Foundation.',
+    'Save files no longer change the computer/phone layout. Some pages (Take-Off, Dashboard, Invoices, Poster…) now load the first time you open them, so wXp starts a little faster.',
+  ] },
   { v: '5.5.1', items: [
     'The web address now opens a start page with two buttons: Open wXp, or Test version (beta). It opens wXp by itself after 5 seconds.',
   ] },
@@ -297,6 +302,7 @@ export default function HelpGuide({ open, onOpenChange, onOpenShortcuts, initial
               <Step n={3}><strong>Take-off</strong>: pick an element on the left (slab, stumps, walls, doors and windows, each roof section, stairs, plumbing, electrical…) and change its measurements. Use <strong>Add element</strong> for more: every foundation type, floor, stair and roof shape, as many as the building has. <strong>Manual take-off lines</strong> covers anything else.</Step>
               <Step n={4}>Under each element, <strong>Workings</strong> shows the maths like dimension paper: times / dimensions / quantity, with deductions (ddt) in red.</Step>
               <Step n={5}><strong>Summary &amp; BOQ</strong>: every material added up, waste % added, then rounded up to what you buy (lengths, sheets, bags, rolls). Tap <strong>Add to BOQ</strong> (one row or all).</Step>
+              <R l="Ruler mark" d="A small ruler next to a BOQ item number means its quantity comes from the take-off. Roof framing lands in Roofing; floor framing, stairs and decks in Foundation; wall framing in Walling." />
               <R l="Linked rows" d="BOQ rows added from the take-off follow it: change a wall and the studs, plates, sheets and paint change by themselves. Type a quantity in the BOQ to override it; the take-off figure is shown in the hint." />
               <R l="Settings" d="Budget mix (your own lowest-cost ratios) or Standard mix (normal 1:2:4 structural, engineer to confirm), each use can be changed. Mixed on site (cement bags, sand, aggregate) or ready-mixed (m³). Trimmer/jack studs and lintels on or off. Waste % per trade. Every constant (stud spacing, sheet size, bag size…) can be changed." />
               <R l="On / off" d="The switch beside each element leaves it out without deleting it, e.g. to price an option." />
