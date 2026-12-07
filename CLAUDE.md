@@ -1,0 +1,42 @@
+# wXp — rules for Claude
+
+wXp is a construction estimating app for Papua New Guinea (currency Kina "K", timezone UTC+10).
+React 18 + Vite + TypeScript + Tailwind + Radix/shadcn. One codebase for web (GitHub Pages),
+Windows .exe (Electron) and, later, Android .apk (Capacitor — on hold; phones use the web app).
+
+## Working with the owner
+- Explain things in plain steps. He is new to GitHub, Electron and Android.
+- Ask before anything expensive or hard to undo.
+- **Hand-over rule:** as soon as the chat starts to lag, gets close to its context limit, or is about
+  to start a big new build, say so straight away and hand over to a new chat *before* track is lost:
+  update the continuation prompt (newest Version History entry) and give him the text to paste.
+- Use past-chat search when earlier decisions or details are needed instead of guessing.
+
+## Privacy (this repo is PUBLIC)
+- Never put names, addresses, phone numbers, bank details, emails, client/project names or real
+  prices in source, tests or docs. Only the app itself goes here.
+- The start-up password is stored hashed (src/platform/gate.ts). Tests read it from WXP_TEST_PASSWORD.
+- His save file and real-data ("golden") tests never go in the repo.
+
+## Every change
+- Add a Version History entry (getDefaultVersionHistory() in src/store.ts) with a full continuation
+  prompt, and update the Help Guide (src/components/HelpGuide.tsx, What's New + sections).
+- Big features bump the middle version number, small fixes the last (package.json too).
+- Saved-data structure change → bump CURRENT_SCHEMA (src/platform/schema.ts) + migration; field
+  defaults go in migrateState (src/store.ts).
+- Rollover database: quotes, prices, materials, notes and links only ever grow; nothing is removed
+  unless he deletes it. All restores go through restoreFromBackup.
+- Data lives in IndexedDB via src/platform/kv.ts (never localStorage). Platform code stays in src/platform/.
+- Any new screen must also work on the phone layout (360 × 740).
+
+## Before pushing
+- `npx tsc -b`, `npm run build`, `WXP_TEST_PASSWORD=... npx vitest run`
+- Playwright scripts in e2e/ (Electron: `xvfb-run -a node e2e/electron.cjs`).
+- Push to main → GitHub Actions publishes the beta (…/wXp/beta/). "Release it" → version tag →
+  .exe + main web app (…/wXp/app/).
+- Commit messages end with the Co-Authored-By / Claude-Session lines given in the session.
+
+## Take-off (v5.5)
+src/takeoff/: model.ts (elements, settings, trades), kinds.ts (element types → dimension-paper lines),
+engine.ts (summary: waste % per trade, stock rounding), boq.ts (linked BOQ rows via takeoffKey),
+match.ts (pricing new rows), rough.ts (rough estimate). UI: src/components/TakeoffPage.tsx.
