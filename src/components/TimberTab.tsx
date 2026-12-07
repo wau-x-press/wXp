@@ -53,16 +53,16 @@ export default function TimberTab({ state, onChange }: Props) {
 
   return (
     <div className="flex-1 overflow-auto p-3 md:p-4">
-      <SectionHead step="1" title="Timber Schedule" note={SCHEDULE_NOTE} icon={<Info className="h-3.5 w-3.5" />} />
+      <SectionHead step="1" title="Timber Schedule" note={SCHEDULE_NOTE} icon={<Info className="h-3.5 w-3.5" />} tour="timber-schedule" />
 
       {groups.length === 0 && (
-        <p className="text-center text-muted-foreground py-8 text-sm">
+        <p className="text-center text-muted-foreground py-8 text-sm" data-tour="timber-rows">
           No timber items in the estimate yet. Add timber rows (studs, plates, rafters, battens…) on the Estimate tab and they appear here.
         </p>
       )}
 
       {groups.map(g => (
-        <div key={g.id} className="mb-4">
+        <div key={g.id} className="mb-4" data-tour="timber-rows">
           <h4 className="text-xs font-semibold text-primary uppercase tracking-wide mb-2">{g.label}</h4>
           <div className="space-y-1">
             {g.items.map(item => isMobile ? (
@@ -81,7 +81,7 @@ export default function TimberTab({ state, onChange }: Props) {
       ))}
 
       {cutPieces.length > 0 && (
-        <div className="mt-6 border-t-2 border-primary/40 pt-4">
+        <div className="mt-6 border-t-2 border-primary/40 pt-4" data-tour="timber-cut-list">
           <SectionHead step="2" title={CUT_LIST_TITLE} note={CUT_LIST_NOTE} icon={<Scissors className="h-3.5 w-3.5" />} strong />
           <CutTable pieces={cutPieces} onSet={setCut} />
         </div>
@@ -125,9 +125,9 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   );
 }
 
-function SectionHead({ step, title, note, icon, strong }: { step: string; title: string; note: string; icon: React.ReactNode; strong?: boolean }) {
+function SectionHead({ step, title, note, icon, strong, tour }: { step: string; title: string; note: string; icon: React.ReactNode; strong?: boolean; tour?: string }) {
   return (
-    <div className={`mb-3 rounded-lg border px-3 py-2 ${strong ? 'border-primary/50 bg-primary/10' : 'border-border bg-muted/40'}`}>
+    <div data-tour={tour} className={`mb-3 rounded-lg border px-3 py-2 ${strong ? 'border-primary/50 bg-primary/10' : 'border-border bg-muted/40'}`}>
       <div className="flex items-center gap-2">
         <Badge variant={strong ? 'default' : 'secondary'} className="h-5 px-1.5 text-[10px]">{step}</Badge>
         <span className={`font-semibold ${strong ? 'text-sm text-foreground' : 'text-xs text-muted-foreground uppercase tracking-wide'}`}>{title}</span>

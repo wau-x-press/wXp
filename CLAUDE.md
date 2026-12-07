@@ -21,8 +21,13 @@ Windows .exe (Electron) and, later, Android .apk (Capacitor — on hold; phones 
 ## Every change
 - Add a Version History entry (getDefaultVersionHistory() in src/store.ts) with a full continuation
   prompt, and update the Help Guide (src/components/HelpGuide.tsx, What's New + sections).
-- Update the page's help tour (src/pageHelp.ts, stable data-tour marks) with every change, run the
-  tour check yourself (e2e/tours.cjs, once it exists) and make sure it passes before pushing.
+- Update the page's help tour (src/pageHelp.ts) with every change. Steps point only at stable
+  `data-tour="<mark>"` attributes (never button text); a new screen or button gets a mark and a step.
+  `needs: '…'` makes a step optional (skipped when that thing doesn't exist yet), `only` limits it to
+  desktop or phone, `reveal` opens what it needs first (src/lib/tour.ts: fold:<id>, page:<id>,
+  mode:edit, takeoff:tab:<tab>, show:overview…).
+- Run the tour check yourself before every push: `npm run build && node e2e/tours.cjs`
+  (plus `WXP_DATA=<his backup>` for the real-data pass). It must print TOUR CHECK PASSED.
 - Big features bump the middle version number, small fixes the last (package.json too).
 - Saved-data structure change → bump CURRENT_SCHEMA (src/platform/schema.ts) + migration; field
   defaults go in migrateState (src/store.ts).
@@ -33,7 +38,9 @@ Windows .exe (Electron) and, later, Android .apk (Capacitor — on hold; phones 
 
 ## Before pushing
 - `npx tsc -b`, `npm run build`, `WXP_TEST_PASSWORD=... npx vitest run`
-- Playwright scripts in e2e/ (Electron: `xvfb-run -a node e2e/electron.cjs`).
+- `node e2e/tours.cjs` (tour check: desktop, laptop, laptop 85 % zoom, phone; empty app, demo data,
+  and his backup when WXP_DATA is set) — must pass.
+- The other Playwright scripts in e2e/ (Electron: `xvfb-run -a node e2e/electron.cjs`).
 - Push to main → GitHub Actions publishes the beta (…/wXp/beta/). "Release it" → version tag →
   .exe + main web app (…/wXp/app/).
 - Commit messages end with the Co-Authored-By / Claude-Session lines given in the session.
@@ -44,7 +51,8 @@ engine.ts (summary: waste % per trade, stock rounding), boq.ts (linked BOQ rows 
 match.ts (pricing new rows), rough.ts (rough estimate). UI: src/components/TakeoffPage.tsx.
 
 ## UI redesign (v5.6, in progress)
-- Screen by screen, the owner picks which screen next (he tests on beta, no mock-ups first). Done: Take-Off.
+- Screen by screen, the owner picks which screen next (he tests on beta, no mock-ups first). Done: Take-Off,
+  Page help tours (v5.7: src/components/TourOverlay.tsx + src/lib/tour.ts). Next: FL Studio-style windows.
 - FL Studio-style panels: `FoldPanel` (src/components/ui/fold-panel.tsx) and `usePanelFold(id)`
   (src/lib/panelFold.ts, kv wxp_panel_fold_v1). Fold state is per device and never goes in a save file.
 - Fewer button rows: a page may take the Calc / Split / Print tools onto its own row (see TakeoffPage `toolbar`).

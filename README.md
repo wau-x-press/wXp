@@ -12,6 +12,7 @@ npm run build      # tsc -b && vite build  → dist/ (static, deploy anywhere; a
 npm test           # unit tests (schema, kv/IndexedDB, file store, change-log cap)
 WXP_DATA=/path/to/backup.json npm test   # also runs the golden check on your real data
 node e2e/step1.cjs <backup.json> <outdir>   # headless import test against `npm run preview` (needs :4173)
+node e2e/tours.cjs                          # Page Help tour check (after npm run build); WXP_DATA=<backup.json> adds a real-data pass
 ```
 
 ## Where things live

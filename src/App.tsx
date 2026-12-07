@@ -30,6 +30,7 @@ import { useFocusRecord, useRevealField } from './lib/focusRecord';
 import { revealBoqRow } from './lib/boqGrouping';
 import ProjectSettingsDrawer from './components/ProjectSettingsDrawer';
 import CenterPanel from './components/CenterPanel';
+import { useTourReveal, GOTO_PAGE_EVENT } from './lib/tour';
 import RightPanel from './components/RightPanel';
 import PrintView from './components/PrintView';
 import ProjectsDialog from './components/ProjectsDialog';
@@ -344,6 +345,16 @@ function AppMain() {
     if (id === 'setup') { window.dispatchEvent(new Event('wxp:show-settings')); return; }
     update({ activeCategoryId: id, mobileTab: (MOBILE_TABS.includes(id) ? id : 'boq') as AppState['mobileTab'] });
   };
+  // v5.7: tours (and the e2e tour check) can go to any page: 'boq' = the first BOQ category
+  useEffect(() => {
+    const h = (e: Event) => {
+      const id = (e as CustomEvent<string>).detail;
+      if (typeof id !== 'string') return;
+      goTab(id === 'boq' ? (stateRef.current.categories[0]?.id || 'formwork') : id);
+    };
+    window.addEventListener('wxp:goto-page', h);
+    return () => window.removeEventListener('wxp:goto-page', h);
+  }); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const h = (e: Event) => {
       const doc = (e as CustomEvent<{ doc: PackageDocKey }>).detail?.doc;
@@ -1132,7 +1143,7 @@ function AppMain() {
       <HelpGuide open={showHelp} onOpenChange={setShowHelp} initialQuery={helpQuery} onOpenShortcuts={() => { setShowHelp(false); setShowShortcuts(true); }} />
       <ShortcutsGuide open={showShortcuts} onOpenChange={setShowShortcuts} />
       <PageHelpDesk open={showPageHelp} onOpenChange={setShowPageHelp} pageId={state.activeCategoryId}
-        isBoqCategory={state.categories.some(c => c.id === state.activeCategoryId)}
+        isBoqCategory={state.categories.some(c => c.id === state.activeCategoryId)} phone={state.viewMode === 'mobile'}
         onOpenFullGuide={() => setShowHelp(true)} />
       <QuickCalculator open={showCalc} onClose={() => setShowCalc(false)} />
       <NotepadFab open={showNotepad} onClose={() => setShowNotepad(false)} context={noteContext} />
@@ -1273,6 +1284,8 @@ function DesktopLayout({ state, onChange, onPrintSheet, highlightedItemId, onOpe
   const [showSettings, setShowSettings] = useState(false);
   // Pre-flight "Go to" for project details opens Project Settings
   useRevealField(f => { if (f.startsWith('project.')) setShowSettings(true); });
+  // v5.7 tours: open the Overview or Prices panel when a step points at something inside it
+  useTourReveal(a => { if (a === 'show:overview') setLeftCollapsed(false); else if (a === 'show:prices') setShowPrices(true); });
   const dragging = useRef<'left' | null>(null);
   const startX = useRef(0);
   const startW = useRef(0);
@@ -1361,8 +1374,8 @@ function DesktopLayout({ state, onChange, onPrintSheet, highlightedItemId, onOpe
       <ProjectSettingsDrawer open={showSettings} onOpenChange={setShowSettings} state={state} onChange={onChange} />
       {/* Left panel — Project Overview (independent collapse) */}
       {leftCollapsed ? (
-        <div className="w-11 shrink-0 border-r border-border/30 bg-card/30 flex flex-col items-center justify-between py-3 gap-1.5">
-          <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0" onClick={() => setShowSettings(true)} title="Project Settings">
+        <div data-tour="overview-panel" className="w-11 shrink-0 border-r border-border/30 bg-card/30 flex flex-col items-center justify-between py-3 gap-1.5">
+          <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0" onClick={() => setShowSettings(true)} title="Project Settings" data-tour="project-settings">
             <Settings className="w-3.5 h-3.5" />
           </Button>
           <button onClick={() => setLeftCollapsed(false)}
@@ -1377,11 +1390,11 @@ function DesktopLayout({ state, onChange, onPrintSheet, highlightedItemId, onOpe
         </div>
       ) : (
         <>
-          <div style={{ width: leftWidth }} className="shrink-0 overflow-hidden flex flex-col bg-card/15 border-r border-border/40">
+          <div data-tour="overview-panel" style={{ width: leftWidth }} className="shrink-0 overflow-hidden flex flex-col bg-card/15 border-r border-border/40">
             <div className="px-3.5 py-2.5 border-b border-border/40 flex items-center justify-between shrink-0 bg-card/50 panel-header">
               <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-[0.15em]">Project Overview</span>
               <div className="flex items-center gap-0.5">
-                <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setShowSettings(true)} title="Project Settings">
+                <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setShowSettings(true)} title="Project Settings" data-tour="project-settings">
                   <Settings className="w-3.5 h-3.5" />
                 </Button>
                 <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setLeftCollapsed(true)} title="Collapse overview">
@@ -1418,7 +1431,7 @@ function DesktopLayout({ state, onChange, onPrintSheet, highlightedItemId, onOpe
       {showPrices ? (
         <>
           <div className="w-[3px] shrink-0 bg-border/30" />
-          <div className={`${forceCollapseLeft ? 'flex-none w-[360px] xl:w-[400px]' : 'flex-[2] min-w-[220px] max-w-[50%]'} overflow-hidden flex flex-col border-l border-border/50`}>
+          <div data-tour="prices-panel" className={`${forceCollapseLeft ? 'flex-none w-[360px] xl:w-[400px]' : 'flex-[2] min-w-[220px] max-w-[50%]'} overflow-hidden flex flex-col border-l border-border/50`}>
             {forceCollapseLeft ? (
               <div className="px-2 py-1 border-b border-border/40 flex items-center justify-end shrink-0">
                 <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setShowPrices(false)} aria-label="Hide price database panel">
@@ -1439,7 +1452,7 @@ function DesktopLayout({ state, onChange, onPrintSheet, highlightedItemId, onOpe
           </div>
         </>
       ) : (
-        <button onClick={() => setShowPrices(true)}
+        <button onClick={() => setShowPrices(true)} data-tour="prices-panel"
           className="w-11 shrink-0 border-l border-border/30 bg-card/30 hover:bg-accent/40 flex flex-col items-center justify-center gap-2.5 transition-colors group cursor-pointer"
           aria-label="Show price database panel">
           <Database className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors" />
@@ -1480,6 +1493,9 @@ function MobileLayout({ state, onChange, highlightedItemId, onPrintSheet, onOpen
   const lastCat = useRef(state.activeCategoryId);
   useEffect(() => { if (lastCat.current !== state.activeCategoryId) { lastCat.current = state.activeCategoryId; setTab('work'); } }, [state.activeCategoryId]);
   useRevealField(f => { if (f.startsWith('project.')) setShowSettings(true); });
+  // v5.7 tours: show the tab a step needs; going to a page always shows the work area
+  useTourReveal(a => { if (a === 'show:overview') setTab('overview'); else if (a === 'show:prices') setTab('prices'); else if (a === 'show:work') setTab('work'); });
+  useEffect(() => { const h = () => setTab('work'); window.addEventListener(GOTO_PAGE_EVENT, h); return () => window.removeEventListener(GOTO_PAGE_EVENT, h); }, []);
 
   const tabs: { id: string; label: string; icon: typeof Settings; on: boolean; run: () => void }[] = [
     { id: 'overview', label: 'Overview', icon: LayoutDashboard, on: tab === 'overview', run: () => setTab('overview') },
@@ -1497,9 +1513,9 @@ function MobileLayout({ state, onChange, highlightedItemId, onPrintSheet, onOpen
           <div className="flex-1 min-h-0 flex flex-col">
             <div className="px-3.5 py-2 border-b border-border/40 flex items-center justify-between shrink-0 bg-card/50 panel-header">
               <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-[0.15em]">Project Overview</span>
-              <Button variant="ghost" size="sm" className="h-9 gap-1.5 text-xs" onClick={() => setShowSettings(true)}><Settings className="w-4 h-4" /> Project Settings</Button>
+              <Button variant="ghost" size="sm" className="h-9 gap-1.5 text-xs" onClick={() => setShowSettings(true)} data-tour="project-settings"><Settings className="w-4 h-4" /> Project Settings</Button>
             </div>
-            <div className="flex-1 overflow-auto"><ProjectDashboard state={state} onChange={onChange} /></div>
+            <div className="flex-1 overflow-auto" data-tour="overview-panel"><ProjectDashboard state={state} onChange={onChange} /></div>
           </div>
         )}
         {tab === 'prices' && (
@@ -1514,7 +1530,7 @@ function MobileLayout({ state, onChange, highlightedItemId, onPrintSheet, onOpen
       {/* Thumb bar */}
       <nav aria-label="App sections" className="wxp-thumbbar border-t border-border/80 bg-card/95 backdrop-blur-sm flex shrink-0 safe-area-pb">
         {tabs.map(t => (
-          <button key={t.id} onClick={t.run} aria-label={t.label} aria-current={t.on ? 'page' : undefined}
+          <button key={t.id} onClick={t.run} aria-label={t.label} aria-current={t.on ? 'page' : undefined} data-tour={`nav-${t.id}`}
             className={`flex-1 flex flex-col items-center justify-center gap-0.5 min-h-[56px] relative transition-colors ${t.on ? 'text-primary' : 'text-muted-foreground active:text-foreground'}`}>
             {t.on && <span className="absolute top-0 left-3 right-3 h-[2px] bg-primary rounded-full" aria-hidden="true" />}
             <t.icon className="w-5 h-5" />

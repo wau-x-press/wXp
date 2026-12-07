@@ -83,7 +83,7 @@ export default function PhotoIdEditor({ state, onChange, onPrintSheet }: Props) 
     <div className="h-full overflow-auto p-4">
       <div className="max-w-4xl mx-auto space-y-5">
         {/* Header */}
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between" data-tour="photo-header">
           <div>
             <h2 className="text-base font-bold text-foreground">Passport Photo Sheet</h2>
             <p className="text-xs text-muted-foreground mt-0.5">Upload photos, place them on a 3×3 A4 grid (35×45mm each), then preview & print</p>
@@ -160,7 +160,7 @@ function UploadSection({ photos, selectedIdx, isUploading, onUpload, onDropFiles
 
   return (
     <div
-      className={`bg-card border rounded-xl p-4 space-y-3 transition-colors ${isDragging ? 'border-primary border-2 bg-primary/5' : 'border-border'}`}
+      data-tour="photo-upload" className={`bg-card border rounded-xl p-4 space-y-3 transition-colors ${isDragging ? 'border-primary border-2 bg-primary/5' : 'border-border'}`}
       onDragEnter={handleDragEnter}
       onDragLeave={handleDragLeave}
       onDragOver={handleDragOver}
@@ -249,7 +249,7 @@ function GridSection({ slots, photos, selectedIdx, onPlaceInSlot, onFillAll, onC
   filledCount: number;
 }) {
   return (
-    <div className="bg-card border border-border rounded-xl p-4 space-y-3">
+    <div className="bg-card border border-border rounded-xl p-4 space-y-3" data-tour="photo-grid">
       <div className="flex items-center justify-between">
         <h3 className="text-sm font-semibold text-foreground">A4 Layout ({filledCount}/9)</h3>
         <div className="flex items-center gap-1.5">

@@ -25,7 +25,7 @@ export default function StickyNote({ note, onChange, size = 'sm' }: {
   };
 
   const trigger = (
-    <button type="button" data-tour="sticky-note"
+    <button type="button"
       onClick={e => { e.stopPropagation(); setDraft(note?.text || ''); setOpen(true); }}
       className={`flex items-center justify-center rounded-sm transition-colors ${size === 'xs' ? 'p-0.5' : 'min-w-[22px] min-h-[22px]'} ${has ? 'sticky-note-on' : 'text-muted-foreground/40 opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100 hover:text-foreground'}`}
       aria-label={has ? 'Sticky note — click to edit' : 'Add sticky note'}>

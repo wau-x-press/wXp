@@ -1,14 +1,26 @@
 // Page Help Desk content — one entry per page/tab. Keyed by activeCategoryId
 // (any BOQ category id falls back to 'boq'). RULE: when you add or change a page
-// or feature, update its entry here so the help stays wired to the system.
+// or feature, update its entry here so the help stays wired to the system, and run
+// the tour check (node e2e/tours.cjs) — it fails if any step's part cannot be seen.
 //
-// Tour targets: a CSS selector list (e.g. '[data-tour="builds"]', '[aria-label="Notepad"]')
-// or 'text:Label' to point at a visible button/heading/column header by its text.
-// Steps whose target isn't on screen are skipped automatically (phone vs desktop).
+// Tour steps (v5.7) point at STABLE marks: data-tour="<mark>" attributes in the components,
+// never at button text. `target` may list several marks; the first one on screen is used
+// (e.g. ['overview-panel', 'nav-overview'] = the computer's sidebar or the phone's bottom-bar button).
+//   reveal  what to open first (fold panels, Take-Off steps, phone tabs) — see src/lib/tour.ts
+//   only    'desktop' or 'phone' when the part exists on one layout only
+//   needs   makes the step optional: it is skipped when that thing does not exist yet
+//           (e.g. 'a BOQ row'). Steps without `needs` must always be on screen.
 
 export interface HelpTask { title: string; steps: string[]; }
 export interface HelpTerm { name: string; meaning: string; }
-export interface TourStep { target?: string; title: string; body: string; }
+export interface TourStep {
+  target?: string | string[];
+  title: string;
+  body: string;
+  reveal?: string[];
+  only?: 'desktop' | 'phone';
+  needs?: string;
+}
 export interface PageHelp {
   title: string;
   summary: string;
@@ -18,16 +30,13 @@ export interface PageHelp {
   tour: TourStep[];
 }
 
-/* Shared steps — the parts of the screen that are always there */
-const TABS: TourStep = { target: '[data-tour="top-tabs"]', title: 'Main sections', body: 'The app is split into 4 sections. ESTIMATE = BOQ, timber, supplier compare, dashboard. DRAWINGS = cover, drawing register, 3D draft. PUBLISH = tax and rental invoices. MARKETING = poster and photo ID. Click a section to jump to its first page.' };
-const HEADER: TourStep[] = [
-  { target: '[aria-label="Quick search"]', title: 'Search everything (Ctrl+K)', body: 'Find any tab, BOQ item, material, price, supplier, drawing, invoice or note by typing a word or an amount like 599. Pick a result to jump straight to it — the page opens, scrolls to that row and highlights it for a few seconds. Switch to Priority (top right) and click sections in the order you want: your #1 section shows first in the brightest text, and each next section is a different colour and a little dimmer.' },
-  { target: '[aria-label="Notepad"]', title: 'Notepad', body: 'Quick notes for the project. Press Ctrl+Shift+Space anywhere to record a voice note — it is turned into text and saved here automatically, tagged with the page you were on.' },
-  { target: '[aria-label="Activity log"]', title: 'Activity log', body: 'Every backup, restore and error is listed here. A red dot means something failed — open it to read the error, copy it, or retry.' },
-  { target: 'text:Help, [aria-label="Help for this page"]', title: 'This Help Desk (F1)', body: 'Press it on any page to get how-tos, meanings and this tour for that page.' },
-];
-const PRICES: TourStep = { target: 'text:Prices', title: 'Prices panel', body: 'The shared price database for every project: materials, sizes, supplier quotes and your saved links. Open it to add or update prices — linked BOQ rows update with them.' };
-const end = (body: string): TourStep => ({ title: 'You are ready', body: `${body} Press F1 anytime to come back to this help.` });
+/** The steps of a tour that exist on this layout. */
+export const stepsFor = (steps: TourStep[], phone: boolean) => steps.filter(s => !s.only || s.only === (phone ? 'phone' : 'desktop'));
+
+const end = (body: string): TourStep => ({ title: 'You are ready', body: `${body} Press F1 (or Menu ▸ Help for this page on a phone) anytime to come back to this help.` });
+/** Phone document pages show a preview in View mode; the editor parts need Edit mode. */
+const EDIT = ['mode:edit'];
+const PRINT: TourStep = { target: ['print-pdf', 'tools'], title: 'Print or save as PDF', body: 'Opens the print preview of this page, where you can print it or save a PDF. On a phone it is inside the ⋯ Tools button.' };
 
 export const PAGE_HELP: Record<string, PageHelp> = {
   boq: {
@@ -66,27 +75,82 @@ export const PAGE_HELP: Record<string, PageHelp> = {
     ],
     tips: ['Ctrl+Z undoes; the ▾ next to Undo jumps back several steps.', 'Alt+1…9 jumps between category tabs.', 'Tab / Shift+Tab move between cells like Excel.', 'Ctrl+P prints this sheet.', 'Drag the grab bar left of the build columns to resize them (double-click resets). The ↺ Reset layout button in the header restores all default widths.'],
     tour: [
-      { target: '[data-tour="sticky-note"]', title: 'Sticky notes', body: 'Hover a row and click the little note icon beside the lock to leave yourself a reminder (e.g. "check size on site"). Rows with a note show a yellow note icon — hover it to read the note. When you have dealt with it, click it and press "Done — clear note".' },
-      { target: '[data-tour="boq-group"]', title: 'Group rows', body: 'Rows show in number order (2.3, 2.4 … 2.10) by default. Press Group to sort them into Locked & complete (top), In progress, Needs attention (no rate, no qty, unlinked or a formula problem) and Off (bottom). Click a group header to fold it. Grouping only changes what you see; numbers and saved order never change. Drag-to-reorder is off while grouped. Finished rows (switched on and locked) are dark charcoal cards with a green edge and green lock.' },
-      { target: '[aria-label="Category options"]', title: 'Category tabs', body: 'Each BOQ category (Formwork, Concrete, Roofing…) is its own tab. Use the ⋮ next to a tab to rename or delete it, and + to add a new category.' },
-      { target: '[data-tour="builds"]', title: 'Builds bar', body: 'Base is your main estimate. "+ Build version" makes a copy you can change to try another option. Each button shows that build\'s total and how much more (amber) or less (green) it costs than base. Every build card has its own "Price <build>" button to price it from another hardware\'s quote, change rates by hand, and remove or add items for that build only — the base is never touched.' },
-      { target: '[data-tour="final-list"]', title: 'Final List — best price', body: 'Click Final List to compare your Base estimate against every build that has its own rates (e.g. a Hardware A or Hardware B build). It shows your locked rows with each price side by side, picks the cheapest (★) automatically and lets you click another price to override. Choose whose quantities to use (Base or a build). The button shows the Final List grand total.' },
-      { target: '[data-tour="build-missing"]', title: 'Missing build quantities', body: 'If a build has no quantity saved for some items it shows the base qty and this amber banner appears. Click \"Fill from base\" to save the base qty for just those items — anything you already changed is kept. Items you add to the base later automatically follow the base in every build.' },
-      { target: '[data-tour="build-col-price"]', title: 'Build column header', body: 'Each build column shows its name, the supplier it is priced from, and a Price button. Underneath are Qty, Rate and Total. A coloured rate means it differs from base (green dot = from quote, amber dot = typed by you). Total shows the + / − difference only when the row really changed; otherwise it shows a grey \"Base\" label, and removed rows show \"Removed\".' },
-      { target: '[data-tour="build-pricing"]', title: 'Price this build', body: 'Pick the hardware\'s supplier quote and click "Apply quote prices". Badges show where each rate came from: Quote (from that hardware), Manual (typed by you, kept when you re-apply), Base price (not in the quote, so the base rate is used). Untick a row to remove it from this build, use "Add item" for build-only items, and open "Compare with base" to see the saving or extra cost per category.' },
-      { target: 'text:ON', title: 'ON switch', body: 'Turn a row off to leave it out of every total without deleting it. Handy for optional items.' },
-      { target: 'text:#', title: 'Item number & lock', body: 'The number (e.g. 1.2) is used in qty formulas like =[1.2]*2. The lock next to it freezes the row so it cannot be changed by mistake.' },
-      { target: 'text:Description', title: 'Description', body: 'Type what the material is. Suggestions from your price database and saved descriptions pop up — pick one to fill size and rate for you.' },
-      { target: 'text:Size', title: 'Size', body: 'Pick the size. Each size has its own price, so changing size resets the rate to that size\'s price (or "no rate" if it has none yet).' },
-      { target: 'text:Qty', title: 'Qty', body: 'Type a number, maths like 2*3.6, or a formula like =[3.1]*4 that follows another row. Type @ to pick a row to link.' },
-      { target: 'text:Rate (K)', title: 'Rate', body: 'Price per unit in Kina. Green link = coming from the price database and updates when the price changes. Pencil = typed by hand.' },
-      { target: '[aria-label="Link to rate"], [aria-label="Lookup price from database"]', title: 'Link to a rate', body: 'Click this to search the price database and link a price to the row. Next time the same description links instantly.' },
-      { target: 'text:Total (K)', title: 'Total', body: 'Qty × Rate, calculated for you. All row totals add up into the category subtotal at the bottom and the project grand total.' },
-      { target: '[aria-label="Add Build Version"]', title: 'Add build column', body: 'Same as "+ Build version" — adds a column to try different quantities side by side.' },
-      { target: '[aria-label="Item actions"]', title: 'Row menu', body: 'Duplicate the row, move it to another category, or delete it.' },
-      { target: '[data-tour="mobile-search"]', title: 'Search items', body: 'Type to filter the list. Tap any row to open its edit card — change size, qty and rate there. Use the arrows to move rows up or down.' },
-      { target: '[data-tour="bottom-bar"]', title: 'Totals bar', body: 'Category subtotal and project grand total, plus Add Item. When a build is selected it shows that build\'s total.' },
-      end('Press Ctrl+Enter to add your first item.'),
+
+      { target: ['category-menu', 'page-tabs'], title: 'Category', body: 'Each BOQ category (Formwork, Concrete, Roofing…) is its own page. Click here to switch category or add a new one.' },
+      { target: 'category-options', only: 'desktop', title: 'Category options (⋮)', body: 'Rename, move, duplicate or delete this category, or add a new one.' },
+      { target: 'page-tools', only: 'desktop', title: 'Page tools', body: 'Preview the printout, open the cost Summary or the Materials list, refresh links, load a template and group rows. Calc, Split View and Print / PDF sit on the right of the same bar.' },
+      { target: 'refresh-links', only: 'desktop', title: 'Refresh Links', body: 'Checks every linked row against the price database again and updates rates that changed.' },
+      { target: 'templates', only: 'desktop', title: 'Templates', body: 'Start a category from a saved BOQ template instead of typing every row.' },
+      { target: 'boq-group', only: 'desktop', title: 'Group rows', body: 'Sorts rows into Locked & complete, In progress, Needs attention and Off. Grouping only changes what you see; numbers and saved order never change.' },
+      { target: 'split-view', only: 'desktop', title: 'Split View', body: 'Shows the printout next to the table while you edit, so you see exactly what will print.' },
+      { target: 'tools', only: 'phone', title: '⋯ Tools', body: 'On the phone the computer\'s tool bar lives here: Print / PDF, Summary, Materials list, Refresh Links, Templates, Group rows and Calc.' },
+      { target: 'builds', title: 'Builds bar', body: 'Base is your main estimate. "+ Build version" makes a copy you can change to try another option or another hardware\'s prices. Each build shows its total and how much more (amber) or less (green) it costs than base.' },
+      { target: 'final-list', title: 'Final List — best price', body: 'Compares your locked rows across every priced build and picks the cheapest price for each (★). Click another price to override it.' },
+      { target: 'build-col-price', only: 'desktop', needs: 'a build version', title: 'Build column', body: 'Each build has its own Qty, Rate and Total columns. Coloured rates differ from base (green dot = from a quote, amber = typed by you). Price opens the build\'s pricing window.' },
+      { target: 'build-pricing', needs: 'a build version', title: 'Price this build', body: 'Pick a hardware\'s quote and press "Apply quote prices". Rows not in the quote keep the base price; typed rates are kept when you re-apply.' },
+      { target: 'build-missing', needs: 'a build with missing quantities', title: 'Missing build quantities', body: 'Some items have no quantity saved in this build, so it shows the base qty. "Fill from base" saves the base qty for just those items.' },
+      { target: 'col-on', only: 'desktop', title: 'ON', body: 'Switch a row off to leave it out of every total without deleting it. Handy for optional items.' },
+      { target: 'col-num', only: 'desktop', title: '# Item number', body: 'The number (e.g. 1.2) is used in qty formulas like =[1.2]*2. The lock beside it freezes the row; the note icon beside that leaves yourself a reminder.' },
+      { target: 'col-desc', only: 'desktop', title: 'Description', body: 'What the material is. Suggestions from your price database pop up as you type — pick one to fill size and rate.' },
+      { target: 'col-size', only: 'desktop', title: 'Size', body: 'Each size has its own price, so changing the size changes the rate (or shows "no rate" if that size has none yet).' },
+      { target: 'col-qty', only: 'desktop', title: 'Qty', body: 'A number, maths like 2*3.6, or a formula like =[3.1]*4 that follows another row. A ruler mark means the quantity comes from the Take-Off.' },
+      { target: 'col-rate', only: 'desktop', title: 'Rate (K)', body: 'Price per unit in Kina. Green link = from the price database (updates when the price changes). Pencil = typed by hand.' },
+      { target: 'col-total', only: 'desktop', title: 'Total (K)', body: 'Qty × Rate, worked out for you. Row totals add up to the category subtotal and the project grand total.' },
+      { target: 'add-build-col', only: 'desktop', title: 'Add build column (+)', body: 'Same as "+ Build version" — adds a column to try different quantities side by side.' },
+      { target: 'row-switch', only: 'desktop', needs: 'a BOQ row', title: 'Row ON switch', body: 'This row\'s switch. Off = kept in the list but not counted.' },
+      { target: 'row-number', only: 'desktop', needs: 'a BOQ row', title: 'Lock & sticky note', body: 'Click the lock when the row is final so it cannot be changed by accident. Hover the row and click the little note icon to leave a reminder like "check size on site".' },
+      { target: 'link-rate', only: 'desktop', needs: 'a BOQ row with a description', title: 'Link to a rate', body: 'Search the price database and link a price to the row. Next time the same description links by itself.' },
+      { target: 'row-menu', only: 'desktop', needs: 'an unlocked BOQ row', title: 'Row menu (⋮)', body: 'Duplicate the row, move it to another category, or delete it.' },
+      { target: 'row-drag', only: 'desktop', needs: 'a BOQ row', title: 'Drag to reorder', body: 'Grab the ⋮⋮ handle and drag the row up or down.' },
+      { target: 'mobile-search', only: 'phone', title: 'Search items', body: 'Type to filter the rows of this category.' },
+      { target: 'boq-card', only: 'phone', needs: 'a BOQ row', title: 'Row card', body: 'Tap a card to edit its size, qty and rate. The − / + buttons change the quantity quickly.' },
+      { target: 'phone-mode', only: 'phone', title: 'View | Edit', body: 'View shows the compact table like the computer; Edit shows big cards that are easy to tap.' },
+      { target: 'add-item', title: 'Add item', body: 'Adds a new row to this category (Ctrl+Enter on a computer).' },
+      { target: ['totals', 'bottom-bar'], title: 'Totals', body: 'Category subtotal and project grand total. When a build is selected it shows that build\'s total.' },
+      end('Press Ctrl+Enter (or Add) to add your first item.'),
+    ],
+  },
+  takeoff: {
+    title: 'Take-Off',
+    summary: 'Measure the building part by part (slab, walls, roof…) like dimension paper. wXp adds waste, rounds up to stock lengths and sends the quantities to your BOQ.',
+    tasks: [
+      { title: 'Price a job quickly (Rough estimate)', steps: ['Click step 1 Rough estimate.', 'Answer the questions: size, floor, walls, roof, rooms.', 'Read the rough price on the right. It uses your price database; items with no price yet are listed in amber.', 'When the client approves, press "Client approved — start the take-off". The same answers become the full take-off.'] },
+      { title: 'Measure an element', steps: ['Click step 2 Measure.', 'Press "Add element" and pick what to measure, e.g. Slab, Walls, Roof section.', 'Fill in its measurements. Tables (rooms, openings…) have "Add row".', 'Read the Workings underneath: times × dimensions = quantity, deductions in red marked ddt.', 'Switch an element off to leave it out without deleting it.'] },
+      { title: 'Send quantities to the BOQ', steps: ['Click step 3 Summary & BOQ.', 'Each item shows what was measured, the waste % and the order quantity rounded up to stock.', 'Press "Add N to BOQ" (or Add on one row). Rows go into the right BOQ category and are priced from your database.', 'Linked BOQ rows follow the take-off. Type over a BOQ quantity to override it; Unlink to cut the link.'] },
+      { title: 'Change mixes, waste and constants', steps: ['Click Settings (the gear).', 'Concrete: Budget mix (your own ratios) or Standard 1:2:4, site-mixed or delivered.', 'Waste: the % added per trade before rounding up.', 'Constants: stock lengths, spacings and coverage. Open a group to change one; an amber dot marks values you changed. "Reset all to defaults" puts them back.'] },
+      { title: 'Fold panels away', steps: ['Click a panel\'s title bar or its − button to fold it down to a single line; + opens it again.', 'On a computer the element list folds to a thin strip on the left to give the measurements more room.', 'What you fold is remembered on this device only.'] },
+    ],
+    terms: [
+      { name: 'Element', meaning: 'One part of the building you measure: a slab, a set of walls, a roof section, the plumbing…' },
+      { name: 'Workings', meaning: 'The dimension paper: times × dimensions = quantity for every line.' },
+      { name: 'ddt', meaning: 'Deduct — a line taken off (e.g. a door opening out of a wall), shown in red.' },
+      { name: 'Waste %', meaning: 'Extra added per trade for offcuts and breakage, before rounding up to stock.' },
+      { name: 'Order', meaning: 'The quantity to buy: measured + waste, rounded up to whole stock lengths, sheets, bags…' },
+      { name: 'Info line', meaning: 'A figure shown for reference only (roof area, concrete volume, truss count); it is not ordered.' },
+    ],
+    tips: ['Calc, Split and Print / PDF sit on the right of the steps row on a computer.', 'BOQ rows with a ruler mark get their quantity from the Take-Off.', 'Settings off + waste 0 gives the plain measured quantities.'],
+    tour: [
+      { target: 'takeoff-steps', title: 'Three steps, in order', body: '1 Rough estimate → 2 Measure → 3 Summary & BOQ. Settings (the gear) is separate. Click a step to open it.' },
+      { target: 'takeoff-step-rough', reveal: ['takeoff:tab:rough'], title: '1 Rough estimate', body: 'A quick budget price from a few answers, before you measure anything.' },
+      { target: 'rough-inputs', reveal: ['takeoff:tab:rough'], title: 'Answer a few questions', body: 'Size of the building, floor, walls, roof and rooms. The price updates as you type.' },
+      { target: 'rough-price', reveal: ['takeoff:tab:rough'], title: 'Rough price', body: 'The budget price from your price database, and the price per m² of floor. Amber text means some items have no price yet.' },
+      { target: 'rough-approve', reveal: ['takeoff:tab:rough'], title: 'Client approved', body: 'Turns the same answers into the full take-off in step 2, ready for you to refine.' },
+      { target: 'takeoff-step-takeoff', reveal: ['takeoff:tab:takeoff'], title: '2 Measure', body: 'Measure each part of the building. Every element shows its working like dimension paper.' },
+      { target: 'takeoff-add', reveal: ['takeoff:tab:takeoff'], title: 'Add element', body: 'Pick what to measure: site works, slab or stumps, walls, doors and windows, roof, stairs, plumbing, electrical, painting and more.' },
+      { target: 'takeoff-elements', reveal: ['takeoff:list', 'fold:takeoff.elements'], needs: 'an element', title: 'Element list', body: 'Every element, grouped by trade. Click one to open its measurements; the switch leaves it out of the totals without deleting it.' },
+      { target: 'takeoff-list-fold', only: 'desktop', reveal: ['takeoff:tab:takeoff'], needs: 'an element', title: 'Fold the list away', body: 'Folds the element list to a thin strip so the measurements get the whole width. Click the strip to open it again.' },
+      { target: 'takeoff-fields', reveal: ['takeoff:element'], needs: 'an element', title: 'Measurements', body: 'Type the sizes for this element. Tables (rooms, openings, sections…) have "Add row".' },
+      { target: 'takeoff-workings', reveal: ['takeoff:element', 'fold:takeoff.workings'], needs: 'an element', title: 'Workings (dimension paper)', body: 'Times × dimensions = quantity for every line, with the line total in blue. Red lines marked ddt are taken off.' },
+      { target: 'takeoff-step-summary', reveal: ['takeoff:tab:summary'], title: '3 Summary & BOQ', body: 'All elements added together, with waste and rounded up to stock lengths.' },
+      { target: 'takeoff-summary', reveal: ['takeoff:tab:summary'], title: 'Summary', body: 'Measured, Waste and Order for every item. The BOQ column shows which BOQ category a row is linked to.' },
+      { target: 'takeoff-add-boq', reveal: ['takeoff:tab:summary'], needs: 'measured items', title: 'Add to BOQ', body: 'Sends the items that are not in the BOQ yet into the right categories and prices them from your database. Linked rows then follow the take-off.' },
+      { target: 'takeoff-settings', reveal: ['takeoff:tab:settings'], title: 'Settings', body: 'Concrete mixes, framing extras, waste % per trade and every constant.' },
+      { target: 'settings-concrete', reveal: ['takeoff:tab:settings', 'fold:takeoff.settings.concrete'], title: 'Concrete', body: 'Budget mix (your own ratios) or Standard 1:2:4, a different mix per use if you need one, and site-mixed or delivered concrete.' },
+      { target: 'settings-waste', reveal: ['takeoff:tab:settings', 'fold:takeoff.settings.waste'], title: 'Waste per trade', body: 'The % added on top of the measured quantity before it is rounded up to stock.' },
+      { target: 'fold-button', reveal: ['takeoff:tab:settings'], title: 'Fold buttons (− / +)', body: 'Every panel has one: − folds it down to its title, + opens it again. Clicking the title bar does the same. Folds are remembered on this device.' },
+      { target: 'settings-constants', reveal: ['takeoff:tab:settings'], title: 'Constants', body: 'Stock lengths, spacings and coverage rates in groups. Open a group to change a value; an amber dot marks values you changed.' },
+      { target: 'split-view', only: 'desktop', title: 'Calc, Split and Print', body: 'The page tools sit on the steps row: the material calculator, the split print preview and Print / PDF.' },
+      end('Start with a Rough estimate, or go straight to Measure.'),
     ],
   },
   timber: {
@@ -97,7 +161,14 @@ export const PAGE_HELP: Record<string, PageHelp> = {
     ],
     terms: [{ name: 'Stock length', meaning: 'The length timber is sold in (e.g. 3m, 4.8m, 6m).' }, { name: 'Cut piece', meaning: 'A length you need for the job.' }, { name: 'Waste', meaning: 'Offcuts left over after cutting.' }],
     tips: ['Group the same size together to reduce waste.', 'Ctrl+P prints the cut list for the yard.'],
-    tour: [{ title: 'Timber Schedule', body: 'Top: enter the pieces you need. Below: the optimised cut plan showing how each stock length is cut, total lengths to buy and waste.' }, end('Enter your first piece.')],
+    tour: [
+
+      { target: 'timber-schedule', reveal: EDIT, title: 'Timber Schedule', body: 'Every timber row from your BOQ (studs, plates, rafters, battens…) is listed here by size and length.' },
+      { target: 'timber-rows', reveal: EDIT, title: 'Timber rows', body: 'Change a piece\'s size, length or count here — it changes the BOQ row too. With no timber in the BOQ yet, this tells you where to add it.' },
+      { target: 'timber-cut-list', reveal: EDIT, needs: 'timber rows in the BOQ', title: 'Cut list', body: 'How many stock lengths to buy and how each one is cut, so there is the least waste. Type over a count to change it.' },
+      PRINT,
+      end('Add timber rows on the Estimate pages and they appear here.'),
+    ],
   },
   compare: {
     title: 'Supplier Compare',
@@ -105,7 +176,12 @@ export const PAGE_HELP: Record<string, PageHelp> = {
     tasks: [{ title: 'Compare quotes', steps: ['Add quotes from at least 2 suppliers in the Prices panel.', 'Open this page — materials quoted by both appear side by side.', 'The cheapest price is highlighted.', 'Link the cheaper price to your BOQ rows.'] }],
     terms: [{ name: 'Quote', meaning: 'A supplier price for a material, with its date.' }, { name: 'Shared item', meaning: 'A material quoted by more than one supplier.' }],
     tips: ['Check the quote date on each price: an old quote may no longer be the current price.'],
-    tour: [{ target: 'text:Compare supplier quotes, text:No Shared Items Found', title: 'Nothing to compare yet', body: 'You need quotes from 2 or more suppliers for the same materials. Add them in the Prices panel.' }, { title: 'How to read it', body: 'Each row is a material, each column a supplier. Lowest price is highlighted so you can pick it.' }, end('Add supplier quotes to start comparing.')],
+    tour: [
+
+      { target: ['compare-table', 'compare-empty'], title: 'Supplier comparison', body: 'Each row is a material quoted by more than one supplier, with every supplier\'s price side by side and the cheapest marked. You need quotes from at least 2 suppliers (add them in Prices).' },
+      { target: 'compare-actions', needs: 'two supplier quotes for the same items', title: 'Apply the cheapest', body: 'Tick rows and press "Apply Cheapest", or "Apply All Cheapest", to link those BOQ rows to the lowest price.' },
+      end('Add supplier quotes in Prices to start comparing.'),
+    ],
   },
   dashboard: {
     title: 'Dashboard',
@@ -118,7 +194,15 @@ export const PAGE_HELP: Record<string, PageHelp> = {
     ],
     terms: [{ name: 'Final List', meaning: 'Your locked rows priced at the cheapest hardware (or the one you chose).' }, { name: 'Price alert', meaning: 'A material whose price changed since you linked it.' }, { name: 'Purchase order', meaning: 'An order document for one supplier.' }],
     tips: ['Charts update live as you edit the BOQ.'],
-    tour: [{ title: 'Dashboard', body: 'Scroll down: summary totals at the top, then cost breakdown charts, price alerts (prices that changed), purchase orders and reports you can download as PDF.' }, { target: '[data-tour="builds-final"]', title: 'Builds & Final', body: 'Separate totals for the base, each build, "All from" each hardware (locked rows) and the Final List (best price). "Open Final List" opens the picker.' }, { target: '[data-tour="overview-source"]', title: 'Overview estimate', body: 'The Overview panel shows one estimate. It defaults to the Final List; change it here to Base or any build.' }, end('Review your totals.')],
+    tour: [
+
+      { target: 'dash-cards', title: 'Totals at a glance', body: 'Materials, labour, freight and the grand total of the project.' },
+      { target: 'builds-final', title: 'Builds & Final', body: 'Separate totals for the base, each build, "All from" each hardware (locked rows) and the Final List (best price). "Open Final List" opens the picker.' },
+      { target: 'dash-charts', title: 'Where the money goes', body: 'Cost by category as a ring chart and as bars. They update live as you edit the BOQ.' },
+      { target: 'dash-table', title: 'Category summary', body: 'Every category with its item count, total and share of the project.' },
+      { target: 'overview-source', reveal: ['show:overview'], title: 'Which estimate the Overview shows', body: 'The Project Overview shows one estimate. It starts on the Final List; change it here to Base or any build.' },
+      end('Review your totals.'),
+    ],
   },
   cover: {
     title: 'Cover Page',
@@ -127,9 +211,14 @@ export const PAGE_HELP: Record<string, PageHelp> = {
     terms: [{ name: 'Layout', meaning: 'Overall look of the cover page.' }, { name: 'Orientation', meaning: 'Portrait or landscape.' }, { name: 'Render', meaning: 'The 3D image of the building.' }],
     tips: ['The preview on the left is exactly what prints.', 'Scroll the settings — the preview follows the section you are in.'],
     tour: [
-      { target: '[aria-label="Cover layout"]', title: 'Layout', body: 'Classic, Full-bleed (image fills the page) or Minimal. Changes the preview instantly.' },
-      { target: '[aria-label="Render zoom"]', title: 'Frame the render', body: 'Zoom the 3D render in or out. Use the arrow buttons beside it to move the image into place.' },
-      { target: 'text:Draw Signature, text:Edit', title: 'Signature', body: 'Sign with your finger or mouse. It prints on the cover.' },
+
+      { target: 'cover-toolbar', only: 'desktop', title: 'Cover tools', body: 'Layout, paper size and orientation, and print. Changes show on the page straight away.' },
+      { target: 'cover-layout', reveal: EDIT, title: 'Layout', body: 'Classic, Full-bleed (the render fills the page) or Minimal.' },
+      { target: 'cover-preview', reveal: EDIT, title: 'The page', body: 'Exactly what prints. Click (tap) a part of the page to jump to its settings; drag the render to move it, Ctrl + scroll to zoom.' },
+      { target: 'cover-sections', reveal: EDIT, title: 'Cover settings', body: 'Company branding, project description, render, contact details, signature and the attached drawings list. The Show switch hides a part without deleting it.' },
+      { target: 'cover-render', reveal: EDIT, title: '3D render', body: 'Upload the render, then zoom and nudge it so it sits right on the page.' },
+      { target: 'cover-signature', reveal: EDIT, title: 'Signature', body: 'Sign with your finger or mouse. It prints on the cover.' },
+      PRINT,
       end('Fill in your details and print.'),
     ],
   },
@@ -145,13 +234,16 @@ export const PAGE_HELP: Record<string, PageHelp> = {
     terms: [{ name: 'Title block', meaning: 'Info box on each sheet (project, number, revision).' }, { name: 'Edit All', meaning: 'Split view to edit every sheet at once.' }, { name: 'Transmittal', meaning: 'A cover note listing which drawings were sent.' }],
     tips: ['PDFs always use the original file, so quality stays full.', 'Sheets with a 3D badge come from 3D Draft. Their image is shared with the sketch, so replace it in 3D Draft.'],
     tour: [
-      { target: 'text:Drawing Register', title: 'Drawing Register', body: 'All your drawings for this project. Cards show a live preview of each printed sheet.' },
-      { target: 'text:Upload drawings', title: 'Upload', body: 'Add images or PDFs. They save to the wXp folder so the PDF prints at full quality.' },
-      { target: 'text:Adjust', title: 'Adjust', body: 'Opens the sheet editor: drag, zoom, rotate and zoom-to-area so the drawing sits right on the page.' },
-      { target: 'text:Details', title: 'Details', body: 'Drawing number, title, revision and notes for the title block.' },
-      { target: 'text:Edit All', title: 'Edit All', body: 'Edit every sheet in one split view: document on the left, editors on the right.' },
-      { target: 'text:Transmittal', title: 'Transmittal', body: 'Make a transmittal listing the drawings you are issuing.' },
-      { target: 'text:Print Preview', title: 'Print Preview', body: 'See the whole package and download the PDF.' },
+
+      { target: 'drawings-upload', title: 'Upload drawings', body: 'Add images or PDFs (or drop them on the page). Each file becomes a sheet with a title block and is saved to the wXp folder, so PDFs print at full quality.' },
+      { target: 'drawings-link', title: 'Link from folder', body: 'Use drawings that are already in your wXp folder instead of uploading them again.' },
+      { target: 'drawings-edit-all', title: 'Edit All', body: 'Edit every sheet in one split view: the document on the left, the editors on the right.' },
+      { target: 'drawings-page-settings', title: 'Page settings', body: 'Paper size, orientation, title block details and whether the register sheet prints first.' },
+      { target: 'drawings-view', title: 'Cards or list', body: 'Show the drawings as preview cards or as a compact list.' },
+      { target: 'drawing-adjust', needs: 'a drawing with a file', title: 'Adjust', body: 'Opens the sheet editor: drag, zoom, rotate and zoom-to-area so the drawing sits right on the page.' },
+      { target: 'drawing-details', needs: 'a drawing', title: 'Details', body: 'Drawing number, title, revision, status and notes for the title block.' },
+      { target: 'drawings-transmittal', title: 'Transmittal', body: 'Make a transmittal: a cover note listing the drawings you are issuing.' },
+      { target: 'drawings-print', title: 'Print Preview', body: 'See the whole package and print it or download the PDF.' },
       end('Upload your first drawing.'),
     ],
   },
@@ -165,9 +257,12 @@ export const PAGE_HELP: Record<string, PageHelp> = {
     terms: [{ name: 'Insert into Drawings', meaning: 'Put this view on the combined 3D drawing sheet (one title block for all views).' }, { name: 'Reviewer page', meaning: 'An optional page for review notes.' }, { name: 'General notes', meaning: 'Notes printed on every page or only the last.' }],
     tips: ['Edit All Pages gives a live document on the left and editors on the right.'],
     tour: [
-      { target: 'text:3D Draft Sketches', title: '3D Draft Sketches', body: 'Each card is one sketch page. Use the arrows or drag to reorder.' },
-      { target: 'text:Page settings', title: 'Page settings', body: 'Paper size, orientation, same layout for all pages, logo, notes panel, and fitting several sketches per page.' },
-      { target: '[aria-label="Delete sketch"]', title: 'Delete', body: 'Remove a sketch from the package.' },
+
+      { target: 'draft-tools', reveal: EDIT, title: '3D Draft tools', body: 'Page settings, the drawing-sheet button for approved views, preview, Edit All Pages and Print Preview.' },
+      { target: 'draft-page-settings', reveal: EDIT, title: 'Page settings', body: 'Paper size, orientation, logo, notes panel, and fitting several sketches on one page.' },
+      { target: 'draft-sketches', reveal: EDIT, title: 'Sketches', body: 'Each card is one sketch page: pan, zoom, rotate, add a title and notes, and turn on "Insert into Drawings" once the client approves it. With no sketches yet, click or drop images here.' },
+      { target: 'draft-delete', reveal: EDIT, needs: 'a sketch', title: 'Delete a sketch', body: 'Removes the sketch from the package.' },
+      { target: 'draft-print', reveal: EDIT, needs: 'a sketch', title: 'Print Preview', body: 'See every sketch page and print or save the PDF.' },
       end('Upload your first sketch.'),
     ],
   },
@@ -178,9 +273,15 @@ export const PAGE_HELP: Record<string, PageHelp> = {
     terms: [{ name: '% base', meaning: 'Whether percentages apply to the full project or materials only.' }, { name: 'Payments received', meaning: 'Money already paid; subtracted from the balance due.' }],
     tips: ['Invoice number and date print at the top right.'],
     tour: [
-      { target: 'text:Add Line', title: 'Line items', body: 'Each line is a claim as a % of the project (or materials). The amount is calculated for you.' },
-      { target: '[aria-label="Delete line item"]', title: 'Remove a line', body: 'Delete a claim line you don\'t need.' },
-      { target: '[aria-label="Delete payment"]', title: 'Payments', body: 'Payments already received reduce the balance due.' },
+
+      { target: 'invoice-branding', reveal: EDIT, title: 'Company branding', body: 'Your company name, address, phone, email and logo on the invoice — or the wXp default.' },
+      { target: 'invoice-base', reveal: EDIT, title: 'Invoice info & % base', body: 'Choose whether claim percentages are of the full project cost or of materials only.' },
+      { target: 'invoice-lines', reveal: EDIT, title: 'Line items', body: 'Each line is a claim as a % of the project (or materials), e.g. "Slab — 30%". The amount is worked out for you.' },
+      { target: 'invoice-add-line', only: 'desktop', title: 'Add Line', body: 'Adds a claim line.' },
+      { target: 'invoice-payments', only: 'desktop', title: 'Payments received', body: 'Money already paid is taken off the balance owing. Switch it on to show it on the invoice.' },
+      { target: 'invoice-bank', reveal: EDIT, title: 'Payment details', body: 'The bank details the client pays into.' },
+      { target: 'invoice-signature', reveal: EDIT, title: 'Signature', body: 'Sign digitally, or leave it off to sign by hand after printing.' },
+      PRINT,
       end('Add your first claim line.'),
     ],
   },
@@ -191,8 +292,15 @@ export const PAGE_HELP: Record<string, PageHelp> = {
     terms: [{ name: 'Payment advice', meaning: 'Bank details the tenant pays into.' }, { name: 'Amount due', meaning: 'Total to pay — sync it from the line items.' }],
     tips: ['Your signature is saved as a link and reused.'],
     tour: [
-      { target: 'text:Add Line', title: 'Line items', body: 'One line per rental charge (month, bond, utilities…).' },
-      { target: 'text:Sync from line items, [aria-label="Sync amount due with grand total"]', title: 'Sync amount due', body: 'Sets the amount due to the total of your line items.' },
+
+      { target: 'rent-bill-from', reveal: EDIT, title: 'Bill From', body: 'Who the rent is paid to.' },
+      { target: 'rent-bill-to', reveal: EDIT, title: 'Bill To', body: 'The tenant and their address.' },
+      { target: 'rent-lines', reveal: EDIT, title: 'Line items', body: 'One line per rental charge (month, bond, utilities…).' },
+      { target: 'rent-add-line', only: 'desktop', title: 'Add Line Item', body: 'Adds a rental charge.' },
+      { target: 'rent-sync', only: 'desktop', title: 'Sync amount due', body: 'Sets the amount due to the total of your line items.' },
+      { target: 'rent-payment', reveal: EDIT, title: 'Payment advice', body: 'The bank details the tenant pays into, and the amount due.' },
+      { target: 'rent-signature', reveal: EDIT, title: 'Signature', body: 'Your signature is saved and reused on the next invoice.' },
+      PRINT,
       end('Fill in Bill From / Bill To.'),
     ],
   },
@@ -202,7 +310,17 @@ export const PAGE_HELP: Record<string, PageHelp> = {
     tasks: [{ title: 'Make a poster', steps: ['Edit company name, tagline and services.', 'Add renders to the gallery.', 'Check contact info, then print or save PDF.'] }],
     terms: [{ name: 'Gallery', meaning: 'Images of past or proposed work.' }, { name: 'Badges', meaning: 'Short highlights like "Licensed builder".' }],
     tips: ['Ctrl+P prints the poster.'],
-    tour: [{ target: '[aria-label="Add"]', title: 'Add items', body: 'Add services or badges to the poster.' }, { target: '[aria-label="Remove image"]', title: 'Gallery', body: 'Your render images. Remove or replace any.' }, end('Edit your company details.')],
+    tour: [
+
+      { target: 'poster-headline', reveal: EDIT, title: 'Headline', body: 'The big headline and subtitle at the top of the poster.' },
+      { target: 'poster-branding', reveal: EDIT, title: 'Company branding', body: 'Company name, tagline and logo.' },
+      { target: 'poster-images', reveal: EDIT, title: 'Images', body: 'Your render gallery and floor plan. Remove or replace any image.' },
+      { target: 'poster-badges', reveal: EDIT, title: 'Feature badges', body: 'Short highlights in the bottom banner, like "Licensed builder".' },
+      { target: 'poster-features', reveal: EDIT, title: 'Features', body: 'Your services or selling points, with an icon each.' },
+      { target: 'poster-contact', reveal: EDIT, title: 'Contact', body: 'Phone, email, WhatsApp and address printed on the poster.' },
+      PRINT,
+      end('Edit your company details.'),
+    ],
   },
   photoId: {
     title: 'Passport Photo Sheet',
@@ -210,11 +328,35 @@ export const PAGE_HELP: Record<string, PageHelp> = {
     tasks: [{ title: 'Make a photo sheet', steps: ['Upload a photo.', 'Set the size and how many copies.', 'Print the sheet.'] }],
     terms: [],
     tips: ['Use a clear face photo with a plain background.'],
-    tour: [{ target: 'text:Passport Photo Sheet', title: 'Photo sheet', body: 'Preview of the printed sheet.' }, { target: 'text:Photos', title: 'Photos', body: 'Upload and manage the photos to print.' }, end('Upload a photo.')],
+    tour: [
+
+      { target: 'photo-header', reveal: EDIT, title: 'Passport photo sheet', body: 'Upload photos, place them on a 3×3 A4 grid (35×45 mm each), then preview and print.' },
+      { target: 'photo-upload', reveal: EDIT, title: 'Photos', body: 'Upload or drop photos here, then tap one to select it.' },
+      { target: 'photo-grid', reveal: EDIT, title: 'A4 layout', body: 'Tap a square to put the selected photo there, or fill all 9 with it.' },
+      end('Upload a photo.'),
+    ],
   },
 };
 
-export const BASICS_TOUR: TourStep[] = [TABS, PRICES, ...HEADER];
+export const BASICS_TOUR: TourStep[] = [
+  { target: 'sections', title: 'Main sections', body: 'The app has 4 sections. ESTIMATE = BOQ, Take-Off, timber, supplier compare, dashboard. DRAWINGS = cover, drawing register, 3D draft. PUBLISH = tax and rent invoices. MARKETING = poster and photo ID.' },
+  { target: 'page-tabs', title: 'Pages in this section', body: 'The pages of the section you are in. On a computer they sit next to the sections; on a phone tap this button to pick a page.' },
+  { target: 'menus', only: 'desktop', title: 'Menus', body: 'File (projects, import, export), Edit (undo, redo), View (computer or phone layout) and Backup (save to or restore from your wXp folder).' },
+  { target: 'project', title: 'Project', body: 'The project you are working on. Click to switch project, start a new one or save.' },
+  { target: 'search', title: 'Search everything (Ctrl+K)', body: 'Find any page, BOQ item, material, price, supplier, drawing, invoice or note by typing a word or an amount like 599. Pick a result to jump straight to it.' },
+  { target: 'undo', title: 'Undo', body: 'Undo your last change (Ctrl+Z). The small arrow next to it jumps back several steps at once.' },
+  { target: 'save-status', only: 'desktop', title: 'Saved / Unsaved', body: 'Your work saves itself on this device. This shows whether the last change is saved yet.' },
+  { target: 'notepad', title: 'Notepad', body: 'Quick notes for the project. Press Ctrl+Shift+Space anywhere to record a voice note — it is turned into text and saved here.' },
+  { target: 'activity-log', title: 'Activity log', body: 'Every backup, restore and error is listed here. A red dot means something failed — open it to read the error, copy it, or retry.' },
+  { target: 'page-help', only: 'desktop', title: 'Page help (F1)', body: 'Opens this help for whatever page you are on: how-tos, what things mean and this tour.' },
+  { target: 'nav-menu', only: 'phone', title: 'Menu', body: 'The computer\'s menu bar: File, Edit, View, Backup, Final Package, Print, Help — and "Help for this page".' },
+  { target: ['final-package', 'nav-package'], title: 'Final Package', body: 'All your documents (summary, BOQ, invoice, cover, drawings…) as one PDF, ready to hand to the client.' },
+  { target: ['overview-panel', 'nav-overview'], title: 'Project Overview', body: 'The project at a glance: which estimate is showing, cost breakdown, running totals and how far each category is priced. The gear opens Project Settings.' },
+  { target: ['prices-panel', 'nav-prices'], title: 'Prices', body: 'The shared price database for every project: materials, sizes, supplier quotes and your saved links. Linked BOQ rows update when a price changes.' },
+  { target: 'nav-work', only: 'phone', title: 'Work', body: 'Back to the page you are working on.' },
+  { target: 'phone-mode', only: 'phone', needs: 'a page you can edit', title: 'View | Edit', body: 'View shows the page like the computer (or the finished document); Edit shows big, easy-to-tap cards and forms.' },
+  end('That is the whole app.'),
+];
 
 export const GLOBAL_TIPS: string[] = [
   'F1 opens this help for whatever page you are on.',

@@ -143,7 +143,7 @@ function ProjectInfoCard({ state }: { state: AppState }) {
 function CostDonut({ data, total }: { data: { name: string; value: number; color: string }[]; total: number }) {
   if (data.length === 0) {
     return (
-      <div className="bg-card rounded-lg border border-border/60 p-4 flex flex-col items-center justify-center h-[160px]">
+      <div data-tour="overview-chart" className="bg-card rounded-lg border border-border/60 p-4 flex flex-col items-center justify-center h-[160px]">
         <Layers className="w-6 h-6 text-muted-foreground mb-2" />
         <p className="text-xs text-muted-foreground">No costs yet</p>
       </div>
@@ -151,7 +151,7 @@ function CostDonut({ data, total }: { data: { name: string; value: number; color
   }
 
   return (
-    <div className="bg-card rounded-lg border border-border/60 p-3">
+    <div data-tour="overview-chart" className="bg-card rounded-lg border border-border/60 p-3">
       <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-[0.15em] mb-2">Cost Breakdown</p>
       <div className="h-[140px] relative">
         <ResponsiveContainer width="100%" height="100%">
@@ -209,7 +209,7 @@ function TotalsCard({ materialsTotal, labourAmount, freightAmount, grandTotal, c
   costToggles: AppState['costToggles'];
 }) {
   return (
-    <div className="bg-card rounded-lg border border-border/60 p-3 space-y-1.5">
+    <div data-tour="overview-totals" className="bg-card rounded-lg border border-border/60 p-3 space-y-1.5">
       <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-[0.15em]">Running Totals</p>
       <TotalRow label="Materials" value={materialsTotal} />
       {costToggles.labour && (
@@ -245,7 +245,7 @@ function CategoryBars({ catData, materialsTotal }: {
   materialsTotal: number;
 }) {
   return (
-    <div className="bg-card rounded-lg border border-border/60 p-3 space-y-3">
+    <div data-tour="overview-progress" className="bg-card rounded-lg border border-border/60 p-3 space-y-3">
       <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-[0.15em]">Category Progress</p>
       {catData.map(cat => {
         const pctCost = materialsTotal > 0 ? (cat.subtotal / materialsTotal) * 100 : 0;
