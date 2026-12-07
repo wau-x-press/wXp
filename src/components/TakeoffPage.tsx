@@ -2,12 +2,14 @@
  * Take-Off page (v5.5): Rough estimate → Take-off (elements + dimension-paper workings) → Summary
  * (waste, stock rounding, links to BOQ rows) → Settings (mixes, waste, constants).
  */
-import { useMemo, useState } from 'react';
+import { ReactNode, useMemo, useState } from 'react';
+import { FoldPanel } from '@/components/ui/fold-panel';
+import { usePanelFold } from '@/lib/panelFold';
 import { AppState } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { ArrowDown, ArrowLeft, ArrowUp, Calculator, ChevronRight, Copy, Link2, ListPlus, Plus, Ruler, Settings2, Trash2, Unlink, ClipboardCheck } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowUp, Calculator, ChevronRight, Copy, Link2, ListPlus, PanelLeftClose, PanelLeftOpen, Plus, Ruler, Settings2, Trash2, Unlink, ClipboardCheck } from 'lucide-react';
 import { computeTakeoff } from '@/takeoff/engine';
 import { KINDS, kindById, Field, RowsField } from '@/takeoff/kinds';
 import { DEFAULT_CONSTANTS, MIXES, MIX_PRESETS, MIX_USES, normalizeTakeoff, SumRow, TakeoffState, TOElement, TOLine, TRADES, TradeId, tradeLabel } from '@/takeoff/model';
@@ -21,7 +23,11 @@ const newId = () => `te_${Date.now().toString(36)}${Math.random().toString(36).s
 const defaultsFor = (kind: string) => Object.fromEntries(kindById(kind)!.fields.map(f => [f.k, JSON.parse(JSON.stringify(f.def))]));
 const inputCls = 'h-8 w-full rounded-md border border-border bg-background px-2 text-sm focus:outline-none focus:ring-1 focus:ring-primary';
 
-export default function TakeoffPage({ state, onChange }: { state: AppState; onChange: (p: Partial<AppState>) => void }) {
+export default function TakeoffPage({ state, onChange, toolbar }: {
+  state: AppState; onChange: (p: Partial<AppState>) => void;
+  /** v5.6: the page tools (Calc, Split View, Print) sit on the same row as the steps, so there is one row fewer. */
+  toolbar?: ReactNode;
+}) {
   const t = useMemo(() => normalizeTakeoff(state.takeoff), [state.takeoff]);
   const result = useMemo(() => computeTakeoff(t), [t]);
   const [tab, setTab] = useState<Tab>(t.elements.length ? 'takeoff' : 'rough');
@@ -39,24 +45,34 @@ export default function TakeoffPage({ state, onChange }: { state: AppState; onCh
     setTab('takeoff');
   };
 
-  const tabs: { id: Tab; label: string; icon: typeof Ruler }[] = [
-    { id: 'rough', label: 'Rough estimate', icon: Calculator },
-    { id: 'takeoff', label: 'Take-off', icon: Ruler },
-    { id: 'summary', label: 'Summary & BOQ', icon: ClipboardCheck },
-    { id: 'settings', label: 'Settings', icon: Settings2 },
+  // v5.6: the three working steps are numbered so the order is obvious; Settings is a gear on its own.
+  const steps: { id: Tab; n: number; label: string; tip: string; icon: typeof Ruler }[] = [
+    { id: 'rough', n: 1, label: 'Rough estimate', tip: 'A quick budget price from a few answers', icon: Calculator },
+    { id: 'takeoff', n: 2, label: 'Measure', tip: 'Measure each part of the building (slab, walls, roof…)', icon: Ruler },
+    { id: 'summary', n: 3, label: 'Summary & BOQ', tip: 'Totals with waste and stock lengths, then send them to the BOQ', icon: ClipboardCheck },
   ];
+  const items = result.summary.filter(r => !r.info).length;
   return (
     <div className="flex-1 min-h-0 flex flex-col" data-testid="takeoff-page">
-      <div className="flex items-center gap-1 px-2 py-1.5 border-b border-border/60 bg-card/40 shrink-0 overflow-x-auto [&>*]:shrink-0">
-        {tabs.map(x => (
-          <button key={x.id} onClick={() => setTab(x.id)} aria-pressed={tab === x.id}
-            className={`flex items-center gap-1.5 rounded-md px-2.5 h-8 text-xs font-semibold whitespace-nowrap ${tab === x.id ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted/60'}`}>
-            <x.icon className="w-3.5 h-3.5" />{x.label}
-          </button>
+      <div className="flex items-center gap-1 px-2 py-1.5 border-b border-border/60 bg-card/40 shrink-0 overflow-x-auto scrollbar-none [&>*]:shrink-0" role="tablist" aria-label="Take-off steps">
+        {steps.map((x, i) => (
+          <div key={x.id} className="flex items-center">
+            {i > 0 && <ChevronRight className="w-3.5 h-3.5 text-muted-foreground/60 mx-0.5" aria-hidden />}
+            <button onClick={() => setTab(x.id)} aria-pressed={tab === x.id} role="tab" aria-selected={tab === x.id} title={x.tip}
+              className={`flex items-center gap-1.5 rounded-md pl-1.5 pr-2.5 h-8 text-xs font-semibold whitespace-nowrap ${tab === x.id ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground'}`}>
+              <span className={`w-5 h-5 rounded-full text-[11px] flex items-center justify-center ${tab === x.id ? 'bg-primary-foreground/20' : 'bg-muted'}`}>{x.n}</span>
+              {x.label}
+            </button>
+          </div>
         ))}
-        <div className="ml-auto flex items-center gap-2 text-[11px] text-muted-foreground pl-2">
-          <span>{t.elements.length} element{t.elements.length === 1 ? '' : 's'} · {result.summary.filter(r => !r.info).length} items</span>
-          <AddMenu onAdd={addElement} />
+        <button onClick={() => setTab('settings')} aria-pressed={tab === 'settings'} role="tab" aria-selected={tab === 'settings'} title="Concrete mixes, waste % and constants"
+          className={`ml-2 flex items-center gap-1.5 rounded-md px-2.5 h-8 text-xs font-semibold whitespace-nowrap border border-border/60 ${tab === 'settings' ? 'bg-primary text-primary-foreground border-primary' : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground'}`}>
+          <Settings2 className="w-3.5 h-3.5" />Settings
+        </button>
+        <div className="ml-auto flex items-center gap-1 pl-2">
+          {!phone && <span className="text-[11px] text-muted-foreground px-1.5">{t.elements.length} element{t.elements.length === 1 ? '' : 's'} · {items} item{items === 1 ? '' : 's'}</span>}
+          {tab === 'takeoff' && <AddMenu onAdd={addElement} />}
+          {toolbar && <><span className="w-px h-5 bg-border mx-1" aria-hidden />{toolbar}</>}
         </div>
       </div>
       <div key={phone ? `${tab}:${sel}` : tab} className="flex-1 min-h-0 overflow-auto">
@@ -103,8 +119,10 @@ function TakeoffPanel({ t, result, sel, setSel, setElements, phone, onAdd }: {
   t: TakeoffState; result: ReturnType<typeof computeTakeoff>; sel: string | null; setSel: (id: string | null) => void;
   setElements: (e: TOElement[]) => void; phone: boolean; onAdd: (kind: string) => void;
 }) {
-  const selected = t.elements.find(e => e.id === sel) || null;
-  const update = (el: TOElement) => setElements(t.elements.map(e => e.id === el.id ? el : e));
+  // On a computer the first element opens by itself, so the right side is never empty (the phone shows the list first).
+  const selected = t.elements.find(e => e.id === sel) || (phone ? null : t.elements[0] || null);
+  const [listFolded, setListFolded] = usePanelFold('takeoff.elements');
+  const update =(el: TOElement) => setElements(t.elements.map(e => e.id === el.id ? el : e));
   const move = (id: string, dir: -1 | 1) => { const i = t.elements.findIndex(e => e.id === id), j = i + dir; if (j < 0 || j >= t.elements.length) return; const a = [...t.elements]; [a[i], a[j]] = [a[j], a[i]]; setElements(a); };
   const remove = (id: string) => { setElements(t.elements.filter(e => e.id !== id)); if (sel === id) setSel(null); };
   const duplicate = (el: TOElement) => { const c = { ...JSON.parse(JSON.stringify(el)), id: newId(), name: `${el.name} (copy)` }; setElements([...t.elements, c]); setSel(c.id); };
@@ -130,7 +148,7 @@ function TakeoffPanel({ t, result, sel, setSel, setElements, phone, onAdd }: {
                 const n = (result.byElement[e.id] || []).length;
                 const err = result.errors.find(x => x.elementId === e.id);
                 return (
-                  <div key={e.id} className={`group flex items-center gap-2 rounded-lg border px-2 py-1.5 cursor-pointer ${sel === e.id ? 'border-primary bg-primary/10' : 'border-border/60 hover:bg-muted/40'} ${e.on ? '' : 'opacity-50'}`}
+                  <div key={e.id} className={`group flex items-center gap-2 rounded-lg border px-2 py-1.5 cursor-pointer ${selected?.id === e.id ? 'border-primary bg-primary/10' : 'border-border/60 hover:bg-muted/40'} ${e.on ? '' : 'opacity-50'}`}
                     onClick={() => setSel(e.id)} data-element={e.kind}>
                     <Switch checked={e.on} onCheckedChange={v => update({ ...e, on: v })} onClick={ev => ev.stopPropagation()} aria-label={`Include ${e.name}`} className="inline-touch scale-75" />
                     <div className="min-w-0 flex-1">
@@ -155,7 +173,22 @@ function TakeoffPanel({ t, result, sel, setSel, setElements, phone, onAdd }: {
   if (phone) return selected ? editor : list;
   return (
     <div className="flex h-full min-h-0">
-      <div className="w-72 shrink-0 border-r border-border/60 overflow-y-auto">{list}</div>
+      {listFolded ? (
+        <button onClick={() => setListFolded(false)} title="Open the element list" aria-label="Open the element list" data-testid="takeoff-list-open"
+          className="w-9 shrink-0 border-r border-border/60 bg-muted/20 hover:bg-muted/50 flex flex-col items-center gap-2 pt-2 text-muted-foreground hover:text-foreground">
+          <PanelLeftOpen className="w-4 h-4" />
+          <span className="text-[10px] font-bold uppercase tracking-widest [writing-mode:vertical-rl]">Elements ({t.elements.length})</span>
+        </button>
+      ) : (
+        <div className="w-72 shrink-0 border-r border-border/60 flex flex-col min-h-0">
+          <div className="flex items-center justify-between h-9 px-3 border-b border-border/50 bg-muted/30 shrink-0">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Elements ({t.elements.length})</span>
+            <button onClick={() => setListFolded(true)} title="Fold the list away to give the measurements more room" aria-label="Fold the element list away" data-testid="takeoff-list-fold"
+              className="w-6 h-6 rounded flex items-center justify-center text-muted-foreground hover:bg-muted hover:text-foreground"><PanelLeftClose className="w-4 h-4" /></button>
+          </div>
+          <div className="flex-1 min-h-0 overflow-y-auto">{list}</div>
+        </div>
+      )}
       <div className="flex-1 min-w-0 overflow-y-auto">{editor}</div>
     </div>
   );
@@ -258,32 +291,42 @@ function RowsEditor({ f, rows, onChange }: { f: RowsField; rows: Record<string, 
 /** Dimension paper: Times · Dimensions · Quantity · Description, deductions marked ddt. */
 function Workings({ lines }: { lines: TOLine[] }) {
   if (!lines.length) return <div className="text-sm text-muted-foreground">No quantities yet — fill in the measurements above.</div>;
+  // v5.6: one table with column headings, so every number sits under its name.
+  const th = 'px-2 py-1.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground';
   return (
-    <div className="rounded-lg border border-border/60" aria-label="Workings">
-      <div className="px-3 py-2 border-b border-border/60 text-sm font-semibold">Workings (dimension paper)</div>
-      <div className="divide-y divide-border/40">
-        {lines.map((l, i) => (
-          <div key={i} className="px-3 py-2">
-            <div className="flex items-baseline justify-between gap-2">
-              <div className="text-sm font-medium">{l.desc}{l.size ? <span className="text-muted-foreground font-normal"> · {l.size}</span> : null}{l.info ? <span className="ml-1 text-[10px] rounded bg-muted px-1">info</span> : null}</div>
-              <div className="text-sm font-mono tabular-nums whitespace-nowrap">{fmt(l.net)} {l.unit}</div>
-            </div>
-            <table className="mt-1 text-[12px] font-mono tabular-nums">
-              <tbody>
-                {l.dims.map((d, j) => (
-                  <tr key={j} className={d.ddt ? 'text-destructive' : 'text-muted-foreground'}>
-                    <td className="pr-3 text-right w-10">{fmt(d.t)}/</td>
-                    <td className="pr-3">{d.d.map(x => fmt(x)).join(' × ')}</td>
-                    <td className="pr-3 text-right">{d.ddt ? '−' : ''}{fmt(d.q)}</td>
-                    <td className="font-sans">{d.ddt ? 'ddt ' : ''}{d.note}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ))}
+    <FoldPanel id="takeoff.workings" title="Workings (dimension paper)" hint="Times × dimensions = quantity. Red lines marked ddt are taken off.">
+      <div className="overflow-x-auto -m-3" aria-label="Workings">
+        <table className="w-full text-[12px] tabular-nums">
+          <thead className="border-b border-border/60 bg-muted/20">
+            <tr>
+              <th className={`${th} text-right w-16`}>Times</th>
+              <th className={`${th} text-left`}>Dimensions (m)</th>
+              <th className={`${th} text-right w-24`}>Quantity</th>
+              <th className={`${th} text-left`}>Description</th>
+            </tr>
+          </thead>
+          {lines.map((l, i) => (
+            <tbody key={i} className="border-b border-border/40 last:border-b-0">
+              <tr className="bg-muted/10">
+                <td colSpan={2} className="px-2 pt-2 pb-1 text-sm font-medium">
+                  {l.desc}{l.size ? <span className="text-muted-foreground font-normal"> · {l.size}</span> : null}{l.info ? <span className="ml-1 text-[10px] rounded bg-muted px-1">info only</span> : null}
+                </td>
+                <td className="px-2 pt-2 pb-1 text-right font-mono text-sm font-semibold whitespace-nowrap text-primary">{fmt(l.net)} {l.unit}</td>
+                <td className="px-2 pt-2 pb-1 text-[11px] text-muted-foreground">total</td>
+              </tr>
+              {l.dims.map((d, j) => (
+                <tr key={j} className={d.ddt ? 'text-destructive' : 'text-muted-foreground'}>
+                  <td className="px-2 py-0.5 text-right font-mono">{fmt(d.t)} ×</td>
+                  <td className="px-2 py-0.5 font-mono">{d.d.map(x => fmt(x)).join(' × ')}</td>
+                  <td className="px-2 py-0.5 text-right font-mono">{d.ddt ? '−' : ''}{fmt(d.q)}</td>
+                  <td className="px-2 py-0.5">{d.ddt ? <span className="font-semibold">ddt </span> : ''}{d.note}</td>
+                </tr>
+              ))}
+            </tbody>
+          ))}
+        </table>
       </div>
-    </div>
+    </FoldPanel>
   );
 }
 
@@ -297,7 +340,7 @@ function SummaryPanel({ state, rows, onChange, phone }: { state: AppState; rows:
   const addOne = (r: SumRow) => onChange({ categories: addRowsToBoq(state, [r]).categories });
   const unlink = (itemId: string) => onChange({ categories: setItemLink(state, itemId, undefined) });
   const orphans = state.categories.flatMap(c => c.items.filter(it => it.takeoffKey && !rows.some(r => r.key === it.takeoffKey)).map(it => ({ it, c })));
-  if (!rows.length) return <div className="p-6 text-sm text-muted-foreground">Nothing measured yet. Add elements in the Take-off tab or start from a Rough Estimate.</div>;
+  if (!rows.length) return <div className="p-6 text-sm text-muted-foreground">Nothing measured yet. Add elements in step 2 (Measure) or start from a Rough Estimate.</div>;
   return (
     <div className="p-3 sm:p-4 space-y-3">
       <div className="flex flex-wrap items-center gap-2">
@@ -380,60 +423,87 @@ function SettingsPanel({ t, setT }: { t: TakeoffState; setT: (t: TakeoffState) =
     tileCartonM2: 'Tile carton (m²)', adhesiveBagM2: 'm² per adhesive bag', cablePerPoint: 'Cable per point (m)', cableRollM: 'Cable roll (m)', conduitPerPoint: 'Conduit per point (m)', conduitLen: 'Conduit length (m)',
     blocksPerM2: 'Blocks per m²', mortarBagsPerM2: 'Mortar cement bags per m²', mortarSandM3PerM2: 'Mortar sand m³ per m²', waterPipePerFixture: 'Water pipe per fixture (m)', drainPipePerFixture: 'Drain pipe per fixture (m)',
   };
+  // v5.6: constants are split into groups that fold away (folded until you open one).
+  const groups: { id: string; title: string; keys: string[] }[] = [
+    { id: 'concrete', title: 'Concrete, steel & earthworks', keys: ['dryVolume', 'cementDensity', 'bagKg', 'workingSpace', 'bulking', 'meshSheetM2', 'membraneRollM2', 'chairM2', 'chairsPerBag', 'barLen', 'formplyM2'] },
+    { id: 'framing', title: 'Timber & framing', keys: ['studSpacing', 'nogRows', 'timberLen', 'longLen', 'strapRollM', 'nailsLmPerPack'] },
+    { id: 'roof', title: 'Roofing & ceilings', keys: ['purlinSpacing', 'trussSpacing', 'webFactor', 'battenSpacing', 'sisalationRollM2', 'chickenWireRollM2', 'ridgeCapLen', 'mouldLen', 'gutterLen', 'roofScrewsM2', 'screwsPerBox'] },
+    { id: 'block', title: 'Blockwork', keys: ['blocksPerM2', 'mortarBagsPerM2', 'mortarSandM3PerM2'] },
+    { id: 'finish', title: 'Linings, tiles & paint', keys: ['sheetM2', 'tileCartonM2', 'adhesiveBagM2', 'paintCoverage', 'paintCanL'] },
+    { id: 'services', title: 'Plumbing & electrical', keys: ['pipeLen', 'waterPipeLen', 'waterPipePerFixture', 'drainPipePerFixture', 'cablePerPoint', 'cableRollM', 'conduitPerPoint', 'conduitLen'] },
+  ];
+  const all = Object.keys(DEFAULT_CONSTANTS);
+  const listed = new Set(groups.flatMap(g => g.keys));
+  const others = all.filter(k => !listed.has(k));
+  if (others.length) groups.push({ id: 'other', title: 'Other', keys: others });
+  const changed = (k: string) => s.c[k] !== DEFAULT_CONSTANTS[k];
+  // Labels can wrap to two lines; justify-end keeps every input box on the same line.
+  const field = 'text-xs flex flex-col justify-end gap-1';
   return (
-    <div className="p-3 sm:p-4 space-y-5 max-w-5xl">
-      <section className="space-y-2">
-        <h3 className="text-sm font-semibold">Concrete</h3>
-        <div className="flex flex-wrap gap-2">
-          {(['budget', 'standard'] as const).map(m => (
-            <button key={m} onClick={() => set({ mixPreset: m })} aria-pressed={s.mixPreset === m}
-              className={`rounded-lg border px-3 py-2 text-left text-sm ${s.mixPreset === m ? 'border-primary bg-primary/10' : 'border-border'}`}>
-              <div className="font-semibold">{m === 'budget' ? 'Budget mix' : 'Standard (up to code)'}</div>
-              <div className="text-[11px] text-muted-foreground">{m === 'budget' ? 'Your lowest-cost ratios (slab 1:4:8, pads 1:10:12)' : 'Normal structural 1:2:4 (≈ 20 MPa) — engineer to confirm'}</div>
-            </button>
-          ))}
-          <label className="flex items-center gap-2 text-sm rounded-lg border border-border px-3"><span>Supply</span>
-            <select className="h-8 rounded border border-border bg-background px-2 text-sm" value={s.concreteSupply} onChange={e => set({ concreteSupply: e.target.value as any })}><option value="site">Mixed on site (cement, sand, aggregate)</option><option value="delivered">Ready-mixed delivered (m³)</option></select>
-          </label>
-        </div>
-        <div className="grid gap-2 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
-          {MIX_USES.map(u => (
-            <label key={u.id} className="text-xs"><span className="text-muted-foreground">{u.label}</span>
-              <select className={inputCls} value={s.mixOverride[u.id] || ''} onChange={e => set({ mixOverride: { ...s.mixOverride, [u.id]: e.target.value || undefined } })}>
-                <option value="">Preset ({MIX_PRESETS[s.mixPreset][u.id]})</option>{MIXES.map(m => <option key={m} value={m}>{m}</option>)}
-              </select>
+    <div className="p-3 sm:p-4 space-y-3 max-w-5xl">
+      <FoldPanel id="takeoff.settings.concrete" title="Concrete" hint="Which mix ratios to use, and how concrete arrives">
+        <div className="space-y-3">
+          <div className="flex flex-wrap gap-2">
+            {(['budget', 'standard'] as const).map(m => (
+              <button key={m} onClick={() => set({ mixPreset: m })} aria-pressed={s.mixPreset === m}
+                className={`rounded-lg border px-3 py-2 text-left text-sm ${s.mixPreset === m ? 'border-primary bg-primary/10' : 'border-border'}`}>
+                <div className="font-semibold">{m === 'budget' ? 'Budget mix' : 'Standard (up to code)'}</div>
+                <div className="text-[11px] text-muted-foreground">{m === 'budget' ? 'Your lowest-cost ratios (slab 1:4:8, pads 1:10:12)' : 'Normal structural 1:2:4 (≈ 20 MPa) — engineer to confirm'}</div>
+              </button>
+            ))}
+            <label className="flex items-center gap-2 text-sm rounded-lg border border-border px-3"><span>Supply</span>
+              <select className="h-8 rounded border border-border bg-background px-2 text-sm" value={s.concreteSupply} onChange={e => set({ concreteSupply: e.target.value as any })}><option value="site">Mixed on site (cement, sand, aggregate)</option><option value="delivered">Ready-mixed delivered (m³)</option></select>
             </label>
-          ))}
+          </div>
+          <div className="grid gap-2 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
+            {MIX_USES.map(u => (
+              <label key={u.id} className={field}><span className="text-muted-foreground leading-tight">{u.label}</span>
+                <select className={inputCls} value={s.mixOverride[u.id] || ''} onChange={e => set({ mixOverride: { ...s.mixOverride, [u.id]: e.target.value || undefined } })}>
+                  <option value="">Preset ({MIX_PRESETS[s.mixPreset][u.id]})</option>{MIXES.map(m => <option key={m} value={m}>{m}</option>)}
+                </select>
+              </label>
+            ))}
+          </div>
         </div>
-      </section>
-      <section className="space-y-2">
-        <h3 className="text-sm font-semibold">Framing</h3>
+      </FoldPanel>
+      <FoldPanel id="takeoff.settings.framing" title="Framing" hint="Extra studs and lintels at openings">
         <div className="flex flex-wrap gap-2">
           <label className="flex items-center gap-2 text-sm rounded-md border border-border px-3 h-10"><Switch className="inline-touch" checked={s.jackStuds} onCheckedChange={v => set({ jackStuds: v })} aria-label="Trimmer and jack studs" />Trimmer & jack studs at every opening</label>
           <label className="flex items-center gap-2 text-sm rounded-md border border-border px-3 h-10"><Switch className="inline-touch" checked={s.lintels} onCheckedChange={v => set({ lintels: v })} aria-label="Lintels" />Lintel over every door and window</label>
         </div>
-      </section>
-      <section className="space-y-2">
-        <h3 className="text-sm font-semibold">Waste allowance per trade (%)</h3>
-        <div className="grid gap-2 grid-cols-2 sm:grid-cols-3 lg:grid-cols-5">
+      </FoldPanel>
+      <FoldPanel id="takeoff.settings.waste" title="Waste allowance per trade (%)" hint="Added on top of the measured quantity before rounding up to stock">
+        <div className="grid gap-x-3 gap-y-2 grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 items-end">
           {TRADES.filter(x => x.id !== 'prelims' && x.id !== 'cleanup').map(tr => (
-            <label key={tr.id} className="text-xs"><span className="text-muted-foreground">{tr.label}</span>
+            <label key={tr.id} className={field}><span className="text-muted-foreground leading-tight">{tr.label}</span>
               <NumInput value={s.waste[tr.id as TradeId] ?? 0} onChange={n => set({ waste: { ...s.waste, [tr.id]: n } })} label={`${tr.label} waste`} />
             </label>
           ))}
         </div>
-      </section>
-      <section className="space-y-2">
-        <div className="flex items-center justify-between"><h3 className="text-sm font-semibold">Constants</h3>
-          <Button variant="ghost" size="sm" onClick={() => set({ c: { ...DEFAULT_CONSTANTS } })}>Reset to defaults</Button></div>
-        <div className="grid gap-2 grid-cols-2 sm:grid-cols-3 lg:grid-cols-4">
-          {Object.keys(DEFAULT_CONSTANTS).map(k => (
-            <label key={k} className="text-xs"><span className="text-muted-foreground">{constLabels[k] || k}</span>
-              <NumInput value={s.c[k]} onChange={n => set({ c: { ...s.c, [k]: n } })} label={constLabels[k] || k} />
-            </label>
-          ))}
+      </FoldPanel>
+      <div className="flex items-center justify-between pt-2">
+        <div>
+          <h3 className="text-sm font-semibold">Constants</h3>
+          <p className="text-[11px] text-muted-foreground">Stock sizes, spacings and coverage rates. Open a group to change one. A dot marks a value you changed.</p>
         </div>
-      </section>
+        <Button variant="ghost" size="sm" onClick={() => set({ c: { ...DEFAULT_CONSTANTS } })}>Reset all to defaults</Button>
+      </div>
+      {groups.map(g => {
+        const n = g.keys.filter(changed).length;
+        return (
+          <FoldPanel key={g.id} id={`takeoff.settings.c.${g.id}`} foldedByDefault title={g.title}
+            hint={n ? `${n} changed from default` : `${g.keys.length} values`}>
+            <div className="grid gap-x-3 gap-y-2 grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 items-end">
+              {g.keys.map(k => (
+                <label key={k} className={field}>
+                  <span className="text-muted-foreground leading-tight">{changed(k) && <span className="inline-block w-1.5 h-1.5 rounded-full bg-amber-500 mr-1 align-middle" title={`Default is ${DEFAULT_CONSTANTS[k]}`} />}{constLabels[k] || k}</span>
+                  <NumInput value={s.c[k]} onChange={n2 => set({ c: { ...s.c, [k]: n2 } })} label={constLabels[k] || k} />
+                </label>
+              ))}
+            </div>
+          </FoldPanel>
+        );
+      })}
     </div>
   );
 }

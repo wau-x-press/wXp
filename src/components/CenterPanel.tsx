@@ -799,8 +799,9 @@ export default function CenterPanel({ state, onChange, highlightedItemId, onPrin
         <CategoryTabs state={state} onChange={onChange} onMoveCategory={moveCategory} onDuplicateCategory={duplicateCategory} merged />
       )}
 
-      {/* Preview & Print bar — computer only (the phone has it under ⋯) */}
-      {onPrintSheet && !isMobile && (
+      {/* Preview & Print bar — computer only (the phone has it under ⋯). v5.6: the Take-Off puts these
+          tools on its own step row instead, so it has one row of buttons fewer. */}
+      {onPrintSheet && !isMobile && !isTakeoff && (
         <div className="relative flex items-center gap-0.5 px-2.5 py-1 tier-4 shrink-0 overflow-x-auto scrollbar-none [&>*]:shrink-0 [&_button]:whitespace-nowrap">
           <Button variant="ghost" size="sm"
             onClick={() => {
@@ -861,7 +862,13 @@ export default function CenterPanel({ state, onChange, highlightedItemId, onPrin
       {isMobile && phoneMode === 'view' && PHONE_PREVIEW_PAGES.includes(state.activeCategoryId) ? (
         <div className="flex-1 min-h-0 overflow-hidden bg-muted/20"><SplitPackagePreview state={state} onChange={onChange} sheet={getPreviewSheet() || 'full'} onClose={() => setPhoneMode('edit')} /></div>
       ) : isDashboard ? <PageSuspense><DashboardView state={state} /></PageSuspense>
-       : isTakeoff ? <PageSuspense><TakeoffPage state={state} onChange={onChange} /></PageSuspense>
+       : isTakeoff ? <PageSuspense><TakeoffPage state={state} onChange={onChange} toolbar={!isMobile && onPrintSheet ? (
+          <>
+            {onOpenCalc && <Button variant="ghost" size="sm" onClick={onOpenCalc} className="text-xs h-7 gap-1.5 px-2 text-muted-foreground hover:text-foreground" title="Material Calculation"><Database className="w-3.5 h-3.5" /> Calc</Button>}
+            {onToggleSplit && <Button variant={splitActive ? 'secondary' : 'ghost'} size="sm" onClick={onToggleSplit} className={`text-xs h-7 gap-1.5 px-2 ${splitActive ? 'text-primary bg-primary/10' : 'text-muted-foreground hover:text-foreground'}`} title={splitActive ? 'Close split preview' : 'Split screen: editor + print preview'}><Columns className="w-3.5 h-3.5" /> {splitActive ? 'Close Split' : 'Split'}</Button>}
+            <Button variant="ghost" size="sm" onClick={() => { const sh = getPreviewSheet(); if (sh) onPrintSheet(sh); }} className="text-xs h-7 gap-1.5 px-2 text-primary hover:text-primary/80 hover:bg-primary/10" title="Preview and print / save as PDF"><Printer className="w-3.5 h-3.5" /> Print / PDF</Button>
+          </>
+        ) : undefined} /></PageSuspense>
        : is3dDraft ? <div className="h-full overflow-auto p-3"><DraftSketchEditor state={state} onChange={onChange} onOpenPrintPreview={() => onPrintSheet?.('3dDraft')} /></div>
        : isDrawings ? <div className="h-full overflow-auto p-3"><DrawingRegister drawings={mergedDrawings(state)} projectName={state.project.name} onChange={drawings => onChange(applyDrawingsChange(state, drawings))} onPrintSheet={onPrintSheet || (() => {})} titleBlock={state.titleBlock} paperSize={state.paperSize} project={state.project} state={state} onStateChange={onChange} /></div>
        : isPoster ? <div className="h-full overflow-auto"><PageSuspense><PosterEditor state={state} onChange={onChange} onPrintSheet={onPrintSheet} /></PageSuspense></div>

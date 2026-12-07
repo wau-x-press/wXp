@@ -40,3 +40,9 @@ Windows .exe (Electron) and, later, Android .apk (Capacitor — on hold; phones 
 src/takeoff/: model.ts (elements, settings, trades), kinds.ts (element types → dimension-paper lines),
 engine.ts (summary: waste % per trade, stock rounding), boq.ts (linked BOQ rows via takeoffKey),
 match.ts (pricing new rows), rough.ts (rough estimate). UI: src/components/TakeoffPage.tsx.
+
+## UI redesign (v5.6, in progress)
+- Screen by screen, the owner picks which screen next (he tests on beta, no mock-ups first). Done: Take-Off.
+- FL Studio-style panels: `FoldPanel` (src/components/ui/fold-panel.tsx) and `usePanelFold(id)`
+  (src/lib/panelFold.ts, kv wxp_panel_fold_v1). Fold state is per device and never goes in a save file.
+- Fewer button rows: a page may take the Calc / Split / Print tools onto its own row (see TakeoffPage `toolbar`).
