@@ -1,0 +1,19 @@
+name: Preview (pull requests)
+# When a pull request is opened, updated or closed, rebuild the website so its preview at
+# https://<user>.github.io/<repo>/preview/pr-N/ is up to date (or removed once the PR is closed).
+# The real build happens in pages.yml (it must run from main to be allowed to publish).
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
+
+permissions:
+  actions: write
+
+jobs:
+  rebuild-site:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run pages.yml --repo "${{ github.repository }}" --ref main

@@ -2,6 +2,8 @@
 #   https://<user>.github.io/<repo>/app/   = STABLE: the newest published release (same code as the .exe / APK)
 #   https://<user>.github.io/<repo>/beta/  = BETA:   the newest code on main, for testing before a release.
 #                                            It keeps its own data, so testing never touches real projects.
+#   https://<user>.github.io/<repo>/preview/pr-N/ = PREVIEW of open pull request N (a feature not merged yet).
+#                                            Uses the beta's test data. preview.yml re-runs this when a PR changes.
 # One-time setup: repository Settings > Pages > Build and deployment > Source: "GitHub Actions".
 name: Web (GitHub Pages)
 on:
@@ -13,6 +15,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
   pages: write
   id-token: write
 
@@ -49,6 +52,26 @@ jobs:
           npm run build
           mv dist site/app
           git checkout --quiet main
+
+      - name: Build a PREVIEW of every open pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p site/preview
+          LIST=""
+          for N in $(gh pr list --state open --json number,isCrossRepository -q '.[] | select(.isCrossRepository == false) | .number'); do
+            git fetch --quiet origin "pull/$N/head:pr-$N" || continue
+            git checkout --quiet "pr-$N"
+            TITLE=$(gh pr view "$N" --json title -q .title | sed 's/[<>&]//g')
+            if npm ci && WXP_CHANNEL=beta WXP_PREVIEW="pr-$N" npm run build; then
+              mv dist "site/preview/pr-$N"
+              LIST="$LIST<a href=\"./pr-$N/\">#$N · $TITLE</a>"
+            else
+              echo "::warning::Preview of PR #$N did not build"
+            fi
+            git checkout --quiet main
+          done
+          echo "<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><title>wXp previews</title><style>body{font:16px system-ui;background:#1f2933;color:#e5e7eb;max-width:420px;margin:40px auto;padding:0 16px}a{display:block;margin:10px 0;padding:14px;border:2px solid #f59e0b;border-radius:12px;color:#f59e0b;text-decoration:none;font-weight:600}</style><h1>wXp previews</h1><p>Features waiting for your OK. They use the beta's test data.</p>${LIST:-<p>No open previews.</p>}" > site/preview/index.html
 
       - name: Landing page
         run: |

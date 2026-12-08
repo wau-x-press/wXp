@@ -3,7 +3,9 @@ const BUILD = __BUILD__;
 const PRECACHE = __PRECACHE__;
 const CHANNEL = __CHANNEL__;
 // Beta and stable can live on the same web address: each keeps (and only cleans) its own cache and database.
-const PREFIX = CHANNEL === 'beta' ? 'wxp-beta-app-' : 'wxp-app-';
+// A PR preview (…/preview/pr-N/) shares the beta's test data but keeps its own cache.
+const PREVIEW = __PREVIEW__;
+const PREFIX = PREVIEW ? 'wxp-' + PREVIEW + '-app-' : CHANNEL === 'beta' ? 'wxp-beta-app-' : 'wxp-app-';
 const DB = CHANNEL === 'beta' ? 'wxp-beta' : 'wxp';
 const CACHE = PREFIX + BUILD;
 const FILES_SEG = 'wxp-files/';
