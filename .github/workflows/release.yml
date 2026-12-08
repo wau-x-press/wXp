@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 jobs:
   windows:
@@ -38,3 +39,6 @@ jobs:
       - name: Attach to the release
         shell: bash
         run: gh release upload "${{ github.event.release.tag_name }}" release/*.exe release/*.zip release/latest.yml release/*.blockmap --clobber
+      - name: Update the main web app (/app/) to this release
+        shell: bash
+        run: gh workflow run pages.yml --ref main

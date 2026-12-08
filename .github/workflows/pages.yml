@@ -7,8 +7,8 @@ name: Web (GitHub Pages)
 on:
   push:
     branches: [main]
-  release:
-    types: [published]
+  # A published release starts this from main (release.yml), because the github-pages
+  # environment only accepts deployments from main, not from a release tag.
   workflow_dispatch:
 
 permissions:
