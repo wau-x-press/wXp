@@ -41,8 +41,10 @@ Windows .exe (Electron) and, later, Android .apk (Capacitor — on hold; phones 
 - `node e2e/tours.cjs` (tour check: desktop, laptop, laptop 85 % zoom, phone; empty app, demo data,
   and his backup when WXP_DATA is set) — must pass.
 - The other Playwright scripts in e2e/ (Electron: `xvfb-run -a node e2e/electron.cjs`).
-- Push to main → GitHub Actions publishes the beta (…/wXp/beta/). "Release it" → version tag →
-  .exe + main web app (…/wXp/app/).
+- Update flow (owner's decision, 8 Dec 2026): each feature goes on its own branch with a pull
+  request. GitHub Actions builds every open PR as a preview at …/wXp/preview/pr-N/ (beta test data,
+  own cache). The owner tries the preview and merges into main himself. Main → the beta
+  (…/wXp/beta/). "Release it" → version tag → .exe + main web app (…/wXp/app/). Don't push to main.
 - Commit messages end with the Co-Authored-By / Claude-Session lines given in the session.
 
 ## Take-off (v5.5)
@@ -51,8 +53,12 @@ engine.ts (summary: waste % per trade, stock rounding), boq.ts (linked BOQ rows 
 match.ts (pricing new rows), rough.ts (rough estimate). UI: src/components/TakeoffPage.tsx.
 
 ## UI redesign (v5.6, in progress)
-- Screen by screen, the owner picks which screen next (he tests on beta, no mock-ups first). Done: Take-Off,
-  Page help tours (v5.7: src/components/TourOverlay.tsx + src/lib/tour.ts). Next: FL Studio-style windows.
+- Screen by screen, the owner picks which screen next (he tests the PR preview, no mock-ups first). Done: Take-Off,
+  Page help tours (v5.7: src/components/TourOverlay.tsx + src/lib/tour.ts), FL Studio-style windows (v5.8).
+  Next: the new look (shell, Overview/Dashboard, Look settings).
+- Windows (v5.8, computer only): src/lib/windows.ts (useWindows, kv wxp_windows_v1 per desktop/laptop size,
+  never in a save file) + src/components/ui/window-frame.tsx (WindowFrame) + the dock bar in App.tsx
+  DesktopLayout. Marks: win-bar-<id>, win-min, win-max, win-close, dock, dock-<id>.
 - FL Studio-style panels: `FoldPanel` (src/components/ui/fold-panel.tsx) and `usePanelFold(id)`
   (src/lib/panelFold.ts, kv wxp_panel_fold_v1). Fold state is per device and never goes in a save file.
 - Fewer button rows: a page may take the Calc / Split / Print tools onto its own row (see TakeoffPage `toolbar`).

@@ -1,5 +1,7 @@
 import { getViewChoice, setViewChoice, resolveViewMode, type ViewChoice } from './platform/viewMode';
-import { useState, useEffect, useCallback, useRef, lazy, Suspense, MouseEvent as ReactMouseEvent } from 'react';
+import { useState, useEffect, useCallback, useRef, lazy, Suspense, MouseEvent as ReactMouseEvent, type ReactNode } from 'react';
+import { WindowFrame } from '@/components/ui/window-frame';
+import { useWindows, readLayout, FLOAT_WINDOW_EVENT, type WinId, type WinMode, type WinSize } from './lib/windows';
 import SplitPackagePreview from './components/SplitPackagePreview';
 import { useUpload } from '@/platform/upload';
 import { Toaster } from '@/components/ui/sonner';
@@ -15,10 +17,10 @@ import { importSearchHistory } from './lib/searchHistory';
 import { importConfirmedLinks, getConfirmedLinks } from './myLinks';
 import { ensureDriveReady, withDriveRetry, isDriveAuthError, reportDriveUnavailable, handleNotPublished, warmUpDrive, getDriveState } from './lib/driveGuard';
 import { formatDistanceToNow } from 'date-fns';
-import { Menu as MenuIcon, PackageCheck, ClipboardList, Settings, ChevronLeft, ChevronRight, Database, CloudUpload, CloudDownload, Loader2, Archive, AlertTriangle as AlertTriangleIcon, Download, LayoutDashboard, Monitor, Smartphone, GripVertical } from 'lucide-react';
+import { Menu as MenuIcon, PackageCheck, ClipboardList, Settings, Database, CloudUpload, CloudDownload, Loader2, Archive, AlertTriangle as AlertTriangleIcon, Download, LayoutDashboard, Monitor, Smartphone, GripVertical, Ruler, Layers, PanelsTopLeft, StickyNote as StickyNoteIcon, Calculator as CalculatorIcon, Minimize2 } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import Header from './components/Header';
-import { useViewport, readPanelPref, writePanelPref, setZoomMode, applyZoom, zoomIn, zoomOut, zoomReset } from './lib/useViewport';
+import { useViewport, setZoomMode, applyZoom, zoomIn, zoomOut, zoomReset } from './lib/useViewport';
 import ProjectDashboard from './components/ProjectDashboard';
 import FinalListDialog from './components/FinalListDialog';
 const FinalPackageView = lazy(() => import('./components/FinalPackageView'));
@@ -1014,7 +1016,8 @@ function AppMain() {
       {state.viewMode === 'desktop' || state.viewMode === 'laptop' ? (
         <main className="flex-1 overflow-hidden tier-5">
           <DesktopLayout state={state} onChange={update} onPrintSheet={setPrintSheet} highlightedItemId={highlightedItemId}
-            onOpenCalc={() => setShowCalcDialog(true)} forceCollapseLeft={false} />
+            onOpenCalc={() => setShowCalcDialog(true)} forceCollapseLeft={false}
+            floats={{ notes: showNotepad, calc: showCalc }} setFloat={(id, o) => (id === 'notes' ? setShowNotepad : setShowCalc)(o)} />
         </main>
       ) : (
         <MobileLayout state={state} onChange={update} highlightedItemId={highlightedItemId} onPrintSheet={setPrintSheet}
@@ -1145,8 +1148,10 @@ function AppMain() {
       <PageHelpDesk open={showPageHelp} onOpenChange={setShowPageHelp} pageId={state.activeCategoryId}
         isBoqCategory={state.categories.some(c => c.id === state.activeCategoryId)} phone={state.viewMode === 'mobile'}
         onOpenFullGuide={() => setShowHelp(true)} />
-      <QuickCalculator open={showCalc} onClose={() => setShowCalc(false)} />
-      <NotepadFab open={showNotepad} onClose={() => setShowNotepad(false)} context={noteContext} />
+      <QuickCalculator open={showCalc} onClose={() => setShowCalc(false)}
+        onMinimise={state.viewMode === 'mobile' ? undefined : () => window.dispatchEvent(new CustomEvent(FLOAT_WINDOW_EVENT, { detail: { id: 'calc', min: true } }))} />
+      <NotepadFab open={showNotepad} onClose={() => setShowNotepad(false)} context={noteContext}
+        onMinimise={state.viewMode === 'mobile' ? undefined : () => window.dispatchEvent(new CustomEvent(FLOAT_WINDOW_EVENT, { detail: { id: 'notes', min: true } }))} />
       <NotificationLog open={showNotifications} onOpenChange={setShowNotifications} />
       {showVersionHistory && <Suspense fallback={null}><VersionHistoryDrawer open={showVersionHistory} onOpenChange={setShowVersionHistory} entries={state.versionHistory || []} /></Suspense>}
       <QuickSearch open={showSearch} onOpenChange={setShowSearch} state={state}
@@ -1244,48 +1249,89 @@ function previewSheetFor(activeCategoryId: string): PrintSheet {
   }
 }
 
-function DesktopLayout({ state, onChange, onPrintSheet, highlightedItemId, onOpenCalc, forceCollapseLeft }: {
+/** Title of the Work window: the page you are on. */
+const PAGE_TITLES: Record<string, string> = {
+  takeoff: 'Take-Off', timber: 'Timber', compare: 'Compare', dashboard: 'Dashboard', cover: 'Cover Page',
+  drawings: 'Drawing Register', '3dDraft': '3D Draft', invoice: 'Invoice', rentInvoice: 'Rent Invoice', poster: 'Poster', photoId: 'Photo ID',
+};
+function workTitle(state: AppState): string {
+  const cat = state.categories.find(c => c.id === state.activeCategoryId);
+  return cat ? `BOQ · ${cat.label}` : (PAGE_TITLES[state.activeCategoryId] || 'Work');
+}
+
+/**
+ * Computer layout (v5.8): FL Studio-style windows — Project Overview, Work (BOQ / Take-Off /
+ * Drawings / any page) and Price Database each have a title bar with minimise, maximise / restore
+ * and close; Notes and Calc float. Minimised and closed windows wait in the dock bar at the bottom.
+ */
+function DesktopLayout({ state, onChange, onPrintSheet, highlightedItemId, onOpenCalc, forceCollapseLeft, floats, setFloat }: {
   state: AppState; onChange: (p: Partial<AppState>) => void;
   onPrintSheet: (s: PrintSheet) => void;
   highlightedItemId: string | null;
   onOpenCalc: () => void;
   forceCollapseLeft?: boolean;
+  floats: { notes: boolean; calc: boolean };
+  setFloat: (id: 'notes' | 'calc', open: boolean) => void;
 }) {
   const DEFAULT_LEFT = 260;
   const containerRef = useRef<HTMLDivElement>(null);
   const [leftWidth, setLeftWidth] = useState(DEFAULT_LEFT);
   const viewport = useViewport();
   const isLaptop = !!forceCollapseLeft || viewport === 'laptop';
-  const prefVp = forceCollapseLeft ? 'laptop' : viewport;
-  const [showPrices, setShowPrices] = useState(() => readPanelPref('prices', prefVp, false));
+  const size: WinSize = isLaptop || viewport === 'mobile' ? 'laptop' : 'desktop';
+  const win = useWindows(size);
+  const { mode, max } = win.layout;
+  const shown = (id: WinId) => mode[id] === 'open' && (!max || max === id);
+  const showOverview = shown('overview');
+  const showWork = shown('work');
+  const showPrices = shown('prices');
+  const pricesOpen = mode.prices === 'open';
   useEffect(() => {
-    const h = () => setShowPrices(true);
-    window.addEventListener('wxp:show-prices', h);
-    return () => window.removeEventListener('wxp:show-prices', h);
-  }, []);
-  const [leftCollapsed, setLeftCollapsed] = useState(() => readPanelPref('left', prefVp, isLaptop));
-  // Remember each panel choice per device size
-  useEffect(() => { writePanelPref('left', prefVp, leftCollapsed); }, [leftCollapsed]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { writePanelPref('prices', prefVp, showPrices); }, [showPrices]); // eslint-disable-line react-hooks/exhaustive-deps
-  // When the device size bucket changes, restore that size's remembered choices
-  const prevPrefVp = useRef(prefVp);
+    const prices = () => win.open('prices');
+    const overview = () => win.open('overview');
+    window.addEventListener('wxp:show-prices', prices);
+    window.addEventListener('wxp:show-overview', overview);
+    return () => { window.removeEventListener('wxp:show-prices', prices); window.removeEventListener('wxp:show-overview', overview); };
+  }, [size]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Going to a page (search, tour, dock) brings the Work window back
   useEffect(() => {
-    if (prevPrefVp.current === prefVp) return;
-    prevPrefVp.current = prefVp;
-    setLeftCollapsed(readPanelPref('left', prefVp, prefVp === 'laptop'));
-    setShowPrices(readPanelPref('prices', prefVp, false));
-  }, [prefVp]);
-  // Header "Reset layout" puts every panel back to its default
+    const h = () => { if (!shown('work')) win.open('work'); };
+    window.addEventListener(GOTO_PAGE_EVENT, h);
+    return () => window.removeEventListener(GOTO_PAGE_EVENT, h);
+  });
+  // Notes and Calc float over the page: keep the dock in step with them
   useEffect(() => {
-    const h = () => { setLeftWidth(DEFAULT_LEFT); setLeftCollapsed(isLaptop); setShowPrices(false); if (!splitLockedRef.current) { setSplitPreview(false); setSplitFromPackage(false); } };
+    (['notes', 'calc'] as const).forEach(id => {
+      const cur = readLayout(size).mode[id];
+      if (floats[id] && cur !== 'open') win.open(id);
+      else if (!floats[id] && cur === 'open') win.close(id);
+    });
+  }, [floats.notes, floats.calc, size]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const h = (e: Event) => {
+      const id = (e as CustomEvent<{ id: 'notes' | 'calc'; min?: boolean }>).detail?.id;
+      if (id !== 'notes' && id !== 'calc') return;
+      win.minimise(id); setFloat(id, false);
+    };
+    window.addEventListener(FLOAT_WINDOW_EVENT, h);
+    return () => window.removeEventListener(FLOAT_WINDOW_EVENT, h);
+  }, [size]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Header "Reset layout" puts every window back to its default
+  useEffect(() => {
+    const h = () => { setLeftWidth(DEFAULT_LEFT); win.reset(); if (!splitLockedRef.current) { setSplitPreview(false); setSplitFromPackage(false); } };
     window.addEventListener('wxp:reset-layout', h);
     return () => window.removeEventListener('wxp:reset-layout', h);
-  }, [isLaptop]);
+  }, [size]); // eslint-disable-line react-hooks/exhaustive-deps
   const [showSettings, setShowSettings] = useState(false);
+  useEffect(() => {
+    const h = () => setShowSettings(true);
+    window.addEventListener('wxp:show-settings', h);
+    return () => window.removeEventListener('wxp:show-settings', h);
+  }, []);
   // Pre-flight "Go to" for project details opens Project Settings
   useRevealField(f => { if (f.startsWith('project.')) setShowSettings(true); });
-  // v5.7 tours: open the Overview or Prices panel when a step points at something inside it
-  useTourReveal(a => { if (a === 'show:overview') setLeftCollapsed(false); else if (a === 'show:prices') setShowPrices(true); });
+  // v5.7 tours: open the Overview or Prices window when a step points at something inside it
+  useTourReveal(a => { if (a === 'show:overview') win.open('overview'); else if (a === 'show:prices') win.open('prices'); else if (a === 'show:work') win.open('work'); });
   const dragging = useRef<'left' | null>(null);
   const startX = useRef(0);
   const startW = useRef(0);
@@ -1315,35 +1361,30 @@ function DesktopLayout({ state, onChange, onPrintSheet, highlightedItemId, onOpe
     return () => window.removeEventListener(EDIT_PACKAGE_DOC_EVENT, h);
   }, []);
 
-  // Auto-collapse left when prices open, auto-restore when prices close
-  const prevShowPrices = useRef(showPrices);
+  // Opening Prices minimises the Overview to make room; closing Prices brings it back (not on a laptop)
+  const prevPricesOpen = useRef(pricesOpen);
+  const autoMinOverview = useRef(false);
   useEffect(() => {
-    if (showPrices && !prevShowPrices.current) {
-      setLeftCollapsed(true);
-    } else if (!showPrices && prevShowPrices.current) {
-      // Don't auto-expand in laptop mode
-      if (!isLaptop) setLeftCollapsed(false);
+    if (pricesOpen && !prevPricesOpen.current) {
+      if (readLayout(size).mode.overview === 'open' && !max) { win.minimise('overview'); autoMinOverview.current = true; }
+    } else if (!pricesOpen && prevPricesOpen.current) {
+      if (autoMinOverview.current && !isLaptop && readLayout(size).mode.overview === 'min') win.open('overview');
+      autoMinOverview.current = false;
     }
-    prevShowPrices.current = showPrices;
-  }, [showPrices, isLaptop]);
+    prevPricesOpen.current = pricesOpen;
+  }, [pricesOpen, isLaptop]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Laptop: there isn't room for the split preview AND the price panel next to the BOQ — opening one closes the other
+  // Laptop: there isn't room for the split preview AND the price window next to the BOQ — opening one closes the other
   const prevSplit = useRef(splitPreview);
+  const prevShowPricesForSplit = useRef(showPrices);
   useEffect(() => {
     if (isLaptop) {
-      if (splitPreview && !prevSplit.current && showPrices) setShowPrices(false);
+      if (splitPreview && !prevSplit.current && showPrices) win.minimise('prices');
       else if (showPrices && !prevShowPricesForSplit.current && splitPreview && !splitLockedRef.current) setSplitPreview(false);
     }
     prevSplit.current = splitPreview;
     prevShowPricesForSplit.current = showPrices;
-  }, [splitPreview, showPrices, isLaptop]);
-  const prevShowPricesForSplit = useRef(showPrices);
-  // Entering laptop mode with both open: keep the split preview, close prices
-  useEffect(() => {
-    if (isLaptop && splitPreview && showPrices) setShowPrices(false);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isLaptop]);
-
+  }, [splitPreview, showPrices, isLaptop]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const onLeftDividerDown = (e: ReactMouseEvent) => {
     e.preventDefault();
@@ -1367,102 +1408,129 @@ function DesktopLayout({ state, onChange, onPrintSheet, highlightedItemId, onOpe
     return () => { window.removeEventListener('mousemove', onMove); window.removeEventListener('mouseup', onUp); };
   }, [leftWidth]);
 
+  const isBoq = state.categories.some(c => c.id === state.activeCategoryId);
+  const pageOf = isBoq ? 'boq' : state.activeCategoryId;
+  const goPage = (p: 'boq' | 'takeoff' | 'drawings') => {
+    if (pageOf === p && showWork) { win.minimise('work'); return; }
+    if (pageOf !== p) window.dispatchEvent(new CustomEvent(GOTO_PAGE_EVENT, { detail: p }));
+    win.open('work');
+  };
+  const floatClick = (id: 'notes' | 'calc') => {
+    if (floats[id]) { win.minimise(id); setFloat(id, false); } else setFloat(id, true);
+  };
+  const settingsBtn = (
+    <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => setShowSettings(true)} title="Project Settings" data-tour="project-settings">
+      <Settings className="w-3.5 h-3.5" />
+    </Button>
+  );
+  const nothingShown = !showOverview && !showWork && !showPrices;
 
   return (
-    <div ref={containerRef} className="h-full flex overflow-hidden">
+    <div className="h-full flex flex-col overflow-hidden">
+    <div ref={containerRef} className="flex-1 min-h-0 flex overflow-hidden">
       {/* Settings Drawer */}
       <ProjectSettingsDrawer open={showSettings} onOpenChange={setShowSettings} state={state} onChange={onChange} />
-      {/* Left panel — Project Overview (independent collapse) */}
-      {leftCollapsed ? (
-        <div data-tour="overview-panel" className="w-11 shrink-0 border-r border-border/30 bg-card/30 flex flex-col items-center justify-between py-3 gap-1.5">
-          <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0" onClick={() => setShowSettings(true)} title="Project Settings" data-tour="project-settings">
-            <Settings className="w-3.5 h-3.5" />
-          </Button>
-          <button onClick={() => setLeftCollapsed(false)}
-            className="flex-1 flex flex-col items-center justify-center gap-2.5 group cursor-pointer"
-            aria-label="Show project overview">
-            <LayoutDashboard className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors" />
-            <span className="text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground group-hover:text-primary/80 transition-colors" style={{ writingMode: 'vertical-rl' }}>
-              Overview
-            </span>
-            <ChevronRight className="w-3.5 h-3.5 text-muted-foreground group-hover:text-primary/60 transition-colors" />
-          </button>
-        </div>
-      ) : (
+      {/* Project Overview window */}
+      {showOverview && (
         <>
-          <div data-tour="overview-panel" style={{ width: leftWidth }} className="shrink-0 overflow-hidden flex flex-col bg-card/15 border-r border-border/40">
-            <div className="px-3.5 py-2.5 border-b border-border/40 flex items-center justify-between shrink-0 bg-card/50 panel-header">
-              <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-[0.15em]">Project Overview</span>
-              <div className="flex items-center gap-0.5">
-                <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setShowSettings(true)} title="Project Settings" data-tour="project-settings">
-                  <Settings className="w-3.5 h-3.5" />
-                </Button>
-                <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setLeftCollapsed(true)} title="Collapse overview">
-                  <ChevronLeft className="w-3.5 h-3.5" />
-                </Button>
-              </div>
-            </div>
+          <WindowFrame id="overview" tour="overview-panel" title="Project Overview" icon={<LayoutDashboard />} right={settingsBtn}
+            maximised={max === 'overview'} onMinimise={() => win.minimise('overview')} onToggleMax={() => win.toggleMax('overview')} onClose={() => win.close('overview')}
+            style={showWork || showPrices ? { width: leftWidth } : undefined}
+            className={`${showWork || showPrices ? 'shrink-0' : 'flex-1'} border-r border-border/40`}>
             <div className="flex-1 overflow-hidden"><ProjectDashboard state={state} onChange={onChange} /></div>
-          </div>
-          {/* Left divider */}
-          <div onMouseDown={onLeftDividerDown} onDoubleClick={() => setLeftWidth(DEFAULT_LEFT)} role="separator" aria-orientation="vertical"
-            title="Drag to resize · double-click to reset" className="wxp-splitter relative w-3 shrink-0 mx-0.5">
-            <GripVertical className="w-3 h-3 pointer-events-none" />
-          </div>
+          </WindowFrame>
+          {(showWork || showPrices) && (
+            <div onMouseDown={onLeftDividerDown} onDoubleClick={() => setLeftWidth(DEFAULT_LEFT)} role="separator" aria-orientation="vertical"
+              title="Drag to resize · double-click to reset" className="wxp-splitter relative w-3 shrink-0 mx-0.5">
+              <GripVertical className="w-3 h-3 pointer-events-none" />
+            </div>
+          )}
         </>
       )}
-      {/* Center panel — Estimate (flex: 3 when prices open, else flex-1) */}
-      <div className={`min-w-0 flex flex-col overflow-hidden ${showPrices ? 'flex-[3]' : 'flex-1'}`}>
-        {splitPreview ? (
-          <div ref={splitRowRef} className="flex-1 flex overflow-hidden">
-            <div className={`${forceCollapseLeft ? 'min-w-[480px]' : 'min-w-[360px]'} flex-1 overflow-hidden flex flex-col border-r border-border/40`}>
-              <CenterPanel state={state} onChange={onChange} highlightedItemId={highlightedItemId} onPrintSheet={(s) => setSplitSheet(s)} onOpenCalc={onOpenCalc} onToggleSplit={closeSplit} splitActive={true} />
+      {/* Work window — the page you are on (BOQ, Take-Off, Drawings…) */}
+      {showWork && (
+        <WindowFrame id="work" tour="win-work" title={workTitle(state)} icon={isBoq ? <ClipboardList /> : state.activeCategoryId === 'takeoff' ? <Ruler /> : state.activeCategoryId === 'drawings' ? <Layers /> : <PanelsTopLeft />}
+          maximised={max === 'work'} onMinimise={() => win.minimise('work')} onToggleMax={() => win.toggleMax('work')}
+          className={showPrices ? 'flex-[3]' : 'flex-1'}>
+          {splitPreview ? (
+            <div ref={splitRowRef} className="flex-1 flex overflow-hidden">
+              <div className={`${forceCollapseLeft ? 'min-w-[480px]' : 'min-w-[360px]'} flex-1 overflow-hidden flex flex-col border-r border-border/40`}>
+                <CenterPanel state={state} onChange={onChange} highlightedItemId={highlightedItemId} onPrintSheet={(s) => setSplitSheet(s)} onOpenCalc={onOpenCalc} onToggleSplit={closeSplit} splitActive={true} />
+              </div>
+              <SplitDivider side="right" width={splitW.width} onWidth={splitW.setWidth} onReset={() => splitW.setWidth(null)} />
+              <div style={{ width: splitW.width }} className="shrink-0 min-w-[280px] overflow-hidden bg-muted/20">
+                <SplitPackagePreview state={state} onChange={onChange} sheet={splitSheet} onClose={closeSplit} fromPackage={splitFromPackage} locked={splitLock.locked} onToggleLock={splitLock.toggle} />
+              </div>
             </div>
-            <SplitDivider side="right" width={splitW.width} onWidth={splitW.setWidth} onReset={() => splitW.setWidth(null)} />
-            <div style={{ width: splitW.width }} className="shrink-0 min-w-[280px] overflow-hidden bg-muted/20">
-              <SplitPackagePreview state={state} onChange={onChange} sheet={splitSheet} onClose={closeSplit} fromPackage={splitFromPackage} locked={splitLock.locked} onToggleLock={splitLock.toggle} />
-            </div>
-          </div>
-        ) : (
-          <div className="flex-1 overflow-hidden"><CenterPanel state={state} onChange={onChange} highlightedItemId={highlightedItemId} onPrintSheet={onPrintSheet} onOpenCalc={onOpenCalc} onToggleSplit={() => { setSplitSheet(previewSheetFor(state.activeCategoryId)); setSplitPreview(true); }} splitActive={false} /></div>
-        )}
-      </div>
-      {/* Right panel — Prices, collapsible, flex-based sizing */}
-      {showPrices ? (
+          ) : (
+            <div className="flex-1 overflow-hidden"><CenterPanel state={state} onChange={onChange} highlightedItemId={highlightedItemId} onPrintSheet={onPrintSheet} onOpenCalc={onOpenCalc} onToggleSplit={() => { setSplitSheet(previewSheetFor(state.activeCategoryId)); setSplitPreview(true); }} splitActive={false} /></div>
+          )}
+        </WindowFrame>
+      )}
+      {/* Price Database window */}
+      {showPrices && (
         <>
-          <div className="w-[3px] shrink-0 bg-border/30" />
-          <div data-tour="prices-panel" className={`${forceCollapseLeft ? 'flex-none w-[360px] xl:w-[400px]' : 'flex-[2] min-w-[220px] max-w-[50%]'} overflow-hidden flex flex-col border-l border-border/50`}>
-            {forceCollapseLeft ? (
-              <div className="px-2 py-1 border-b border-border/40 flex items-center justify-end shrink-0">
-                <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setShowPrices(false)} aria-label="Hide price database panel">
-                  <ChevronRight className="w-4 h-4" />
-                </Button>
-              </div>
-            ) : (
-              <div className="px-3 py-2.5 border-b border-border flex items-center justify-between shrink-0 panel-header">
-                <span className="text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">Price Database</span>
-                <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setShowPrices(false)} aria-label="Hide price database panel">
-                  <ChevronRight className="w-4 h-4" />
-                </Button>
-              </div>
-            )}
+          {showWork && <div className="w-[3px] shrink-0 bg-border/30" />}
+          <WindowFrame id="prices" tour="prices-panel" title="Price Database" icon={<Database />}
+            maximised={max === 'prices'} onMinimise={() => win.minimise('prices')} onToggleMax={() => win.toggleMax('prices')} onClose={() => win.close('prices')}
+            className={`${showWork ? (forceCollapseLeft ? 'flex-none w-[360px] xl:w-[400px]' : 'flex-[2] min-w-[220px] max-w-[50%]') : 'flex-1'} border-l border-border/50`}>
             <div className="flex-1 overflow-hidden">
               <PricingDatabaseTab state={state} onChange={onChange} />
             </div>
-          </div>
+          </WindowFrame>
         </>
-      ) : (
-        <button onClick={() => setShowPrices(true)} data-tour="prices-panel"
-          className="w-11 shrink-0 border-l border-border/30 bg-card/30 hover:bg-accent/40 flex flex-col items-center justify-center gap-2.5 transition-colors group cursor-pointer"
-          aria-label="Show price database panel">
-          <Database className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors" />
-          <span className="text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground group-hover:text-primary/80 transition-colors" style={{ writingMode: 'vertical-rl' }}>
-            Prices
-          </span>
-          <ChevronLeft className="w-3.5 h-3.5 text-muted-foreground group-hover:text-primary/60 transition-colors" />
-        </button>
+      )}
+      {nothingShown && (
+        <div className="flex-1 flex flex-col items-center justify-center gap-2 text-center text-muted-foreground p-6" data-tour="win-empty">
+          <PanelsTopLeft className="w-8 h-8 opacity-40" />
+          <p className="text-sm font-medium">Every window is minimised</p>
+          <p className="text-xs">Click a window in the dock bar below to bring it back, or use Reset layout.</p>
+        </div>
       )}
     </div>
+    {/* Dock bar — every window lives here; minimised ones glow */}
+    <nav data-tour="dock" aria-label="Windows" className="h-8 shrink-0 flex items-center gap-1 px-2 border-t border-border/50 bg-card/60 overflow-x-auto">
+      <span className="text-[9px] font-bold uppercase tracking-[0.15em] text-muted-foreground/70 pr-1 shrink-0 hidden xl:inline">Windows</span>
+      <DockChip id="overview" label="Overview" icon={<LayoutDashboard />} state={showOverview ? 'open' : mode.overview} onClick={() => win.dockClick('overview')} />
+      <span className="w-px h-4 bg-border/60 mx-0.5 shrink-0" />
+      <DockChip id="boq" label="BOQ" icon={<ClipboardList />} state={showWork && pageOf === 'boq' ? 'open' : mode.work === 'min' && pageOf === 'boq' ? 'min' : 'closed'} onClick={() => goPage('boq')} />
+      <DockChip id="takeoff" label="Take-Off" icon={<Ruler />} state={showWork && pageOf === 'takeoff' ? 'open' : mode.work === 'min' && pageOf === 'takeoff' ? 'min' : 'closed'} onClick={() => goPage('takeoff')} />
+      <DockChip id="drawings" label="Drawings" icon={<Layers />} state={showWork && pageOf === 'drawings' ? 'open' : mode.work === 'min' && pageOf === 'drawings' ? 'min' : 'closed'} onClick={() => goPage('drawings')} />
+      {!['boq', 'takeoff', 'drawings'].includes(pageOf) && (
+        <DockChip id="work" label={PAGE_TITLES[pageOf] || 'Work'} icon={<PanelsTopLeft />} state={showWork ? 'open' : mode.work} onClick={() => win.dockClick('work')} />
+      )}
+      <span className="w-px h-4 bg-border/60 mx-0.5 shrink-0" />
+      <DockChip id="prices" label="Prices" icon={<Database />} state={showPrices ? 'open' : mode.prices} onClick={() => win.dockClick('prices')} />
+      <DockChip id="notes" label="Notes" icon={<StickyNoteIcon />} state={floats.notes ? 'open' : mode.notes} onClick={() => floatClick('notes')} />
+      <DockChip id="calc" label="Calc" icon={<CalculatorIcon />} state={floats.calc ? 'open' : mode.calc} onClick={() => floatClick('calc')} />
+      <div className="flex-1" />
+      {max && (
+        <button type="button" onClick={() => win.toggleMax(max)} data-tour="dock-restore"
+          className="h-6 px-2 rounded text-[11px] font-medium text-primary hover:bg-primary/10 flex items-center gap-1 shrink-0" title="Put the other windows back">
+          <Minimize2 className="w-3 h-3" /> Restore
+        </button>
+      )}
+      {!showOverview && (
+        <Button variant="ghost" size="icon" className="h-6 w-6 shrink-0" onClick={() => setShowSettings(true)} title="Project Settings" data-tour="project-settings">
+          <Settings className="w-3.5 h-3.5" />
+        </Button>
+      )}
+    </nav>
+    </div>
+  );
+}
+
+function DockChip({ id, label, icon, state, onClick }: { id: string; label: string; icon: ReactNode; state: WinMode; onClick: () => void }) {
+  const tip = state === 'open' ? `${label} — click to minimise` : state === 'min' ? `${label} (minimised) — click to restore` : `Open ${label}`;
+  return (
+    <button type="button" onClick={onClick} data-tour={`dock-${id}`} data-state={state} title={tip} aria-pressed={state === 'open'}
+      className={`relative h-6 px-2 rounded text-[11px] font-medium flex items-center gap-1.5 shrink-0 transition-colors [&>svg]:w-3 [&>svg]:h-3
+        ${state === 'open' ? 'bg-primary/15 text-primary' : state === 'min' ? 'bg-muted text-foreground ring-1 ring-primary/40 hover:bg-primary/10' : 'text-muted-foreground hover:bg-muted hover:text-foreground'}`}>
+      {icon}
+      <span>{label}</span>
+      {state === 'open' && <span className="absolute left-1.5 right-1.5 -bottom-[3px] h-[2px] rounded-full bg-primary" />}
+      {state === 'min' && <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />}
+    </button>
   );
 }
 

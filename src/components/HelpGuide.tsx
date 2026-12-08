@@ -138,6 +138,12 @@ const Sub = ({ children }: { children: React.ReactNode }) => (
 
 /* What's New — newest first. One short line each. Add a line with every update. */
 const WHATS_NEW: { v: string; items: string[] }[] = [
+  { v: '5.8.0', items: [
+    'Windows like FL Studio (computer): Project Overview, Work (the page you are on — BOQ, Take-Off, Drawings…) and Price Database each have a title bar with − minimise, ▢ maximise / restore and ✕ close. Double-click a title bar to maximise or restore.',
+    'New dock bar along the bottom: Overview, BOQ, Take-Off, Drawings, Prices, Notes and Calc. Lit = open, a glowing dot = minimised, grey = closed. Click to open, restore or minimise.',
+    'Notes and Calc have a minimise button too. wXp remembers your windows on this computer (desktop and laptop sizes separately); they never go in a save file. Reset layout (top bar) puts everything back.',
+    'The phone layout is unchanged. The App basics tour now shows the windows, minimise, maximise and the dock bar.',
+  ] },
   { v: '5.7.0', items: [
     'Page tours rebuilt: Page help ▸ Start tour of this page dims the screen, rings the part being explained with a pulsing light and points an arrow at it. Next / Back (or the ← → keys) step through.',
     'Every page now has a tour, including the Take-Off (its 3 steps, Settings, the fold buttons and the Workings). The tour opens whatever it needs by itself: the right Take-Off step, a folded panel, the phone\'s Overview tab.',
@@ -295,6 +301,17 @@ export default function HelpGuide({ open, onOpenChange, onOpenShortcuts, initial
                 No help topics match “{query}”. Try a shorter word.
               </div>
             )}
+
+            {/* ── Windows ── */}
+            <Section icon={<HelpCircle className="w-4 h-4" />} title="Windows & dock bar">
+              <Sub>v5.8.0: on a computer every part of the app is a window, like FL Studio.</Sub>
+              <Step n={1}>Each window (Project Overview, Work, Price Database) has a title bar. <strong>−</strong> minimises it to the <strong>dock bar</strong> at the bottom.</Step>
+              <Step n={2}><strong>▢ Maximise</strong> (or double-click the title bar) fills the app with that window. Click it again, or <strong>Restore</strong> in the dock bar, to put the others back.</Step>
+              <Step n={3}><strong>✕ Close</strong> hides Overview or Prices; reopen them from the dock bar.</Step>
+              <R l="Dock bar" d="Overview · BOQ · Take-Off · Drawings · Prices · Notes · Calc. Lit = open, glowing dot = minimised, grey = closed. BOQ, Take-Off and Drawings switch the Work window to that page." />
+              <R l="Remembered" d="Your window layout is kept on this computer, separately for desktop and laptop sizes. It never goes in a save file. Reset layout (top bar) puts it back." />
+              <Tip>The phone keeps its Section / Page drop-downs and bottom bar.</Tip>
+            </Section>
 
             {/* ── Page help & tours ── */}
             <Section icon={<HelpCircle className="w-4 h-4" />} title="Page help & tours">

@@ -351,8 +351,12 @@ export const BASICS_TOUR: TourStep[] = [
   { target: 'page-help', only: 'desktop', title: 'Page help (F1)', body: 'Opens this help for whatever page you are on: how-tos, what things mean and this tour.' },
   { target: 'nav-menu', only: 'phone', title: 'Menu', body: 'The computer\'s menu bar: File, Edit, View, Backup, Final Package, Print, Help — and "Help for this page".' },
   { target: ['final-package', 'nav-package'], title: 'Final Package', body: 'All your documents (summary, BOQ, invoice, cover, drawings…) as one PDF, ready to hand to the client.' },
-  { target: ['overview-panel', 'nav-overview'], title: 'Project Overview', body: 'The project at a glance: which estimate is showing, cost breakdown, running totals and how far each category is priced. The gear opens Project Settings.' },
-  { target: ['prices-panel', 'nav-prices'], title: 'Prices', body: 'The shared price database for every project: materials, sizes, supplier quotes and your saved links. Linked BOQ rows update when a price changes.' },
+  { target: ['overview-panel', 'dock-overview', 'nav-overview'], title: 'Project Overview', body: 'The project at a glance: which estimate is showing, cost breakdown, running totals and how far each category is priced. The gear opens Project Settings.' },
+  { target: ['prices-panel', 'dock-prices', 'nav-prices'], title: 'Prices', body: 'The shared price database for every project: materials, sizes, supplier quotes and your saved links. Linked BOQ rows update when a price changes.' },
+  { target: 'win-bar-work', only: 'desktop', title: 'Windows', body: 'Each part of the app is a window with a title bar, like FL Studio: Project Overview, Work (the page you are on — BOQ, Take-Off, Drawings…) and Price Database. Double-click a title bar to fill the app with that window, double-click again to put it back.' },
+  { target: 'win-min', only: 'desktop', title: 'Minimise', body: 'The − button tucks a window away into the dock bar at the bottom. Click it there to bring it back exactly as it was.' },
+  { target: 'win-max', only: 'desktop', title: 'Maximise / restore', body: 'Fills the app with this window and hides the others (they wait in the dock bar). Click it again, or Restore in the dock bar, to put the other windows back.' },
+  { target: 'dock', only: 'desktop', title: 'Dock bar', body: 'Every window lives here: Overview, BOQ, Take-Off, Drawings, Prices, Notes and Calc. Lit = open, a glowing dot = minimised, grey = closed. Click to open, restore or minimise. The layout is remembered on this computer (separately for desktop and laptop size) and never goes in a save file; the Reset layout button at the top puts it back.' },
   { target: 'nav-work', only: 'phone', title: 'Work', body: 'Back to the page you are working on.' },
   { target: 'phone-mode', only: 'phone', needs: 'a page you can edit', title: 'View | Edit', body: 'View shows the page like the computer (or the finished document); Edit shows big, easy-to-tap cards and forms.' },
   end('That is the whole app.'),
@@ -361,7 +365,8 @@ export const BASICS_TOUR: TourStep[] = [
 export const GLOBAL_TIPS: string[] = [
   'F1 opens this help for whatever page you are on.',
   'Numpad + or Ctrl+K searches everything — tabs, items, prices, drawings, notes. Picking a result jumps to the row and keeps it highlighted until you hover over it; Priority mode puts your chosen section (e.g. BOQ) first. Your last search is pre-filled and highlighted — press Enter to re-run it or type to replace it; recent searches can be picked, edited, removed (✕) or cleared.',
-  'Prices panel (right edge) is the shared price database.',
+  'Prices window (dock bar ▸ Prices) is the shared price database.',
+  'Windows: − minimises to the dock bar, the square maximises, ✕ closes. Double-click a title bar to maximise or restore.',
   'Export JSON (Ctrl+Shift+E) before handing the project to someone else.',
 ];
 
