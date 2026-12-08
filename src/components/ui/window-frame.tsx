@@ -9,6 +9,7 @@
 import { ReactNode, useEffect, useRef, useState } from 'react';
 import { Minus, Maximize2, Minimize2, X, Columns2 } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator, DropdownMenuLabel } from '@/components/ui/dropdown-menu';
+import { readPrefs } from '@/lib/prefs';
 import { DeskWallpaper } from '@/components/LookSettings';
 import { FRAMES, type FrameId, type Rect, type SnapZone, type WinLayout, type WindowsApi, zoneRect } from '@/lib/windows';
 
@@ -122,6 +123,7 @@ export function FloatingDesk({ layout, win, items, onActivate, empty }: {
         if (L) z = py < H * 0.2 ? 'tl' : py > H * 0.8 ? 'bl' : 'left';
         else if (R) z = py < H * 0.2 ? 'tr' : py > H * 0.8 ? 'br' : 'right';
         else if (T) z = 'top';
+        if (!readPrefs().edgeSnap) z = null;
         if (z !== zoneRef.current) { zoneRef.current = z; setZone(z); }
       } else {
         const s = d.start[d.id];

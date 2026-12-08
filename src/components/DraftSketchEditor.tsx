@@ -331,13 +331,13 @@ export function SketchCard({ sketch, index, total, onChange, onDelete, onMoveUp,
           <NudgeArrows onNudge={(dx, dy) => onChange({ position: { ...sketch.position, x: (sketch.position.x || 0) + dx, y: (sketch.position.y || 0) + dy } })}
             onCenter={() => onChange({ position: { ...sketch.position, x: 0, y: 0 } })} />
         )}
-        <div className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
           {hasSrc && (
-            <Button variant="ghost" size="sm" className="h-6 text-[10px] px-2 gap-1" onClick={onPreview}>
+            <Button variant="ghost" size="sm" className="h-6 text-[10px] px-2 gap-1 shrink-0" onClick={onPreview}>
               <Eye className="w-3 h-3" /> Preview
             </Button>
           )}
-          <Button variant="ghost" size="sm" className="h-6 text-[10px] px-2 gap-1" onClick={() => fileRef.current?.click()} disabled={uploading}>
+          <Button variant="ghost" size="sm" className="h-6 text-[10px] px-2 gap-1 shrink-0" onClick={() => fileRef.current?.click()} disabled={uploading}>
             {uploading ? <Loader2 className="w-3 h-3 animate-spin" /> : <Upload className="w-3 h-3" />}
             {hasSrc ? 'Replace' : 'Upload'}
           </Button>

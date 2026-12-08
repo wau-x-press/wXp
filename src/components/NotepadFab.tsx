@@ -6,6 +6,7 @@ import { getNotes, saveNotes, NOTES_CHANGED_EVENT, type NoteItem } from '../stor
 import { useVoiceNote, fmtDuration, type VoiceNoteResult } from '../lib/useVoiceNote';
 import { correctTranscript } from '../lib/transcriptCleanup';
 import { isMac } from '../shortcuts';
+import { duplicateNoteIds } from '../platform/rollover';
 
 export const TOGGLE_VOICE_NOTE_EVENT = 'wxp:toggle-voice-note';
 
@@ -13,8 +14,10 @@ export const TOGGLE_VOICE_NOTE_EVENT = 'wxp:toggle-voice-note';
 export function useNoteCount() {
   const [count, setCount] = useState(() => getNotes().filter(n => !n.completed).length);
   useEffect(() => {
-    const interval = setInterval(() => setCount(getNotes().filter(n => !n.completed).length), 2000);
-    return () => clearInterval(interval);
+    const update = () => setCount(getNotes().filter(n => !n.completed).length);
+    window.addEventListener(NOTES_CHANGED_EVENT, update);
+    const interval = setInterval(update, 10000);
+    return () => { window.removeEventListener(NOTES_CHANGED_EVENT, update); clearInterval(interval); };
   }, []);
   return count;
 }
@@ -110,6 +113,8 @@ export default function NotepadFab({ open, onClose, context, onMinimise }: { ope
     return () => window.removeEventListener(NOTES_CHANGED_EVENT, h);
   }, []);
   const [newText, setNewText] = useState('');
+  const [shown, setShown] = useState(50);
+  const [confirmMerge, setConfirmMerge] = useState(false);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
 
@@ -171,6 +176,7 @@ export default function NotepadFab({ open, onClose, context, onMinimise }: { ope
     if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleAdd(); }
   };
 
+  const dupIds = duplicateNoteIds(notes);
   const incomplete = notes.filter(n => !n.completed).length;
   const completed = notes.filter(n => n.completed).length;
 
@@ -274,16 +280,38 @@ export default function NotepadFab({ open, onClose, context, onMinimise }: { ope
               </div>
             ) : (
               <div className="py-0.5">
-                {notes.map(note => (
+                {notes.slice(0, shown).map(note => (
                   <NoteRow key={note.id} note={note}
                     onToggle={() => handleToggle(note.id, !note.completed)}
                     onDelete={() => handleDelete(note.id)}
                     onUpdate={(text) => handleUpdate(note.id, text)}
                   />
                 ))}
+                {notes.length > shown && (
+                  <button onClick={() => setShown(n => n + 100)} className="w-full text-[11px] text-primary py-2 hover:bg-muted/30">
+                    Show more ({notes.length - shown} hidden)
+                  </button>
+                )}
               </div>
             )}
           </div>
+
+          {/* Merge exact duplicates (asks first) */}
+          {dupIds.length > 0 && (
+            <div className="px-3 py-1.5 border-t border-border/30 shrink-0 text-[11px]" data-tour="notes-merge">
+              {!confirmMerge ? (
+                <button onClick={() => setConfirmMerge(true)} className="text-primary hover:underline">
+                  {dupIds.length} repeated {dupIds.length === 1 ? 'note' : 'notes'} found · Merge duplicates
+                </button>
+              ) : (
+                <div className="flex items-center gap-2">
+                  <span className="text-muted-foreground flex-1">Keep the oldest of each repeat and remove {dupIds.length}?</span>
+                  <button onClick={() => { const drop = new Set(dupIds); persist(notes.filter(n => !drop.has(n.id))); setConfirmMerge(false); toast.success(`${drop.size} repeated notes merged`); }} className="px-2 py-0.5 rounded bg-primary text-primary-foreground">Merge</button>
+                  <button onClick={() => setConfirmMerge(false)} className="px-2 py-0.5 rounded hover:bg-muted">Cancel</button>
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Clear completed */}
           {completed > 0 && (

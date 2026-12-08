@@ -12,13 +12,14 @@ const SKIP = /delete|remove|clear|reset|new project|discard|wipe|erase|lock all|
   await page.goto('http://127.0.0.1:4174/'); await require('./unlock.cjs')(page); await page.waitForTimeout(2000);
   await (await page.$$('input[type=file][accept=".json"]'))[0].setInputFiles(backup); await page.waitForTimeout(800);
   await page.getByRole('button', { name: /restore|import|continue|yes/i }).last().click(); await page.waitForTimeout(3000);
-  const views = [['Estimate'], ['Drawings', 'Cover Page'], ['Drawings', 'Drawing Register'], ['Drawings', '3D Draft'], ['Publish'], ['Marketing'], ['Take-Off'], ['Timber'], ['Compare'], ['Dashboard']];
+  // v6.0.2: pages are opened from the dock (stable data-tour marks), not by the pre-6.0 menu names
+  const views = [['dock-boq'], ['dock-takeoff'], ['dock-drawings'], ['dock-3dDraft'], ['dock-prices'], ['dock-overview']];
   const tried = new Set();
   const closeOverlays = async () => { for (let i = 0; i < 3; i++) { const c = page.getByRole('button', { name: /^(Close|Cancel)$/ }).first(); if (await c.isVisible().catch(() => false)) { await c.click({ timeout: 1200 }).catch(() => {}); await page.waitForTimeout(250); } } };
   const toastsNow = async () => (await page.locator('[data-sonner-toast]').allInnerTexts()).map(s => s.replace(/\n/g, ' '));
   for (const v of views) {
     await closeOverlays();
-    for (const t of v) { await page.getByText(t, { exact: true }).first().click({ timeout: 3000 }).catch(() => findings.push(`nav fail ${t}`)); await page.waitForTimeout(700); }
+    for (const t of v) { await page.locator(`[data-tour="${t}"]`).first().click({ timeout: 3000 }).catch(() => findings.push(`nav fail ${t}`)); await page.waitForTimeout(700); }
     cur = v.join('>');
     const names = await page.evaluate(() => [...document.querySelectorAll('button,[role=tab],[role=menuitem]')].filter(e => e.offsetParent !== null).map(e => (e.getAttribute('aria-label') || e.innerText || e.title || '').trim().replace(/\s+/g, ' ')).filter(Boolean));
     console.log('view', cur, names.length, 'controls', 'findings so far', findings.length);

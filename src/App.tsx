@@ -15,6 +15,7 @@ import { ADD_ITEM_EVENT } from './lib/cellNav';
 import ShortcutsGuide from './components/ShortcutsGuide';
 import PageHelpDesk from './components/PageHelpDesk';
 import LookSettings from './components/LookSettings';
+import HoverHelp from './components/HoverHelp';
 import { importSearchPriority } from './lib/searchPriority';
 import { importCalcData } from './lib/calcStore';
 import { importSearchHistory } from './lib/searchHistory';
@@ -527,7 +528,7 @@ function AppMain() {
       const merged = mergeTeamData(cur, { priceDatabase: file.priceDatabase, supplierQuotes: file.supplierQuotes, materials: file.materials });
       saveTombstones(mergeTombstones(getTombstones(), file.tombstones, { price: new Set(merged.priceDatabase.map((x: any) => x.id)), quote: new Set(merged.supplierQuotes.map((x: any) => x.id)), material: new Set(merged.materials.map((x: any) => x.id)) }));
       const fresh = newNotes(getNotes(), file.notes || [], getTombstones().note);
-      if (fresh.length) saveNotes([...getNotes(), ...fresh.map((n: any) => ({ id: `note_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`, text: n.text || '', completed: n.completed ?? false, createdAt: n.createdAt || new Date().toISOString() }))]);
+      if (fresh.length) saveNotes([...getNotes(), ...fresh.map((n: any) => ({ id: n.id || `note_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`, text: n.text || '', completed: n.completed ?? false, createdAt: n.createdAt || new Date().toISOString() }))]);
       importDescriptionLibrary(file.descriptionLibrary); importConfirmedLinks(file.confirmedLinks);
       if (merged.report.added === 0 && merged.report.updated === 0) return;
       const ns = { ...cur, priceDatabase: merged.priceDatabase, supplierQuotes: merged.supplierQuotes, materials: rebuildMaterials(merged.priceDatabase, merged.materials) };
@@ -610,7 +611,7 @@ function AppMain() {
           const newNotes = restored.notes
             .filter((n: any) => !existingTexts.has((n.text || '').trim().toLowerCase()))
             .map((n: any) => ({
-              id: `note_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+              id: n.id || `note_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
               text: n.text || '',
               completed: n.completed ?? false,
               createdAt: n.createdAt || new Date().toISOString(),
@@ -928,7 +929,7 @@ function AppMain() {
         const newNotes = restored.notes
           .filter((n: any) => !existingTexts.has((n.text || '').trim().toLowerCase()))
           .map((n: any) => ({
-            id: `note_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+            id: n.id || `note_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
             text: n.text || '',
             completed: n.completed ?? false,
             createdAt: n.createdAt || new Date().toISOString(),
@@ -1116,28 +1117,20 @@ function AppMain() {
         </AlertDialogContent>
       </AlertDialog>
 
-      {/* Weekly backup prompt banner */}
+      {/* Weekly backup prompt banner: one slim line (v6.0.2) */}
       {showBackupPrompt && (
-        <div role="status" className="fixed bottom-20 right-4 lg:bottom-24 lg:right-14 z-50 bg-card/95 backdrop-blur border border-warning/30 rounded-lg shadow-md pl-2 pr-1 py-1 flex flex-wrap items-center gap-x-2 gap-y-1.5 w-[calc(100%-2rem)] lg:w-auto max-w-md animate-in fade-in slide-in-from-bottom-1 duration-300">
-          <div className="flex items-center gap-2 flex-1 min-w-[150px]">
-            <div className="w-7 h-7 rounded-md bg-warning/10 flex items-center justify-center shrink-0">
-              <AlertTriangleIcon className="w-3.5 h-3.5 text-warning" />
-            </div>
-            <div className="min-w-0">
-              <p className="text-xs font-semibold text-foreground leading-tight">Backup overdue · 7+ days</p>
-            </div>
-          </div>
-          <div className="flex gap-1 ml-auto">
-            <Button size="sm" variant="ghost" className="text-xs h-7 px-2 text-muted-foreground" onClick={() => { setShowBackupPrompt(false); dismissBackupPrompt(); }}>
-              Dismiss
-            </Button>
-            <Button size="sm" variant="secondary" className="text-xs h-7 px-2.5 gap-1.5" onClick={() => { setShowBackupPrompt(false); handleExport(); }}>
-              <Download className="w-3.5 h-3.5" /> Export
-            </Button>
-            <Button size="sm" className="text-xs h-7 px-2.5 gap-1.5" onClick={() => { setShowBackupPrompt(false); handleBackupDrive(); }}>
-              <CloudUpload className="w-3.5 h-3.5" /> Back up
-            </Button>
-          </div>
+        <div role="status" data-tour="backup-banner" className="fixed bottom-[3.75rem] left-2 right-2 lg:left-auto lg:bottom-6 lg:right-14 z-50 bg-card/95 backdrop-blur border border-warning/30 rounded-full shadow-md pl-3 pr-1 h-9 flex items-center gap-2 lg:max-w-sm animate-in fade-in slide-in-from-bottom-1 duration-300">
+          <AlertTriangleIcon className="w-3.5 h-3.5 text-warning shrink-0" />
+          <p className="text-xs font-semibold text-foreground leading-tight flex-1 truncate">Backup overdue</p>
+          <Button size="sm" variant="ghost" className="text-xs h-7 px-2 text-muted-foreground" title="Hide this for 7 days" onClick={() => { setShowBackupPrompt(false); dismissBackupPrompt(); }}>
+            Later
+          </Button>
+          <Button size="sm" variant="secondary" className="text-xs h-7 px-2 gap-1 rounded-full" title="Export a save file" aria-label="Export" onClick={() => { setShowBackupPrompt(false); handleExport(); }}>
+            <Download className="w-3.5 h-3.5" /><span className="hidden sm:inline">Export</span>
+          </Button>
+          <Button size="sm" className="text-xs h-7 px-2.5 gap-1 rounded-full" onClick={() => { setShowBackupPrompt(false); handleBackupDrive(); }}>
+            <CloudUpload className="w-3.5 h-3.5" /> Back up
+          </Button>
         </div>
       )}
 
@@ -1241,6 +1234,7 @@ function AppMain() {
       {finalPackageOpen && <Suspense fallback={null}><FinalPackageView state={state} onChange={update} onClose={() => setFinalPackageOpen(false)} /></Suspense>}
       <Toaster />
       <LookSettings />
+      <HoverHelp />
     </div>
   );
 }
@@ -1740,7 +1734,7 @@ function ArchiveBrowserDialog({ open, onOpenChange, currentState, onRestore }: {
         const newNotes = restored.notes
           .filter((n: any) => !existingTexts.has((n.text || '').trim().toLowerCase()))
           .map((n: any) => ({
-            id: `note_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+            id: n.id || `note_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
             text: n.text || '',
             completed: n.completed ?? false,
             createdAt: n.createdAt || new Date().toISOString(),

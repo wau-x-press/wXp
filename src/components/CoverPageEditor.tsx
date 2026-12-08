@@ -434,9 +434,9 @@ function MobileCoverEditor(props: Props) {
 
   return (
     <Tabs value={tab} onValueChange={setTab} className="flex flex-col">
-      <TabsList className="mx-3 mt-3 grid grid-cols-2" data-tour="cover-preview">
-        <TabsTrigger value="preview" className="gap-1.5"><Eye className="w-3.5 h-3.5" /> Tap the page</TabsTrigger>
-        <TabsTrigger value="edit" className="gap-1.5"><Pencil className="w-3.5 h-3.5" /> List</TabsTrigger>
+      <TabsList className="mx-3 mt-3 grid grid-cols-2 h-auto" data-tour="cover-preview">
+        <TabsTrigger value="preview" className="gap-1.5 whitespace-nowrap min-w-0"><Eye className="w-3.5 h-3.5 shrink-0" /> Tap the page</TabsTrigger>
+        <TabsTrigger value="edit" className="gap-1.5 whitespace-nowrap min-w-0"><Pencil className="w-3.5 h-3.5 shrink-0" /> List</TabsTrigger>
       </TabsList>
       <TabsContent value="preview" className="p-3 space-y-2">
         <ScaledCover state={state} onAreaClick={tapArea} onRenderChange={c.setRender} />

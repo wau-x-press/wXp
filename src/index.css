@@ -689,12 +689,12 @@ input.wxp-cell-input:focus-visible { outline: none; }
   .boq-table tbody tr.row-complete:hover,
   div.row-complete {
     background-color: hsl(var(--row-complete));
-    box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.07), 0 2px 4px hsl(0 0% 0% / 0.55);
+    box-shadow: inset 0 1px 0 hsl(var(--foreground) / 0.07), 0 2px 4px hsl(var(--foreground) / 0.18);
     position: relative;
   }
   .boq-table tbody tr.row-complete td,
   .boq-table tbody tr.row-complete input,
-  div.row-complete { color: hsl(0 0% 100%); font-weight: 700; }
+  div.row-complete { color: hsl(var(--foreground)); font-weight: 700; }
   .boq-table tbody tr.row-off,
   div.row-off { opacity: 0.38; }
   .boq-table tbody tr.row-off td { color: hsl(var(--muted-foreground)); }
@@ -935,3 +935,13 @@ html[data-text]:not([data-text="m"]) input, html[data-text]:not([data-text="m"])
 /* Spacing (Look settings) — table rows */
 html[data-spacing="compact"] tbody td { padding-top: 1px !important; padding-bottom: 1px !important; }
 html[data-spacing="roomy"] tbody td { padding-top: 7px !important; padding-bottom: 7px !important; }
+
+/* v6.0.2: toasts follow the Look settings (colour, corners, a coloured edge by kind) */
+.wxp-toast { border-left-width: 3px; font-size: 0.8125rem; }
+.wxp-toast[data-type="success"] { border-left-color: hsl(var(--success)); }
+.wxp-toast[data-type="error"] { border-left-color: hsl(var(--destructive)); }
+.wxp-toast[data-type="warning"] { border-left-color: hsl(var(--warning)); }
+.wxp-toast[data-type="info"] { border-left-color: hsl(var(--info)); }
+.wxp-toast { animation: wxp-toast-in 180ms ease-out; }
+@keyframes wxp-toast-in { from { transform: translateY(6px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .wxp-toast { animation: none; } }

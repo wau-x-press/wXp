@@ -134,7 +134,7 @@ export default function Header(props: HeaderProps) {
         <DropdownMenu>
           <DropdownMenuTrigger className={menuBtn}><Eye className="w-3.5 h-3.5 text-primary" />View</DropdownMenuTrigger>
           <DropdownMenuContent align="start" className="min-w-[220px]">
-            <DropdownMenuItem onClick={() => window.dispatchEvent(new Event(OPEN_LOOK_EVENT))} className="gap-2 text-xs"><Palette className="w-3.5 h-3.5 text-primary" /> Look settings…</DropdownMenuItem>
+            <DropdownMenuItem onClick={() => window.dispatchEvent(new Event(OPEN_LOOK_EVENT))} className="gap-2 text-xs"><Palette className="w-3.5 h-3.5 text-primary" /> Preferences…</DropdownMenuItem>
             <DropdownMenuItem onClick={() => { resetView(); toast.success('View reset — every window is back in place'); }} className="gap-2 text-xs justify-between">
               <span className="flex items-center gap-2"><RotateCcw className="w-3.5 h-3.5 text-primary" /> Reset view</span><span className="text-[10px] text-muted-foreground">Ctrl+Alt+0</span>
             </DropdownMenuItem>
@@ -288,7 +288,7 @@ export default function Header(props: HeaderProps) {
               <HelpCircle className="w-3.5 h-3.5" /> Page help
             </Button>
           )}
-          <button onClick={() => window.dispatchEvent(new Event(OPEN_LOOK_EVENT))} className="relative p-1.5 rounded-md hover:bg-accent/50 transition-colors" aria-label="Look settings" title="Look settings: theme, colour, text size, wallpaper" data-tour="look-open">
+          <button onClick={() => window.dispatchEvent(new Event(OPEN_LOOK_EVENT))} className="relative p-1.5 rounded-md hover:bg-accent/50 transition-colors" aria-label="Preferences" title="Preferences: look, hover help, windows" data-tour="look-open">
             <Palette className="w-3.5 h-3.5 text-primary" />
           </button>
           <button onClick={onOpenShortcuts} className="relative p-1.5 rounded-md hover:bg-accent/50 transition-colors" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)">

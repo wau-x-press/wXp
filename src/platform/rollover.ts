@@ -109,19 +109,35 @@ export function mergeDatabase(
 }
 
 /** Notes: matched by their text; deleted ones stay deleted. Returns only the notes that are new. */
-export function newNotes(existing: { id?: string; text?: string }[], incoming: any[], tomb: Record<string, string>, honourTombstones = true) {
-  // A note is "already here" when its id is here; notes without an id are matched by their text.
-  // (Two notes may say the same thing on purpose, so text alone never hides a note that has its own id.)
+export function newNotes(existing: { id?: string; text?: string; createdAt?: string }[], incoming: any[], tomb: Record<string, string>, honourTombstones = true) {
+  // A note is "already here" when its id is here, or when the same text with the same creation time is here
+  // (older versions re-numbered notes on every import, so the id alone is not enough).
+  // Two notes may say the same thing on purpose, so text alone never hides a note that has its own id.
   const ids = new Set(existing.map(n => n?.id).filter(Boolean));
   const have = new Set(existing.map(n => noteKey(n?.text || '')));
+  const stamped = new Set(existing.map(n => noteKey(n?.text || '') + '|' + (n?.createdAt || '')));
   const out: any[] = [];
   for (const n of incoming || []) {
     const k = noteKey(n?.text || '');
     if (!k || (honourTombstones && tomb[k])) continue;
-    if (n?.id ? ids.has(n.id) : have.has(k)) continue;
-    if (n?.id) ids.add(n.id); have.add(k); out.push(n);
+    const sk = k + '|' + (n?.createdAt || '');
+    if (n?.id ? (ids.has(n.id) || (n.createdAt && stamped.has(sk))) : have.has(k)) continue;
+    if (n?.id) ids.add(n.id);
+    have.add(k); stamped.add(sk); out.push(n);
   }
   return out;
+}
+
+/** Notes that repeat an earlier note exactly (same text, same done-state). Keeps the oldest of each group. Returns the ids to drop. */
+export function duplicateNoteIds(notes: { id: string; text?: string; completed?: boolean; createdAt?: string }[]): string[] {
+  const sorted = [...notes].sort((a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || '')));
+  const seen = new Set<string>(); const drop: string[] = [];
+  for (const n of sorted) {
+    const k = noteKey(n.text || '') + '|' + (n.completed ? 1 : 0);
+    if (!noteKey(n.text || '')) continue;
+    if (seen.has(k)) drop.push(n.id); else seen.add(k);
+  }
+  return drop;
 }
 
 /**

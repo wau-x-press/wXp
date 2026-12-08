@@ -1,5 +1,5 @@
 import { useRef, useEffect, useCallback, useState } from 'react';
-import { Eraser, PenTool, Check, RotateCw, X, Loader2 } from 'lucide-react';
+import { Eraser, PenTool, Check, RotateCw, RotateCcw, X, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useUpload } from '@/platform/upload';
 import { toast } from 'sonner';
@@ -27,6 +27,22 @@ export default function SignaturePad({ value, onChange }: Props) {
     }
   };
 
+  // Fix a signature that was saved sideways: turn it a quarter turn and save it again
+  const turnSaved = async () => {
+    if (!value) return;
+    try {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      await new Promise<void>((res, rej) => { img.onload = () => res(); img.onerror = () => rej(new Error('load')); img.src = value; });
+      const c = document.createElement('canvas');
+      c.width = img.height; c.height = img.width;
+      const ctx = c.getContext('2d')!;
+      ctx.translate(c.width / 2, c.height / 2); ctx.rotate(Math.PI / 2);
+      ctx.drawImage(img, -img.width / 2, -img.height / 2);
+      await handleAccept(c.toDataURL('image/png'));
+    } catch { toast.warning('Could not turn this signature. Sign again with Edit Signature.'); }
+  };
+
   return (
     <div className="space-y-3">
       {isUploading ? (
@@ -51,6 +67,11 @@ export default function SignaturePad({ value, onChange }: Props) {
         <PenTool className="w-4 h-4" />
         {value ? 'Edit Signature' : 'Tap to Sign'}
       </Button>
+      {value && (
+        <Button variant="ghost" size="sm" className="w-full gap-2 text-muted-foreground" onClick={turnSaved} data-tour="signature-turn">
+          <RotateCcw className="w-3.5 h-3.5 scale-x-[-1]" /> Turn signature a quarter turn
+        </Button>
+      )}
 
       {modalOpen && (
         <SignatureModal
@@ -242,6 +263,11 @@ function SignatureModal({ initialValue, onAccept, onClose }: { initialValue: str
     tmpCanvas.height = cropH;
     const tmpCtx = tmpCanvas.getContext('2d')!;
     tmpCtx.putImageData(cropped, 0, 0);
+
+    // Phone held upright (tall pad): the person turns the phone sideways to sign, so the picture is turned back.
+    // Wide pad (computer, laptop, phone already sideways): the signature is already the right way up.
+    const tallPad = (containerRef.current?.getBoundingClientRect().height || 0) > (containerRef.current?.getBoundingClientRect().width || 0);
+    if (!tallPad) { onAccept(tmpCanvas.toDataURL('image/png')); return; }
 
     const outCanvas = document.createElement('canvas');
     outCanvas.width = cropH;

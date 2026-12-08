@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Slider } from '@/components/ui/slider';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
+import { usePrefs, writePrefs, resetPrefs } from '@/lib/prefs';
 import { OPEN_LOOK_EVENT, useLook, writeLook, resetLook, setWallpaperPicture, readWallpaperPicture, wallpaperCss, type Theme, type Accent, type TextSize, type Spacing, type Wallpaper } from '@/lib/look';
 
 const THEMES: { id: Theme; label: string; note: string; bg: string; card: string; fg: string }[] = [
@@ -40,6 +41,7 @@ function Section({ title, children, tour }: { title: string; children: React.Rea
 export default function LookSettings() {
   const [open, setOpen] = useState(false);
   const look = useLook();
+  const prefs = usePrefs();
   const fileRef = useRef<HTMLInputElement>(null);
   const [pic, setPic] = useState<string | null>(null);
   useEffect(() => {
@@ -54,8 +56,8 @@ export default function LookSettings() {
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto" data-tour="look-dialog">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2"><Palette className="w-5 h-5 text-primary" /> Look settings</DialogTitle>
-          <DialogDescription>How wXp looks on this device. Changes show straight away and never go in a save file.</DialogDescription>
+          <DialogTitle className="flex items-center gap-2"><Palette className="w-5 h-5 text-primary" /> Preferences</DialogTitle>
+          <DialogDescription>How wXp looks and behaves on this device. Changes show straight away and never go in a save file.</DialogDescription>
         </DialogHeader>
         <div className="space-y-5">
           <Section title="Theme" tour="look-theme">
@@ -120,8 +122,25 @@ export default function LookSettings() {
                 <Slider value={[look.blur]} min={0} max={24} step={1} onValueChange={v => writeLook({ blur: v[0] })} aria-label="Blur the wallpaper" /></label>
             </div>
           </Section>
+          <Section title="Help" tour="prefs-help">
+            <div className="flex gap-1.5">
+              {[{ ms: 0, label: 'Off' }, { ms: 300, label: 'Quick' }, { ms: 500, label: 'Normal' }, { ms: 1000, label: 'Slow' }].map(o => (
+                <button key={o.ms} type="button" className={seg(prefs.hoverHelpMs === o.ms)} aria-pressed={prefs.hoverHelpMs === o.ms} onClick={() => writePrefs({ hoverHelpMs: o.ms })}>{o.label}</button>
+              ))}
+            </div>
+            <p className="text-[11px] text-muted-foreground">Hover help: rest the pointer on a heading or button and a small card says what it is. Computer only.</p>
+          </Section>
+          <Section title="Windows" tour="prefs-windows">
+            <label className="flex items-center justify-between gap-3 text-xs">
+              <span>Snap a window when I drop it on a screen edge</span>
+              <button type="button" role="switch" aria-checked={prefs.edgeSnap} onClick={() => writePrefs({ edgeSnap: !prefs.edgeSnap })}
+                className={`h-6 w-11 rounded-full border transition-colors ${prefs.edgeSnap ? 'bg-primary border-primary' : 'bg-muted border-border'}`}>
+                <span className={`block h-4 w-4 rounded-full bg-background transition-transform ${prefs.edgeSnap ? 'translate-x-6' : 'translate-x-1'}`} />
+              </button>
+            </label>
+          </Section>
           <div className="flex justify-between items-center pt-1 border-t border-border/60">
-            <Button variant="ghost" size="sm" className="h-8 text-xs gap-1.5" onClick={() => { resetLook(); toast.success('Back to the default look'); }}><RotateCcw className="w-3.5 h-3.5" /> Default look</Button>
+            <Button variant="ghost" size="sm" className="h-8 text-xs gap-1.5" onClick={() => { resetLook(); resetPrefs(); toast.success('Back to the default look and preferences'); }}><RotateCcw className="w-3.5 h-3.5" /> Default look</Button>
             <Button size="sm" className="h-8" onClick={() => setOpen(false)}>Done</Button>
           </div>
         </div>

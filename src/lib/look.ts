@@ -67,17 +67,23 @@ export function readWallpaperPicture(): string | null {
   try { return kv.getItem(PIC_KEY); } catch { return null; }
 }
 
-/** Shrink a picture to at most 1920 px wide (JPEG) and keep it as the custom wallpaper. */
+/** Keep the wallpaper picture exactly as it is (full quality; scaled only by CSS).
+ *  Only a very large file (over 12 MB) is reduced, to 4K at high quality, so storage and phones stay fast. */
 export async function setWallpaperPicture(file: File): Promise<void> {
-  const url = URL.createObjectURL(file);
-  try {
-    const img = await new Promise<HTMLImageElement>((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
-    const scale = Math.min(1, 1920 / Math.max(img.naturalWidth, img.naturalHeight));
-    const c = document.createElement('canvas');
-    c.width = Math.max(1, Math.round(img.naturalWidth * scale)); c.height = Math.max(1, Math.round(img.naturalHeight * scale));
-    c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height);
-    kv.setItem(PIC_KEY, c.toDataURL('image/jpeg', 0.82));
-  } finally { URL.revokeObjectURL(url); }
+  const readAsUrl = (f: Blob) => new Promise<string>((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result)); r.onerror = () => rej(r.error); r.readAsDataURL(f); });
+  if (file.size <= 12 * 1024 * 1024) {
+    kv.setItem(PIC_KEY, await readAsUrl(file));
+  } else {
+    const url = URL.createObjectURL(file);
+    try {
+      const img = await new Promise<HTMLImageElement>((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+      const scale = Math.min(1, 3840 / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(img.naturalWidth * scale)); c.height = Math.max(1, Math.round(img.naturalHeight * scale));
+      c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height);
+      kv.setItem(PIC_KEY, c.toDataURL('image/jpeg', 0.95));
+    } finally { URL.revokeObjectURL(url); }
+  }
   writeLook({ wallpaper: 'custom' });
 }
 

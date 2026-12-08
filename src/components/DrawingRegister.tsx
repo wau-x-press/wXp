@@ -310,7 +310,7 @@ export default function DrawingRegister({ drawings, onChange, onPrintSheet, proj
       <div className="flex items-start justify-between gap-2 flex-wrap">
         <div>
           <h3 className="text-sm font-bold text-foreground">Drawing Register</h3>
-          <p className="text-[11px] text-black">{drawings.length} drawing{drawings.length === 1 ? '' : 's'} · {withFiles.length} with files · Upload → Adjust → Title block → Print</p>
+          <p className="text-[11px] text-muted-foreground">{drawings.length} drawing{drawings.length === 1 ? '' : 's'} · {withFiles.length} with files · Upload → Adjust → Title block → Print</p>
         </div>
         <div className="flex items-center gap-1.5 flex-wrap">
           <Button size="sm" className="h-8 gap-1.5 text-xs" onClick={() => bulkRef.current?.click()} disabled={bulkUploading} data-tour="drawings-upload">

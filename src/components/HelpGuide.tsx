@@ -138,6 +138,15 @@ const Sub = ({ children }: { children: React.ReactNode }) => (
 
 /* What's New — newest first. One short line each. Add a line with every update. */
 const WHATS_NEW: { v: string; items: string[] }[] = [
+  { v: '6.0.2', items: [
+    'Notepad: fixed notes being copied again every time a saved database was read (it could pile up to hundreds of repeats). A "Merge duplicates" line appears at the bottom of the Notepad when repeats exist; it asks first, keeps the oldest of each and never touches different notes. The list now shows 50 at a time, so a long list stays fast.',
+    'Signature: a signature drawn on a computer or a wide pad is no longer saved sideways. An already-saved sideways one can be turned with "Turn signature a quarter turn".',
+    'Light theme: locked BOQ rows are readable. Backup reminder is one slim line (Later / Export / Back up). 3D Draft Preview and Replace buttons no longer overlap on a phone. Cover page View/Edit switch fits. Drawing Register subtitle is readable in the dark theme.',
+    'All pop-ups follow your Look: toasts (short messages) and dialogs use the theme colours, rounded corners, a coloured edge by kind and matching icons, in Light too.',
+    'Preferences (the palette button, formerly Look settings): now also holds Help (hover help delay: Off / Quick / Normal / Slow) and Windows (edge snapping on or off), with Reset. Every new setting goes here from now on.',
+    'Hover help: rest the pointer on a button or heading for about half a second and a small card explains it. Computer only.',
+    'Wallpaper: your own picture is kept as it is (full quality); only a file over 12 MB is reduced, to 4K.',
+  ] },
   { v: '6.0.1', items: [
     'Smoother windows: while you drag a window it slides as one piece, and while you resize, an outline shows the new size. The pages inside (3D, drawings, BOQ) redraw once when you let go, so snapping no longer freezes the app.',
     'The old "Save Zite images into wXp" item is gone from the File menu. If a project still has pictures from the old Zite app, the Overview\'s What\'s left list shows a Fix button for them.',
