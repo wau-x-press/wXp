@@ -8,9 +8,13 @@ import { rescueRemoteImages, rescueFromFiles, scanRemoteImages, type RescueResul
 export const OPEN_RESCUE_IMAGES_EVENT = 'wxp:open-rescue-images';
 export const openRescueImages = () => window.dispatchEvent(new Event(OPEN_RESCUE_IMAGES_EVENT));
 
-/** File ▸ "Save Zite images into wXp…" — see platform/rescueImages.ts. */
+/** "Fix old Zite pictures" — v6.0.1: no longer in the File menu; offered only from the Overview's
+ * What's left list while saved data still points at Zite. See platform/rescueImages.ts. */
+export const RESCUE_DONE_EVENT = 'wxp:rescue-done';
+
 export default function RescueImagesDialog() {
   const [open, setOpen] = useState(false);
+  const setOpenAndTell = (v: boolean) => { setOpen(v); if (!v) window.dispatchEvent(new Event(RESCUE_DONE_EVENT)); };
   const [count, setCount] = useState(0);
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState({ done: 0, total: 0 });
@@ -38,7 +42,7 @@ export default function RescueImagesDialog() {
   };
 
   return (
-    <Dialog open={open} onOpenChange={o => { if (!busy) setOpen(o); }}>
+    <Dialog open={open} onOpenChange={o => { if (!busy) setOpenAndTell(o); }}>
       <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2"><ImageDown className="w-4 h-4" /> Save Zite images into wXp</DialogTitle>

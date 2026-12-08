@@ -7,7 +7,8 @@ const [,, backup, out] = process.argv;
   await (await page.$$('input[type=file][accept=".json"]'))[0].setInputFiles(backup); await page.waitForTimeout(800);
   await page.getByRole('button', { name: /restore|import|continue|yes/i }).last().click(); await page.waitForTimeout(3000);
   // rescue dialog
-  await page.getByText('File', { exact: true }).first().click(); await page.getByText('Save Zite images into wXp').click(); await page.waitForTimeout(500);
+  // v6.0.1: no longer in the File menu (offered from the Overview's What's left list when needed)
+  await page.evaluate(() => window.dispatchEvent(new Event('wxp:open-rescue-images'))); await page.waitForTimeout(500);
   console.log('rescue dialog text:', (await page.locator('[role=dialog]').innerText()).replace(/\n+/g, ' | ').slice(0, 300));
   await page.screenshot({ path: out + '/s2-01-rescue.png' }); await page.keyboard.press('Escape');
   // prices side panel

@@ -1560,9 +1560,9 @@ function DesktopLayout({ state, onChange, onPrintSheet, highlightedItemId, onOpe
           <DropdownMenuContent align="end" side="top" className="min-w-[220px]">
             <DropdownMenuLabel className="text-[10px] uppercase tracking-wider text-muted-foreground">Two pages side by side</DropdownMenuLabel>
             <DropdownMenuItem data-tour="pair-takeoff-boq" onClick={() => pair('takeoff', 'boq')} className="text-xs gap-2"><Ruler className="w-3.5 h-3.5" /> Take-Off + BOQ</DropdownMenuItem>
-            <DropdownMenuItem onClick={() => pair('3dDraft', 'drawings')} className="text-xs gap-2"><Box className="w-3.5 h-3.5" /> 3D Draft + Drawings</DropdownMenuItem>
-            <DropdownMenuItem onClick={() => pair('drawings', 'takeoff')} className="text-xs gap-2"><Layers className="w-3.5 h-3.5" /> Drawings + Take-Off</DropdownMenuItem>
-            <DropdownMenuItem onClick={() => { pair('boq', 'boq'); openBeside('prices', readLayout(size).active); }} className="text-xs gap-2"><Database className="w-3.5 h-3.5" /> BOQ + Prices</DropdownMenuItem>
+            <DropdownMenuItem data-tour="pair-3d-drawings" onClick={() => pair('3dDraft', 'drawings')} className="text-xs gap-2"><Box className="w-3.5 h-3.5" /> 3D Draft + Drawings</DropdownMenuItem>
+            <DropdownMenuItem data-tour="pair-drawings-takeoff" onClick={() => pair('drawings', 'takeoff')} className="text-xs gap-2"><Layers className="w-3.5 h-3.5" /> Drawings + Take-Off</DropdownMenuItem>
+            <DropdownMenuItem data-tour="pair-boq-prices" onClick={() => { pair('boq', 'boq'); openBeside('prices', readLayout(size).active); }} className="text-xs gap-2"><Database className="w-3.5 h-3.5" /> BOQ + Prices</DropdownMenuItem>
             <DropdownMenuSeparator />
             <p className="px-2 py-1.5 text-[10px] text-muted-foreground leading-snug max-w-[220px]">Or drag any window's title bar to the left or right edge of the screen.</p>
           </DropdownMenuContent>

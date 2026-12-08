@@ -30,9 +30,12 @@ const MIN_W_PX = 260;
 const MIN_H_PX = 150;
 const EDGE_PX = 10;
 
+// v6.0.1: a drag never re-renders the pages inside the windows (that froze slower PCs with 3D +
+// Drawings open). Moving slides the window with a CSS transform; resizing shows an outline. The
+// pages lay themselves out once, when the mouse is let go. Pointer moves are handled once per frame.
 type Drag =
-  | { kind: 'move'; id: FrameId; sx: number; sy: number; start: Rect; desk: DOMRect; moved: boolean; wasMax: boolean }
-  | { kind: 'resize'; id: FrameId; dir: string; sx: number; sy: number; start: Record<FrameId, Rect>; desk: DOMRect; partners: { id: FrameId; edge: 'e' | 'w' | 'n' | 's' }[] };
+  | { kind: 'move'; id: FrameId; sx: number; sy: number; start: Rect; desk: DOMRect; moved: boolean; wasMax: boolean; last?: Rect }
+  | { kind: 'resize'; id: FrameId; dir: string; sx: number; sy: number; start: Record<FrameId, Rect>; desk: DOMRect; partners: { id: FrameId; edge: 'e' | 'w' | 'n' | 's' }[]; last?: Partial<Record<FrameId, Rect>> };
 
 const near = (a: number, b: number) => Math.abs(a - b) < 0.008;
 const overlap = (a0: number, a1: number, b0: number, b1: number) => Math.min(a1, b1) - Math.max(a0, b0) > 0.04;
@@ -45,9 +48,12 @@ export function FloatingDesk({ layout, win, items, onActivate, empty }: {
 }) {
   const deskRef = useRef<HTMLDivElement>(null);
   const drag = useRef<Drag | null>(null);
-  const [live, setLive] = useState<Partial<Record<FrameId, Rect>> | null>(null);
   const [zone, setZone] = useState<SnapZone | null>(null);
   const [dragging, setDragging] = useState<'move' | string | null>(null);
+  const slotEls = useRef<Partial<Record<FrameId, HTMLDivElement | null>>>({});
+  const ghostEls = useRef<Partial<Record<FrameId, HTMLDivElement | null>>>({});
+  const frame = useRef(0);
+  const pending = useRef<PointerEvent | null>(null);
   const shownIds = items.map(i => i.id);
 
   const startMove = (id: FrameId, e: React.PointerEvent) => {
@@ -75,7 +81,16 @@ export function FloatingDesk({ layout, win, items, onActivate, empty }: {
   };
 
   useEffect(() => {
-    const move = (e: PointerEvent) => {
+    const pct = (v: number) => `${(v * 100).toFixed(3)}%`;
+    const showGhosts = (rects: Partial<Record<FrameId, Rect>> | null) => {
+      for (const id of FRAMES) {
+        const g = ghostEls.current[id]; if (!g) continue;
+        const q = rects?.[id];
+        if (!q) { g.style.display = 'none'; continue; }
+        Object.assign(g.style, { display: 'block', left: pct(q.x), top: pct(q.y), width: pct(q.w), height: pct(q.h) });
+      }
+    };
+    const step = (e: PointerEvent) => {
       const d = drag.current;
       if (!d) return;
       const W = d.desk.width || 1, H = d.desk.height || 1;
@@ -90,22 +105,24 @@ export function FloatingDesk({ layout, win, items, onActivate, empty }: {
             // Pull a maximised window off: it keeps its normal size, centred under the pointer
             const px = (d.sx - d.desk.left) / W;
             d.start = { ...d.start, x: Math.min(1 - d.start.w, Math.max(0, px - d.start.w / 2)), y: 0 };
-            win.toggleMax(d.id);
+            win.setRect(d.id, d.start);
+            return;
           }
         }
         const q = d.start;
         const x = Math.min(1 - q.w, Math.max(0, q.x + dx));
         const y = Math.min(Math.max(0, 1 - q.h), Math.max(0, q.y + dy));
-        setLive({ [d.id]: { ...q, x, y } });
+        d.last = { ...q, x, y };
+        const el = slotEls.current[d.id];
+        if (el) el.style.transform = `translate(${(x - q.x) * W}px, ${(y - q.y) * H}px)`;
         // Snap zones: the pointer on a screen edge
         const px = e.clientX - d.desk.left, py = e.clientY - d.desk.top;
-        const L = px <= EDGE_PX, R = px >= W - EDGE_PX, T = py <= EDGE_PX, B = py >= H - EDGE_PX;
+        const L = px <= EDGE_PX, R = px >= W - EDGE_PX, T = py <= EDGE_PX;
         let z: SnapZone | null = null;
         if (L) z = py < H * 0.2 ? 'tl' : py > H * 0.8 ? 'bl' : 'left';
         else if (R) z = py < H * 0.2 ? 'tr' : py > H * 0.8 ? 'br' : 'right';
         else if (T) z = 'top';
-        else if (B) z = null;
-        setZone(z);
+        if (z !== zoneRef.current) { zoneRef.current = z; setZone(z); }
       } else {
         const s = d.start[d.id];
         let { x, y, w, h } = s;
@@ -122,31 +139,37 @@ export function FloatingDesk({ layout, win, items, onActivate, empty }: {
           if (p.edge === 'n') { const bottom = q.y + q.h; const ny = Math.min(bottom - minH, y + h); next[p.id] = { ...q, y: ny, h: bottom - ny }; }
           if (p.edge === 's') { const nh = Math.max(minH, y - q.y); next[p.id] = { ...q, h: nh }; }
         }
-        setLive(next);
+        d.last = next;
+        showGhosts(next);
       }
+    };
+    const move = (e: PointerEvent) => {
+      if (!drag.current) return;
+      pending.current = e;
+      if (!frame.current) frame.current = requestAnimationFrame(() => { frame.current = 0; const ev = pending.current; pending.current = null; if (ev) step(ev); });
     };
     const up = () => {
       const d = drag.current;
+      if (!d) return;
+      if (frame.current) { cancelAnimationFrame(frame.current); frame.current = 0; }
+      if (pending.current) { step(pending.current); pending.current = null; }
       drag.current = null;
       setDragging(null);
-      setLive(cur => {
-        if (d && cur) {
-          if (d.kind === 'move' && d.moved) {
-            const z = zoneRef.current;
-            if (z) win.snap(d.id, z); else win.setRect(d.id, cur[d.id]!);
-          } else if (d.kind === 'resize') win.setRects(cur);
-        }
-        return null;
-      });
-      setZone(null);
+      showGhosts(null);
+      if (d.kind === 'move' && d.moved) {
+        const el = slotEls.current[d.id];
+        if (el) el.style.transform = '';
+        const z = zoneRef.current;
+        if (z) win.snap(d.id, z); else if (d.last) win.setRect(d.id, d.last);
+      } else if (d.kind === 'resize' && d.last) win.setRects(d.last);
+      zoneRef.current = null; setZone(null);
     };
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
     window.addEventListener('pointercancel', up);
-    return () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); };
+    return () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); if (frame.current) cancelAnimationFrame(frame.current); frame.current = 0; };
   }, [layout, win]); // eslint-disable-line react-hooks/exhaustive-deps
   const zoneRef = useRef<SnapZone | null>(null);
-  zoneRef.current = zone;
 
   const pct = (v: number) => `${(v * 100).toFixed(3)}%`;
   const preview = zone ? (zone === 'top' ? zoneRect('full') : zoneRect(zone)) : null;
@@ -158,10 +181,10 @@ export function FloatingDesk({ layout, win, items, onActivate, empty }: {
       <DeskWallpaper />
       {order.map(it => {
         const maxed = layout.max === it.id;
-        const q = maxed ? { x: 0, y: 0, w: 1, h: 1 } : (live?.[it.id] || layout.rect[it.id]);
+        const q = maxed ? { x: 0, y: 0, w: 1, h: 1 } : layout.rect[it.id];
         const zi = maxed ? 60 : 10 + layout.z.indexOf(it.id);
         return (
-          <div key={it.id} className="absolute p-[3px]" data-win-slot={it.id}
+          <div key={it.id} ref={el => { slotEls.current[it.id] = el; }} className="absolute p-[3px]" data-win-slot={it.id}
             style={{ left: pct(q.x), top: pct(q.y), width: pct(q.w), height: pct(q.h), zIndex: zi }}
             onPointerDownCapture={() => onActivate(it.id)}>
             <WindowFrame id={it.id} title={it.title} icon={it.icon} right={it.right} tour={it.tour} active={it.active}
@@ -188,6 +211,10 @@ export function FloatingDesk({ layout, win, items, onActivate, empty }: {
         );
       })}
       {items.length === 0 && empty}
+      {/* Resize outlines (shown while a border is dragged; the windows follow when the mouse is let go) */}
+      {FRAMES.map(id => (
+        <div key={'ghost-' + id} ref={el => { ghostEls.current[id] = el; }} data-win-ghost={id} className="absolute pointer-events-none rounded-xl border-2 border-primary/80 bg-primary/10" style={{ display: 'none', zIndex: 92 }} />
+      ))}
       {preview && (
         <div className="absolute pointer-events-none rounded-xl border-2 border-primary/70 bg-primary/15 transition-all duration-100" style={{ left: pct(preview.x), top: pct(preview.y), width: pct(preview.w), height: pct(preview.h), zIndex: 90 }} />
       )}

@@ -1,7 +1,6 @@
 import { RotateCcw } from 'lucide-react';
 import { resetView } from '@/lib/resetView';
 import { OPEN_LOOK_EVENT } from '@/lib/look';
-import { openRescueImages } from './RescueImagesDialog';
 import { openProjectsFolder } from './ProjectsFolderDialog';
 import { checkForUpdate, APP_VERSION } from '@/platform/updates';
 import { toast } from 'sonner';
@@ -111,7 +110,6 @@ export default function Header(props: HeaderProps) {
             <DropdownMenuItem onClick={onExport} className="gap-2 text-xs"><Download className="w-3.5 h-3.5" /> Export JSON</DropdownMenuItem>
             <DropdownMenuItem onClick={() => fileRef.current?.click()} className="gap-2 text-xs"><Upload className="w-3.5 h-3.5" /> Import JSON</DropdownMenuItem>
             <DropdownMenuItem onClick={openProjectsFolder} className="gap-2 text-xs"><FolderOpen className="w-3.5 h-3.5" /> wXp folder (backups, projects)…</DropdownMenuItem>
-            <DropdownMenuItem onClick={openRescueImages} className="gap-2 text-xs"><Download className="w-3.5 h-3.5" /> Save Zite images into wXp…</DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={runUpdateCheck} className="gap-2 text-xs"><CheckCircle2 className="w-3.5 h-3.5" /> Check for updates (v{APP_VERSION})</DropdownMenuItem>
           </DropdownMenuContent>

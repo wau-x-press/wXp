@@ -6,8 +6,10 @@
  * Then a ring (BOQ rows priced vs not), cost per BOQ category and a "What's left" list that takes
  * you straight to each open job. Fits a narrow window and spreads out when the window is wide.
  */
-import { useMemo } from 'react';
-import { MapPin, User, Ruler, DoorOpen, Layers, CheckCircle2, ChevronRight, ListTodo, CircleDollarSign, Link2Off, ClipboardCheck, FileWarning } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { MapPin, User, Ruler, DoorOpen, Layers, CheckCircle2, ChevronRight, ListTodo, CircleDollarSign, Link2Off, ClipboardCheck, FileWarning, ImageOff } from 'lucide-react';
+import { scanRemoteImages } from '@/platform/rescueImages';
+import { openRescueImages, RESCUE_DONE_EVENT } from './RescueImagesDialog';
 import { AppState, CURRENCY_FORMAT } from '../types';
 import { computeDDT, withLabourFreight } from '../engine';
 import { computeFinalList, getOverviewSource, overviewSourceLabel, categorySubtotalFor } from '../lib/finalList';
@@ -81,6 +83,15 @@ export default function ProjectDashboard({ state, onChange }: Props) {
     return { t, rough, measured, notInBoq, errors: result?.errors.length || 0, roughStarted };
   }, [state.takeoff, state.priceDatabase, state.materials, state.costToggles, state.categories]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Pictures still pointing at the old Zite site (only shown while there are any)
+  const [oldPics, setOldPics] = useState(0);
+  useEffect(() => {
+    const scan = () => setOldPics(scanRemoteImages().length);
+    const t = setTimeout(scan, 300);
+    window.addEventListener(RESCUE_DONE_EVENT, scan);
+    return () => { clearTimeout(t); window.removeEventListener(RESCUE_DONE_EVENT, scan); };
+  }, []);
+
   const todos: Todo[] = [];
   const firstCat = (rows: { c: { id: string } }[]) => rows[0]?.c.id || state.categories[0]?.id || 'boq';
   if (!state.project.name.trim()) todos.push({ id: 'name', icon: <FileWarning />, text: 'Give the project a name and client', tone: 'info', go: () => window.dispatchEvent(new Event('wxp:show-settings')), goLabel: 'Settings' });
@@ -91,6 +102,7 @@ export default function ProjectDashboard({ state, onChange }: Props) {
   if (takeoff.notInBoq) todos.push({ id: 'toboq', icon: <ClipboardCheck />, text: `${takeoff.notInBoq} take-off row${takeoff.notInBoq > 1 ? 's are' : ' is'} not in the BOQ yet`, tone: 'warn', go: () => goPage('takeoff', 'takeoff:tab:summary'), goLabel: 'Summary' });
   if (takeoff.measured && takeoff.measured.unpriced) todos.push({ id: 'tounpriced', icon: <CircleDollarSign />, text: `${takeoff.measured.unpriced} take-off item${takeoff.measured.unpriced > 1 ? 's have' : ' has'} no price in the database`, tone: 'warn', go: () => window.dispatchEvent(new Event('wxp:show-prices')), goLabel: 'Prices' });
   if (stats.unpriced.length) todos.push({ id: 'unpriced', icon: <CircleDollarSign />, text: `${stats.unpriced.length} BOQ row${stats.unpriced.length > 1 ? 's have' : ' has'} no rate`, tone: 'warn', go: () => goPage(firstCat(stats.unpriced)), goLabel: 'Go' });
+  if (oldPics) todos.push({ id: 'zite', icon: <ImageOff />, text: `${oldPics} picture${oldPics > 1 ? 's' : ''} still point to the old Zite app`, tone: 'info', go: openRescueImages, goLabel: 'Fix' });
   if (stats.noQuote.length) todos.push({ id: 'noquote', icon: <Link2Off />, text: `${stats.noQuote.length} priced row${stats.noQuote.length > 1 ? 's are' : ' is'} not linked to a supplier quote`, tone: 'info', go: () => goPage(firstCat(stats.noQuote)), goLabel: 'Go' });
 
   const hasAreas = stats.floorArea > 0;

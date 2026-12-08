@@ -138,6 +138,11 @@ const Sub = ({ children }: { children: React.ReactNode }) => (
 
 /* What's New — newest first. One short line each. Add a line with every update. */
 const WHATS_NEW: { v: string; items: string[] }[] = [
+  { v: '6.0.1', items: [
+    'Smoother windows: while you drag a window it slides as one piece, and while you resize, an outline shows the new size. The pages inside (3D, drawings, BOQ) redraw once when you let go, so snapping no longer freezes the app.',
+    'The old "Save Zite images into wXp" item is gone from the File menu. If a project still has pictures from the old Zite app, the Overview\'s What\'s left list shows a Fix button for them.',
+    'Released as the Windows app (.exe) and the main web app: the installed wXp updates itself to 6.0.1.',
+  ] },
   { v: '6.0.0', items: [
     'New look: dark teal with rounded cards and big, clear numbers. Look settings (palette button top right, or View ▸ Look settings) change the theme (Dark teal, Light for bright sun, High contrast, Classic), accent colour, text size, table spacing and the desk wallpaper — your own picture too, with dim and blur. Kept on this device only.',
     'Free floating windows (computer): drag a title bar to move a window, drag any edge or corner to resize it. Drop it on the left or right edge to snap it to that half (corner = quarter, top = fill). Windows side by side share their border — drag it and both resize.',
