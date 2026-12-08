@@ -33,7 +33,7 @@ interface HelpGuideProps {
 /** Section titles — also indexed by Global Search (Ctrl+K). Keep in sync with the <Section> list below. */
 export const HELP_TOPICS: { title: string; keywords: string }[] = [
   { title: 'Getting Started', keywords: 'new project open switch dashboard auto-save' },
-  { title: 'Take-Off (measure the build)', keywords: 'take off takeoff quantity measure dimension paper rough estimate client approved elements walls studs roof slab stumps stairs waste mix concrete budget standard jack studs lintels link boq summary manual' },
+  { title: 'Take-Off (measure the build)', keywords: 'take off takeoff quantity measure dimension paper rough estimate client approved elements walls studs roof slab stumps stairs waste mix concrete budget standard jack studs lintels link boq summary manual consumables nails screws sealant stump groups sloping site landing flights security door grille bars mesh joinery kitchen cabinets wardrobe vanity benchtop electrical downlight flood sensor plumbing fixture hot cold waste vent septic tank trench soakaway check review pack review notes re-link valley gutter downpipe edge beam blockwork' },
   { title: 'BOQ (Estimate)', keywords: 'add item edit delete reorder categories markup unlinked pricesuggest' },
   { title: 'Estimates ↔ Prices Workflow', keywords: 'import quote rebuild cross reference quick link' },
   { title: 'Materials', keywords: 'sizes aliases price entries' },
@@ -138,6 +138,19 @@ const Sub = ({ children }: { children: React.ReactNode }) => (
 
 /* What's New — newest first. One short line each. Add a line with every update. */
 const WHATS_NEW: { v: string; items: string[] }[] = [
+  { v: '6.1.0', items: [
+    'Take-Off is ready for a real house. Stumps come in groups (main floor, verandah, balcony, roof posts), each with its own layout, length, size, material and pad; a grid or a typed count for stumps that are not on a grid; and a sloping site gives every row its own stump length.',
+    'Stairs: Flights splits the rise between landings (with posts, bearers, joists and decking, or a concrete landing), and "Stairs in: Auto" picks concrete on a slab job and timber on stumps. Concrete stairs get steel balusters and tiled treads with nosing.',
+    'Doors and windows: every row picks its wall from a list and has its own frame, lock, security (security door, steel grille, bars, security mesh), flyscreen, glazing, closer and viewer. Blockwork walls deduct the doors and windows in them and get a lintel over each.',
+    'The edge beam can follow a slab\'s perimeter (type the perimeter for L-shaped slabs). Roof valleys are worked out from the span and pitch. Gutters get stop ends, corners, joiners and outlets; downpipes get bends and clips; floors get edge joists and framing anchors; decks get a steel or timber balustrade.',
+    'Walls: each wall run can have its own height, lining and cladding.',
+    'Consumables (nails, screws, adhesive, sealant, tape, tie wire, blades…) are worked out from every element and show as "consumable" lines. Switch them off per element or per trade, and change the pack rates, in Settings.',
+    'New elements: Joinery (kitchen units, benchtops with sink and tap cut-outs, wardrobes, vanities, linen and shelving, with board sheets, edging, hinges, runners, handles and rails) and Septic (plastic, precast, cast-on-site or blockwork tank, with an absorption trench or soakaway).',
+    'Electrical: every fitting by room and type (downlights, pendants, battens, tubes, wall, spot and flood lights with or without sensors, fans, switches, power points, stove, hot water and air-con circuits, TV/data), with measured cable runs.',
+    'Plumbing: every fixture its own row with bowls, taps, mounting, trap and waste size, and measured cold, hot and waste runs down to the main drain, plus vents, valves, fittings and clips. Hot and cold water are shown apart.',
+    'Take-Off headings follow the standard trade order (ASMM), with Joinery and Drainage as their own trades. Tables have one shared row editor: More options per row, copy a row, Add row copies the last one, and cards on the phone.',
+    'New step 4 Check: a Project Check of the take-off, its BOQ links and the BOQ (with Open and Re-link buttons), a review pack to copy for any AI or reviewer (names hidden), and review notes you paste back and tick off. Adding a second Painting now warns you.',
+  ] },
   { v: '6.0.2', items: [
     'Notepad: fixed notes being copied again every time a saved database was read (it could pile up to hundreds of repeats). A "Merge duplicates" line appears at the bottom of the Notepad when repeats exist; it asks first, keeps the oldest of each and never touches different notes. The list now shows 50 at a time, so a long list stays fast.',
     'Signature: a signature drawn on a computer or a wide pad is no longer saved sideways. An already-saved sideways one can be turned with "Turn signature a quarter turn".',
@@ -399,6 +412,14 @@ export default function HelpGuide({ open, onOpenChange, onOpenShortcuts, initial
               <R l="On / off" d="The switch beside each element leaves it out without deleting it, e.g. to price an option." />
               <R l="Prices" d="New rows are priced from your price database: timber by size and stock length (75×50 × 3 m finds the 75 × 50 / 3.0 m price, cheapest first), other items by name and size. Box prices are not used for single pieces, and clips or sealant are never taken for the main item. Rows with no price show it; link them in the BOQ like any other row or add a quote." />
               <R l="Info lines" d="Roof areas, concrete volumes and truss counts are shown for checking but are not added to the BOQ." />
+              <Step n={6}><strong>4 Check</strong> (v6.1.0): Project Check lists what to fix (red), check (amber) and notes (grey), with <strong>Open</strong> to jump to the element and <strong>Re-link</strong> for BOQ rows whose take-off item has gone (their quantity is 0 until re-linked). <strong>Copy review pack</strong> copies the whole job as plain text; paste the suggestions you get back into <strong>Review notes</strong>.</Step>
+              <R l="Rows (v6.1.0)" d="Tables have one row per item, each with its own choices. More (on the row) opens the rest. The copy button repeats a row; Add row copies the last one. On the phone each row is a card." />
+              <R l="Stump groups" d="One row per group: Grid works the stumps out from the floor size and spacings, Count takes a number you type (off-grid). Length is the whole stump including the part in the pad; a High side length makes a sloping site, each row getting its own length. Stock length 0 picks the shortest stock length that fits the tallest stump; every stump is cut whole." />
+              <R l="Stairs" d="Risers = rise per flight ÷ max riser, rounded up; treads = risers − 1; stringer = √(rise² + run²) + 0.3 m. Flights = 2 or more adds landings (rise shared evenly). Auto follows the foundation (slab, no stumps = concrete)." />
+              <R l="Doors & windows" d="Each row picks its wall (blank = the schedule's wall, else the first Walls or Blockwork element). Default security = bars on windows when 'Security bars' is on; doors none. Lock Auto = deadlock outside, passage set inside." />
+              <R l="Consumables" d="Worked out from the element's own lines, e.g. lining nails 1 pack per 25 m² of sheets, tie wire 1 roll per 100 m of bar, roof sealant 1 per 40 m² of roof. Settings ▸ Consumables changes the rates or turns a trade off; the element's Consumables switch turns them off for that element." />
+              <R l="Plumbing runs" d="Cold, hot and waste runs are per fixture; 0 uses the allowance in Settings (water 6 m, hot 5 m, waste 4 m). Fittings come from the runs: 2 elbows + 1 tee per connection, a joiner per stock length, a clip every 1 m." />
+              <R l="Electrical" d="Cable per point = the run you type, else the allowance (8 m). Switches are added automatically (1 per 2 switched lights) when no switch rows are listed. Circuits: 1 per 10 lighting points, 1 per 8 power points, 1 per stove / hot water / air-con." />
               <Tip>Your own rows in the BOQ are never touched. Rows you added before v5.5 keep their quantity until you link them to the take-off.</Tip>
             </Section>
 

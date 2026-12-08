@@ -1,6 +1,25 @@
 /** Runs every element through its kind, then adds the lines into the summary (waste + stock rounding). */
 import { kindById, Ctx, Geo, r3 } from './kinds';
-import { SumRow, TakeoffState, TOLine, normalizeTakeoff, tradeIndex } from './model';
+import { SumRow, TakeoffState, TOElement, TOLine, normalizeTakeoff, tradeIndex } from './model';
+import { consumableLines } from './consumables';
+
+/**
+ * v6.1: bring one element's inputs up to date. Older saves keep opening: the kind's own upgrade runs
+ * first (e.g. one stump grid → a list of stump groups), then any input added since gets its default.
+ */
+export function upgradeElement(el: TOElement, all: TOElement[]): TOElement {
+  const k = kindById(el.kind);
+  if (!k) return el;
+  let p: Record<string, any> = { ...(el.params || {}) };
+  if (k.upgrade) p = k.upgrade(p, all);
+  for (const f of k.fields) if (!(f.k in p)) p[f.k] = JSON.parse(JSON.stringify(f.def));
+  return { ...el, params: p };
+}
+/** v6.1: normalise settings and upgrade every element (used by the page and the engine). */
+export function upgradeTakeoff(input: TakeoffState | undefined): TakeoffState {
+  const t = normalizeTakeoff(input);
+  return { ...t, elements: t.elements.map(e => upgradeElement(e, t.elements)) };
+}
 
 export interface TakeoffResult {
   lines: TOLine[];
@@ -9,10 +28,10 @@ export interface TakeoffResult {
   errors: { elementId: string; message: string }[];
 }
 
-const COUNT_UNITS = new Set(['no', 'pairs', 'item', 'sheets', 'week', 'trip', 'load', 'blocks']);
+const COUNT_UNITS = new Set(['no', 'pairs', 'item', 'sheets', 'week', 'trip', 'load', 'blocks', 'set', 'sets']);
 
 export function computeTakeoff(input: TakeoffState | undefined): TakeoffResult {
-  const t = normalizeTakeoff(input);
+  const t = upgradeTakeoff(input);
   const on = t.elements.filter(e => e.on !== false);
   const geo: Geo = { intWallArea: 0, extWallArea: 0, ceilingArea: 0, trimLm: 0, doorArea: 0, openingAreaInt: 0 };
   const ctx: Ctx = { s: t.settings, c: t.settings.c, elements: on, geo };
@@ -23,7 +42,8 @@ export function computeTakeoff(input: TakeoffState | undefined): TakeoffResult {
       const k = kindById(el.kind);
       if (!k || !!k.late !== late) continue;
       try {
-        byElement[el.id] = k.compute(el.params || {}, ctx, el).map(l => ({ ...l, elementId: el.id, elementName: el.name }));
+        const own = k.compute(el.params || {}, ctx, el);
+        byElement[el.id] = [...own, ...consumableLines(el, own, t.settings)].map(l => ({ ...l, elementId: el.id, elementName: el.name }));
       } catch (e) {
         byElement[el.id] = [];
         errors.push({ elementId: el.id, message: e instanceof Error ? e.message : String(e) });
@@ -43,7 +63,7 @@ export function summarize(lines: TOLine[], t: TakeoffState): SumRow[] {
     if (!r) {
       r = {
         key: l.key, trade: l.trade, desc: l.desc, size: l.size || '', unit: l.unit, net: 0, wastePct: 0, gross: 0,
-        orderUnit: l.orderUnit || l.unit, per: l.per || 0, bulk: !!l.bulk, order: 0, info: !!l.info, sources: [],
+        orderUnit: l.orderUnit || l.unit, per: l.per || 0, bulk: !!l.bulk, order: 0, info: !!l.info, cons: l.cons || undefined, sources: [],
       };
       r.wastePct = l.noWaste ? 0 : (t.settings.waste[l.trade] ?? 0);
       map.set(l.key, r);

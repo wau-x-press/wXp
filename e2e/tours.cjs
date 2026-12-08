@@ -37,6 +37,7 @@ const ALLOW_SKIP = {
     'Missing build quantities': 'only when a build lacks quantities',
     'Cut list': 'needs timber rows with a size and length',
     'Apply the cheapest': 'needs two supplier quotes for the same items',
+    'One row per item': 'the demo take-off is a slab, which has no table',
   },
   backup: {
     'Missing build quantities': 'only when a build lacks quantities',
@@ -47,6 +48,7 @@ const ALLOW_SKIP = {
     'Adjust': 'may have no drawing files', 'Details': 'may have no drawings', 'Delete a sketch': 'may have no sketches', 'Print Preview': 'may have no sketches',
     'Element list': 'may have no take-off', 'Fold the list away': 'may have no take-off', 'Measurements': 'may have no take-off', 'Workings (dimension paper)': 'may have no take-off',
     'Add to BOQ': 'may have no take-off', 'Cut list': 'may have no timber rows',
+    'Consumables': 'may have no take-off', 'One row per item': 'may have no take-off', 'Show or hide consumables': 'may have no take-off',
   },
 };
 // A 1×1 PNG for the demo drawing and sketch

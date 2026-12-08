@@ -55,12 +55,12 @@ export function buildRoughModel(i: RoughInputs): TOElement[] {
     el('site', 'Site clearing & set-out', { L, W }),
   ];
   if (raised) {
-    out.push(el('stumps', 'Stumps on pads', { n: 0, L, W, H: +i.stumpH + 0.6 }));
+    out.push(el('stumps', 'Stumps on pads', { groups: [{ ...defaults('stumps').groups[0], name: 'Main floor', layout: 'Grid', L, W, H: Math.round((+i.stumpH + 0.6) * 1000) / 1000 }] }));
     out.push(el('floorFrame', 'Raised floor', { L, W }));
     out.push(el('stairs', 'Entry stairs', { rise: +i.stumpH, n: 1 }));
   } else {
     out.push(el('slab', 'Floor slab', { L, W }));
-    out.push(el('edgeBeam', 'Edge beam', { L: perim }));
+    out.push(el('edgeBeam', 'Edge beam', { L: perim, slab: out[out.length - 1].id }));
   }
   out.push(el('walls', 'Walls', { H: +i.H, rows: [{ name: 'External walls', type: 'external', length: perim }, { name: 'Internal walls', type: 'internal', length: +i.intWalls }] }));
   out.push(el('openings', 'Doors & windows', { rows: [
@@ -74,8 +74,8 @@ export function buildRoughModel(i: RoughInputs): TOElement[] {
     out.push(el('deck', 'Verandah floor', { L: +i.verandahL, W: +i.verandahW, posts: Math.ceil(+i.verandahL / 3) + 1 }));
     out.push(el('roof', 'Verandah roof', { type: 'Verandah', L: +i.verandahL, W: +i.verandahW, pitch: 5, attached: true, eaves: 0.3, ceiling: 'None (rooms set their own)' }));
   }
-  out.push(el('plumbing', 'Plumbing', { wc: +i.wc, basin: +i.basin, sink: +i.sink, shower: +i.shower }));
-  out.push(el('electrical', 'Electrical', { lights: +i.lights, ptsD: +i.power }));
+  out.push(el('plumbing', 'Plumbing', { rows: ([['WC suite', +i.wc], ['Hand basin', +i.basin], ['Kitchen sink', +i.sink], ['Shower', +i.shower]] as [string, number][]).filter(([, n]) => n > 0).map(([type, n]) => ({ room: '', type, n })) }));
+  out.push(el('electrical', 'Electrical', { rows: ([['Batten / oyster LED', +i.lights], ['Double power point', +i.power]] as [string, number][]).filter(([, n]) => n > 0).map(([type, n]) => ({ room: '', type, n, run: 0 })) }));
   out.push(el('painting', 'Painting', {}));
   if (+i.fence > 0) out.push(el('fence', 'Fence', { L: +i.fence }));
   out.push(el('cleanup', 'Clean-up & handover', {}));

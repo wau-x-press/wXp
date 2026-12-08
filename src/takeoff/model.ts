@@ -10,24 +10,32 @@
 
 export type TradeId =
   | 'prelims' | 'site' | 'excav' | 'concrete' | 'masonry' | 'steel' | 'carpentry' | 'roofing'
-  | 'joinery' | 'linings' | 'ceilings' | 'floorfin' | 'plumbing' | 'electrical' | 'painting'
+  | 'joinery' | 'cabinets' | 'linings' | 'ceilings' | 'floorfin' | 'plumbing' | 'drainage' | 'electrical' | 'painting'
   | 'external' | 'cleanup';
 
-/** Trades in build order (ANZSMM-style sections), with the wXp BOQ category they normally land in. */
+/**
+ * Trades in build order, with the wXp BOQ category they normally land in.
+ * v6.1: headings follow the ASMM / ANZSMM trade sections (Preliminaries, Excavation, Concrete, Masonry,
+ * Metalwork, Carpentry, Roofing, Doors & windows / hardware, Joinery, Linings, Tiling, Plumbing, Drainage,
+ * Electrical, Painting, External works), keeping PNG practice (stumps, louvres) where it differs.
+ * Joinery (cabinets) and Drainage (septic, trenches) are now trades of their own.
+ */
 export const TRADES: { id: TradeId; label: string; cat: string }[] = [
   { id: 'prelims', label: 'Preliminaries', cat: 'preliminaries' },
-  { id: 'site', label: 'Site works', cat: 'foundation' },
+  { id: 'site', label: 'Site preparation', cat: 'foundation' },
   { id: 'excav', label: 'Excavation & earthworks', cat: 'foundation' },
   { id: 'concrete', label: 'Concrete, formwork & reinforcement', cat: 'foundation' },
-  { id: 'masonry', label: 'Blockwork', cat: 'walling' },
-  { id: 'steel', label: 'Steel & stumps', cat: 'foundation' },
+  { id: 'masonry', label: 'Masonry (blockwork)', cat: 'walling' },
+  { id: 'steel', label: 'Stumps, posts & metalwork', cat: 'foundation' },
   { id: 'carpentry', label: 'Carpentry & framing', cat: 'walling' },
-  { id: 'roofing', label: 'Roofing & rainwater', cat: 'roofing' },
-  { id: 'joinery', label: 'Doors & windows', cat: 'doors' },
+  { id: 'roofing', label: 'Roofing & rainwater goods', cat: 'roofing' },
+  { id: 'joinery', label: 'Doors, windows & hardware', cat: 'doors' },
+  { id: 'cabinets', label: 'Joinery (cabinets & wardrobes)', cat: 'joinery' },
   { id: 'linings', label: 'Wall linings & cladding', cat: 'walling' },
   { id: 'ceilings', label: 'Ceilings', cat: 'walling' },
-  { id: 'floorfin', label: 'Floor & wall finishes', cat: 'finishing' },
-  { id: 'plumbing', label: 'Plumbing & drainage', cat: 'plumbing' },
+  { id: 'floorfin', label: 'Floor & wall finishes (tiling)', cat: 'finishing' },
+  { id: 'plumbing', label: 'Plumbing (water & fixtures)', cat: 'plumbing' },
+  { id: 'drainage', label: 'Drainage & septic', cat: 'plumbing' },
   { id: 'electrical', label: 'Electrical', cat: 'electrical' },
   { id: 'painting', label: 'Painting', cat: 'finishing' },
   { id: 'external', label: 'External works', cat: 'external' },
@@ -75,7 +83,14 @@ export interface TOSettings {
   lintels: boolean;
   /** Constants (numbers) — all editable in Settings. */
   c: Record<string, number>;
+  /** v6.1: consumables switched off for a whole trade (missing = on). */
+  consOff: Partial<Record<TradeId, boolean>>;
+  /** v6.1: consumable rates changed from the default (how much one pack covers). */
+  consRates: Record<string, number>;
 }
+
+/** v6.1 Project Check: suggestions pasted back from a review, ticked off one by one. */
+export interface ReviewNote { id: string; text: string; done: boolean; at: string }
 
 export interface TakeoffState {
   elements: TOElement[];
@@ -84,6 +99,8 @@ export interface TakeoffState {
   rough?: Record<string, any>;
   /** Rough estimate approved by the client → full take-off in use. */
   roughApproved?: boolean;
+  /** v6.1: review notes (Project Check → Paste review notes). */
+  reviewNotes?: ReviewNote[];
 }
 
 export const DEFAULT_CONSTANTS: Record<string, number> = {
@@ -131,17 +148,25 @@ export const DEFAULT_CONSTANTS: Record<string, number> = {
   mortarSandM3PerM2: 0.02,
   waterPipePerFixture: 6,
   drainPipePerFixture: 4,
+  // v6.1
+  hotPipePerFixture: 5,   // m of hot pipe per hot outlet when no run is measured
+  clipSpacing: 1.0,       // pipe clips every … m
+  ventHeight: 3.0,        // vent stack height (m)
+  cabSheetM2: 2.88,       // cabinet board sheet 2400 × 1200
+  edgingRollM: 50,        // iron-on edging roll (m)
+  benchLen: 3.6,          // benchtop stock length (m)
 };
 
 export const DEFAULT_WASTE: Partial<Record<TradeId, number>> = {
   site: 0, excav: 0, concrete: 5, masonry: 5, steel: 0, carpentry: 10, roofing: 5, joinery: 0,
   linings: 5, ceilings: 5, floorfin: 10, plumbing: 5, electrical: 5, painting: 5, external: 5,
+  cabinets: 15, drainage: 5,
 };
 
 export function defaultTakeoff(): TakeoffState {
   return {
     elements: [],
-    settings: { waste: { ...DEFAULT_WASTE }, mixPreset: 'budget', mixOverride: {}, concreteSupply: 'site', jackStuds: true, lintels: true, c: { ...DEFAULT_CONSTANTS } },
+    settings: { waste: { ...DEFAULT_WASTE }, mixPreset: 'budget', mixOverride: {}, concreteSupply: 'site', jackStuds: true, lintels: true, c: { ...DEFAULT_CONSTANTS }, consOff: {}, consRates: {} },
   };
 }
 
@@ -158,6 +183,8 @@ export function normalizeTakeoff(t: TakeoffState | undefined): TakeoffState {
       waste: { ...d.settings.waste, ...(s.waste || {}) },
       mixOverride: { ...(s.mixOverride || {}) },
       c: { ...DEFAULT_CONSTANTS, ...(s.c || {}) },
+      consOff: { ...(s.consOff || {}) },
+      consRates: { ...(s.consRates || {}) },
     },
   };
 }
@@ -188,6 +215,8 @@ export interface TOLine {
   noWaste?: boolean;
   /** Information only (roof area, concrete volume when mixed on site, truss count): not added by "Add all to BOQ". */
   info?: boolean;
+  /** v6.1: a consumable (nails, screws, sealant…) added by the element's consumables switch. */
+  cons?: boolean;
   elementId?: string;
   elementName?: string;
 }
@@ -209,5 +238,6 @@ export interface SumRow {
   /** v6.0: stock lengths needed when every piece is cut whole (see TOLine.whole). */
   pieceLengths?: number;
   info: boolean;
+  cons?: boolean;
   sources: { elementId: string; name: string; net: number }[];
 }

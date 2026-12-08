@@ -46,10 +46,13 @@ Windows .exe (Electron) and, later, Android .apk (Capacitor — on hold; phones 
   "Release it" → version tag → .exe + main web app (…/wXp/app/).
 - Commit messages end with the Co-Authored-By / Claude-Session lines given in the session.
 
-## Take-off (v5.5)
-src/takeoff/: model.ts (elements, settings, trades), kinds.ts (element types → dimension-paper lines),
-engine.ts (summary: waste % per trade, stock rounding), boq.ts (linked BOQ rows via takeoffKey),
-match.ts (pricing new rows), rough.ts (rough estimate). UI: src/components/TakeoffPage.tsx.
+## Take-off (v5.5, deepened v6.1)
+src/takeoff/: model.ts (elements, settings, trades in ASMM order), lib.ts (shared helpers, Field/Kind types:
+'ref' fields, `more` row columns, `when`, Kind.single/upgrade), kinds.ts (core kinds), services.ts (electrical,
+plumbing, septic), joinery.ts (cabinets), consumables.ts, check.ts (Project Check + review pack),
+engine.ts (upgradeTakeoff: old inputs upgrade when read; summary: waste % per trade, stock rounding),
+boq.ts (linked BOQ rows via takeoffKey — keep keys stable when changing a kind), match.ts, rough.ts.
+UI: src/components/TakeoffPage.tsx (one shared RowsEditor for every table) + TakeoffCheck.tsx (step 4).
 
 ## UI redesign (v6.0 — new look done)
 - Done: Take-Off (v5.6), page help tours (v5.7: src/components/TourOverlay.tsx + src/lib/tour.ts), windows (v5.8),
