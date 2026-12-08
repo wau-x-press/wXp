@@ -4,7 +4,7 @@ import { motion, useDragControls, useMotionValue } from 'framer-motion';
 
 const POS_KEY = 'wxp-calc-pos';
 const loadPos = (): { x: number; y: number } => { try { const p = JSON.parse(kv.getItem(POS_KEY) || ''); if (typeof p?.x === 'number' && typeof p?.y === 'number') return p; } catch { /* ignore */ } return { x: 0, y: 0 }; };
-import { Calculator, X, Trash2, Copy, GripHorizontal } from 'lucide-react';
+import { Calculator, X, Trash2, Copy, GripHorizontal, Minus } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -49,7 +49,7 @@ const fmt = (n: number) => Number(n.toPrecision(12)).toLocaleString(undefined, {
 
 const KEYS = ['7', '8', '9', '/', '4', '5', '6', '*', '1', '2', '3', '-', '0', '.', '%', '+', '(', ')', '^', 'sqrt('];
 
-export default function QuickCalculator({ open, onClose }: { open: boolean; onClose: () => void }) {
+export default function QuickCalculator({ open, onClose, onMinimise }: { open: boolean; onClose: () => void; onMinimise?: () => void }) {
   const [expr, setExpr] = useState('');
   const [error, setError] = useState('');
   const [history, setHistory] = useState<Hist[]>(() => getCalcData().history);
@@ -105,6 +105,7 @@ export default function QuickCalculator({ open, onClose }: { open: boolean; onCl
         <GripHorizontal className="mx-auto h-4 w-4 text-muted-foreground" />
         {moved && <button onClick={() => { x.set(0); y.set(0); kv.removeItem(POS_KEY); setMoved(false); }} onPointerDown={e => e.stopPropagation()} className="text-[10px] text-muted-foreground hover:text-foreground" title="Move back to the corner">Reset</button>}
         {memory !== 0 && <span className="rounded bg-primary/10 px-1.5 text-[10px] font-medium text-primary">M {fmt(memory)}</span>}
+        {onMinimise && <button onClick={onMinimise} onPointerDown={e => e.stopPropagation()} data-tour="calc-min" className="rounded p-1 text-muted-foreground hover:bg-muted" title="Minimise to the dock bar" aria-label="Minimise Calc"><Minus className="h-4 w-4" /></button>}
         <button onClick={onClose} onPointerDown={e => e.stopPropagation()} className="rounded p-1 text-muted-foreground hover:bg-muted" title="Close (Esc)"><X className="h-4 w-4" /></button>
       </motion.div>
       <div className="space-y-2 p-3">

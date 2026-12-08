@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Trash2, Plus, StickyNote, Pencil, Mic, MicOff, ChevronDown, Square, Circle, MapPin } from 'lucide-react';
+import { Trash2, Plus, StickyNote, Pencil, Mic, MicOff, ChevronDown, Square, Circle, MapPin, Minus } from 'lucide-react';
 import { toast } from 'sonner';
 import { getNotes, saveNotes, NOTES_CHANGED_EVENT, type NoteItem } from '../store';
 import { useVoiceNote, fmtDuration, type VoiceNoteResult } from '../lib/useVoiceNote';
@@ -79,7 +79,7 @@ function sortNotes(notes: NoteItem[]): NoteItem[] {
   });
 }
 
-export default function NotepadFab({ open, onClose, context }: { open: boolean; onClose: () => void; context?: string }) {
+export default function NotepadFab({ open, onClose, context, onMinimise }: { open: boolean; onClose: () => void; context?: string; onMinimise?: () => void }) {
   const [notes, setNotes] = useState<NoteItem[]>([]);
   const contextRef = useRef(context);
   contextRef.current = context;
@@ -141,7 +141,7 @@ export default function NotepadFab({ open, onClose, context }: { open: boolean; 
   useEffect(() => {
     if (!open) return;
     const handler = (e: MouseEvent) => {
-      if (panelRef.current && !panelRef.current.contains(e.target as Node)) onClose();
+      if (panelRef.current && !panelRef.current.contains(e.target as Node) && !(e.target as HTMLElement).closest?.('[data-tour="dock-notes"]')) onClose();
     };
     document.addEventListener('mousedown', handler);
     return () => document.removeEventListener('mousedown', handler);
@@ -203,9 +203,16 @@ export default function NotepadFab({ open, onClose, context }: { open: boolean; 
                 </span>
               )}
             </div>
-            <button aria-label="Close Notepad" onClick={onClose} className="text-muted-foreground hover:text-foreground transition-colors p-0.5 rounded hover:bg-muted">
-              <ChevronDown className="w-4 h-4" />
-            </button>
+            <div className="flex items-center gap-0.5">
+              {onMinimise && (
+                <button aria-label="Minimise Notepad" title="Minimise to the dock bar" data-tour="notes-min" onClick={onMinimise} className="text-muted-foreground hover:text-foreground transition-colors p-0.5 rounded hover:bg-muted">
+                  <Minus className="w-4 h-4" />
+                </button>
+              )}
+              <button aria-label="Close Notepad" onClick={onClose} className="text-muted-foreground hover:text-foreground transition-colors p-0.5 rounded hover:bg-muted">
+                <ChevronDown className="w-4 h-4" />
+              </button>
+            </div>
           </div>
 
           {/* Voice note record bar */}

@@ -245,7 +245,7 @@ export default function Header(props: HeaderProps) {
         <div data-tour="menus" className="flex items-center gap-0.5 shrink-0">{menusA}</div>
         <DriveStatusDot />
         <ZoomControl />
-        <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0" title="Reset layout (panel and column widths)" aria-label="Reset layout"
+        <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0" title="Reset layout (windows, panel and column widths)" aria-label="Reset layout"
           onClick={() => { window.dispatchEvent(new Event('wxp:reset-layout')); toast.success('Layout reset to default'); }}>
           <RotateCcw className="w-3.5 h-3.5" />
         </Button>
