@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useMemo, Fragment, lazy, Suspense } from 'react';
-import { Plus, Trash2, Receipt, TreePine, Pencil, Check, X, GripVertical, ChevronUp, ChevronDown, ChevronLeft, ChevronRight, MoreVertical, Copy, FileEdit, Lock, Unlock, LayoutGrid, Search, Link2, Database, AlertTriangle, FileImage, Layers, Newspaper, ClipboardList, Home, Eye, Printer, RefreshCw, FileText, Columns, Tag, Info } from 'lucide-react';
+import { Box, Plus, Trash2, Receipt, TreePine, Pencil, Check, X, GripVertical, ChevronUp, ChevronDown, ChevronLeft, ChevronRight, MoreVertical, Copy, FileEdit, Lock, Unlock, LayoutGrid, Search, Link2, Database, AlertTriangle, FileImage, Layers, Newspaper, ClipboardList, Home, Eye, Printer, RefreshCw, FileText, Columns, Tag, Info } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { Switch } from '@/components/ui/switch';
 import { Button } from '@/components/ui/button';
@@ -817,27 +817,25 @@ export default function CenterPanel({ state, onChange, highlightedItemId, onPrin
           >
             <Eye className="w-3.5 h-3.5" /> Preview
           </Button>
-          {!isInvoice && !isRentInvoice && !isTimber && !isCover && !isDrawings && !is3dDraft && !isPoster && !isPhotoId && !isCompare && !isDashboard && !isTakeoff && (
-            <>
-              <Button variant="ghost" size="sm" onClick={() => onPrintSheet('summary')} title="Open the cost summary print preview" className="text-xs h-7 px-2.5 text-muted-foreground hover:text-foreground">
-                Summary
-              </Button>
-              <Button variant="ghost" size="sm" onClick={() => onPrintSheet('materials')} title="Open the materials list print preview" className="text-xs h-7 px-2.5 text-muted-foreground hover:text-foreground">
-                Materials
-              </Button>
-              <Button variant="ghost" size="sm" onClick={refreshLinks} data-tour="refresh-links" className="text-xs h-7 px-2.5 gap-1.5 text-muted-foreground hover:text-foreground" title="Refresh all BOQ links against the price database">
-                <RefreshCw className="w-3.5 h-3.5" /> Refresh Links
-              </Button>
-              <Button variant="ghost" size="sm" onClick={() => setShowTemplates(true)} data-tour="templates" className="text-xs h-7 px-2.5 gap-1.5 text-muted-foreground hover:text-foreground" title="BOQ Templates">
-                <FileText className="w-3.5 h-3.5" /> Templates
-              </Button>
-              <Button variant={grouping.grouped ? 'secondary' : 'ghost'} size="sm" data-tour="boq-group" onClick={() => grouping.setGrouped(!grouping.grouped)}
-                className={`text-xs h-7 px-2.5 gap-1.5 ${grouping.grouped ? 'text-primary bg-primary/10' : 'text-muted-foreground hover:text-foreground'}`}
-                title={grouping.grouped ? 'Back to number order' : 'Group rows: Locked & complete, In progress, Needs attention, Off'}>
-                <ListTree className="w-3.5 h-3.5" /> {grouping.grouped ? 'Grouped' : 'Group'}
-              </Button>
-            </>
+          {isBoqView && (
+            /* v6.0: the tools you need now and then live behind ⋯ so the row stays calm */
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="sm" data-tour="page-more" className="text-xs h-7 px-2 gap-1.5 text-muted-foreground hover:text-foreground" title="More tools: Summary, Materials, Refresh Links, Templates, Group rows">
+                  <MoreHorizontal className="w-3.5 h-3.5" /> Tools
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start" className="min-w-[220px]">
+                <DropdownMenuItem className="gap-2 text-xs" onClick={() => onPrintSheet('summary')}><FileText className="w-3.5 h-3.5" /> Cost Summary (print preview)</DropdownMenuItem>
+                <DropdownMenuItem className="gap-2 text-xs" onClick={() => onPrintSheet('materials')}><ListChecks className="w-3.5 h-3.5" /> Materials list (print preview)</DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem className="gap-2 text-xs" data-tour="refresh-links" onClick={refreshLinks}><RefreshCw className="w-3.5 h-3.5" /> Refresh Links</DropdownMenuItem>
+                <DropdownMenuItem className="gap-2 text-xs" data-tour="templates" onClick={() => setShowTemplates(true)}><FileText className="w-3.5 h-3.5" /> Templates</DropdownMenuItem>
+                <DropdownMenuItem className="gap-2 text-xs" data-tour="boq-group" onClick={() => grouping.setGrouped(!grouping.grouped)}><ListTree className="w-3.5 h-3.5" /> {grouping.grouped ? 'Back to number order' : 'Group rows'}</DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           )}
+          {isBoqView && grouping.grouped && <span className="text-[10px] font-semibold text-primary bg-primary/10 rounded px-1.5 py-0.5" title="Rows are grouped — Tools ▸ Back to number order">Grouped</span>}
           <div className="flex-1" />
           {!isMobile && isBoqView && <CategoryProgressInline items={activeCat.items} onJumpToUnlinked={jumpToItem} />}
           {onOpenCalc && (
@@ -2255,7 +2253,6 @@ function CategoryTabs({ state, onChange, onMoveCategory, onDuplicateCategory, me
   /** Desktop/laptop: main tabs and sub-tabs share one compact row */
   merged?: boolean;
 }) {
-  const subRowCls = merged ? 'flex items-center gap-0.5 shrink-0' : 'flex items-center tier-3 shrink-0 px-2 py-1 gap-1 overflow-x-auto scrollbar-hide [&>*]:shrink-0 [&_button]:whitespace-nowrap';
   const [renaming, setRenaming] = useState<string | null>(null);
   const [renameVal, setRenameVal] = useState('');
   const [deleteId, setDeleteId] = useState<string | null>(null);
@@ -2391,203 +2388,115 @@ function CategoryTabs({ state, onChange, onMoveCategory, onDuplicateCategory, me
     );
   }
 
+  // v6.0 computer row: the five pages used every day up front, everything else behind More ▾
+  const MORE: { id: string; label: string; icon: typeof ClipboardList; group: string }[] = [
+    { id: 'cover', label: 'Cover Page', icon: FileImage, group: 'Drawings' },
+    { id: 'timber', label: 'Timber', icon: TreePine, group: 'Estimate' },
+    { id: 'compare', label: 'Supplier Compare', icon: Eye, group: 'Estimate' },
+    { id: 'dashboard', label: 'Dashboard', icon: LayoutGrid, group: 'Estimate' },
+    { id: 'invoice', label: 'Invoice', icon: Receipt, group: 'Publish' },
+    { id: 'rentInvoice', label: 'Rent Invoice', icon: Home, group: 'Publish' },
+    { id: 'poster', label: 'Poster', icon: Newspaper, group: 'Marketing' },
+    { id: 'photoId', label: 'Photo ID', icon: FileImage, group: 'Marketing' },
+  ];
+  const moreHit = MORE.find(m => m.id === state.activeCategoryId);
+  const pageBtn = (on: boolean) => `flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-lg min-h-[30px] transition-colors [&>svg]:w-3.5 [&>svg]:h-3.5
+    ${on ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'}`;
   return (
-    <div data-tour="top-tabs" className={merged ? 'flex items-center tier-3 shrink-0 pr-1.5 gap-0.5 overflow-x-auto scrollbar-hide [&_button]:shrink-0 [&_button]:whitespace-nowrap' : 'contents'}>
-      {/* ── Top-level group tabs ── */}
-      <div data-tour="sections" className={merged ? 'flex items-center self-stretch shrink-0 px-1.5 gap-0.5 border-r border-border/70' : 'flex items-center tier-2 shrink-0 px-1.5 gap-0.5'}
-        style={merged ? { backgroundColor: 'hsl(var(--tier-2))' } : undefined}>
-        {TOP_TABS.map(tab => {
-          const isActive = topGroup === tab.id;
-          return (
-            <button key={tab.id} onClick={() => switchToGroup(tab.id)}
-              aria-current={isActive ? 'page' : undefined}
-              className={`flex shrink-0 items-center gap-1.5 text-xs font-semibold transition-all duration-150 relative ${merged ? 'px-3 py-2 min-h-[36px]' : 'flex-1 justify-center px-1.5 py-2.5 min-h-[42px]'}
-                ${isActive ? 'text-primary bg-primary/10' : 'text-muted-foreground hover:text-foreground hover:bg-muted/30'}`}>
-              <tab.icon className={`w-3.5 h-3.5 transition-colors ${isActive ? 'text-primary' : ''} ${merged ? '' : 'hidden min-[400px]:inline'}`} />
-              {tab.label}
-              {isActive && <span className="absolute bottom-0 left-3 right-3 h-[2px] bg-primary rounded-full" />}
-            </button>
-          );
-        })}
-      </div>
-      {merged && <span className="w-1 shrink-0" aria-hidden="true" />}
-
-      {/* ── Sub-navigation per group ── */}
-      {topGroup === 'estimate' && (
-        <div className={subRowCls} data-tour="page-tabs">
-          {renaming ? (
-            <div className="flex items-center gap-1 px-1 py-1">
-              <input value={renameVal} onChange={e => setRenameVal(e.target.value)}
-                onKeyDown={e => { if (e.key === 'Enter') confirmRename(); if (e.key === 'Escape') setRenaming(null); }}
-                className="bg-transparent text-xs outline-none border-b border-primary w-[80px] text-foreground" autoFocus
-                aria-label="Category name" />
-              <button onClick={confirmRename} className="text-primary" aria-label="Confirm rename"><Check className="w-3 h-3" /></button>
-              <button onClick={() => setRenaming(null)} className="text-muted-foreground" aria-label="Cancel rename"><X className="w-3 h-3" /></button>
-            </div>
-          ) : (
-            <>
-              {/* BOQ category dropdown */}
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  {isEstimateBOQ ? (
-                    <button data-tour="category-menu"
-                      className="text-xs font-semibold px-2.5 py-1.5 flex items-center gap-1.5 min-h-[32px] rounded-md shadow-sm transition-colors"
-                      style={{
-                        backgroundColor: CHART_COLORS[activeCatIndex % CHART_COLORS.length],
-                        color: contrastTextColor(CHART_COLORS[activeCatIndex % CHART_COLORS.length]),
-                      }}
-                    >
-                      <span className="truncate max-w-[140px]">{activeLabel}</span>
-                      <ChevronDown className="w-3 h-3 opacity-70 shrink-0" />
-                    </button>
-                  ) : (
-                    <button className="text-xs font-medium px-2.5 py-1.5 flex items-center gap-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/50 min-h-[32px] transition-colors">
-                      <LayoutGrid className="w-3 h-3" />
-                      <span>BOQ</span>
-                      <ChevronDown className="w-3 h-3 opacity-50 shrink-0" />
-                    </button>
-                  )}
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="start" className="text-xs min-w-[180px]">
-                  {state.categories.map((cat, idx) => {
-                    const live = cat.items.filter(it => it.enabled);
-                    const doneCount = live.filter(it => rowStatus(it) === 'complete').length;
-                    const isDone = live.length > 0 && doneCount === live.length;
-                    return (
-                    <DropdownMenuItem key={cat.id} onClick={() => onChange({ activeCategoryId: cat.id })}
-                      className="flex items-center gap-2">
-                      {cat.id === state.activeCategoryId
-                        ? <Check className="w-3 h-3 text-primary shrink-0" />
-                        : <span className="w-3 shrink-0" />}
-                      <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: CHART_COLORS[idx % CHART_COLORS.length] }} />
-                      <span className="truncate">{cat.label}</span>
-                      {isDone && <span className="w-1.5 h-1.5 rounded-full bg-success shrink-0 ml-auto" title="All rows locked & complete" />}
-                    </DropdownMenuItem>
-                    );
-                  })}
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={addCategory} className="flex items-center gap-2">
-                    <Plus className="w-3 h-3 shrink-0" /> Add Category
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-
-              {/* Take-Off sub-tab */}
-              <button onClick={() => onChange({ activeCategoryId: 'takeoff' })} data-testid="tab-takeoff"
-                className={`flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-md min-h-[32px] transition-colors
-                  ${isTakeoff ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'}`}>
-                <Ruler className="w-3 h-3" /> Take-Off
-              </button>
-
-              {/* Timber sub-tab */}
-              <button onClick={() => onChange({ activeCategoryId: 'timber' })}
-                className={`flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-md min-h-[32px] transition-colors
-                  ${isTimber ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'}`}>
-                <TreePine className="w-3 h-3" /> Timber
-              </button>
-
-              {/* Compare sub-tab */}
-              <button onClick={() => onChange({ activeCategoryId: 'compare' })}
-                className={`flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-md min-h-[32px] transition-colors
-                  ${isCompare ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'}`}>
-                <Eye className="w-3 h-3" /> Compare
-              </button>
-
-              {/* Dashboard sub-tab */}
-              <button onClick={() => onChange({ activeCategoryId: 'dashboard' })}
-                className={`flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-md min-h-[32px] transition-colors
-                  ${isDashboard ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'}`}>
-                <LayoutGrid className="w-3 h-3" /> Dashboard
-              </button>
-
-              {/* Category options (rename / move / delete) */}
-              {isEstimateBOQ && (
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <button className="text-muted-foreground hover:text-foreground min-w-[28px] min-h-[28px] flex items-center justify-center" aria-label="Category options" data-tour="category-options">
-                      <MoreVertical className="w-3.5 h-3.5" />
-                    </button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="start" className="text-xs">
-                    <DropdownMenuItem onClick={() => startRename(state.activeCategoryId, activeLabel)}>
-                      <Pencil className="w-3 h-3 mr-1.5" /> Rename
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => onMoveCategory(state.activeCategoryId, 'left')} disabled={activeCatIndex <= 0}>
-                      <ChevronLeft className="w-3 h-3 mr-1.5" /> Move Left
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => onMoveCategory(state.activeCategoryId, 'right')} disabled={activeCatIndex >= state.categories.length - 1}>
-                      <ChevronRight className="w-3 h-3 mr-1.5" /> Move Right
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => onDuplicateCategory(state.activeCategoryId)}>
-                      <Copy className="w-3 h-3 mr-1.5" /> Duplicate
-                    </DropdownMenuItem>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem onClick={() => setDeleteId(state.activeCategoryId)} className="text-destructive">
-                      <Trash2 className="w-3 h-3 mr-1.5" /> Delete
-                    </DropdownMenuItem>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem onClick={addCategory}>
-                      <Plus className="w-3 h-3 mr-1.5" /> Add Category
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
+    <div data-tour="top-tabs" className="wxp-pagebar flex items-center shrink-0 px-1.5 py-1 gap-1 overflow-x-auto scrollbar-hide [&_button]:shrink-0 [&_button]:whitespace-nowrap">
+      {renaming ? (
+        <div className="flex items-center gap-1 px-1 py-1">
+          <input value={renameVal} onChange={e => setRenameVal(e.target.value)}
+            onKeyDown={e => { if (e.key === 'Enter') confirmRename(); if (e.key === 'Escape') setRenaming(null); }}
+            className="bg-transparent text-xs outline-none border-b border-primary w-[120px] text-foreground" autoFocus
+            aria-label="Category name" />
+          <button onClick={confirmRename} className="text-primary" aria-label="Confirm rename"><Check className="w-3 h-3" /></button>
+          <button onClick={() => setRenaming(null)} className="text-muted-foreground" aria-label="Cancel rename"><X className="w-3 h-3" /></button>
+        </div>
+      ) : (
+        <div className="flex items-center gap-1 shrink-0" data-tour="page-tabs">
+          {/* BOQ ▾ — pick a category (or add one) */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              {isEstimateBOQ ? (
+                <button data-tour="category-menu" className="text-xs font-semibold px-2.5 py-1.5 flex items-center gap-1.5 min-h-[30px] rounded-lg shadow-sm transition-colors"
+                  style={{ backgroundColor: CHART_COLORS[activeCatIndex % CHART_COLORS.length], color: contrastTextColor(CHART_COLORS[activeCatIndex % CHART_COLORS.length]) }}
+                  title="BOQ category — click to switch or add one">
+                  <ClipboardList className="w-3.5 h-3.5" />
+                  <span className="truncate max-w-[150px]">{activeLabel}</span>
+                  <ChevronDown className="w-3 h-3 opacity-70 shrink-0" />
+                </button>
+              ) : (
+                <button data-tour="category-menu" className={pageBtn(false)} title="Bill of Quantities">
+                  <ClipboardList /> <span>BOQ</span> <ChevronDown className="!w-3 !h-3 opacity-50" />
+                </button>
               )}
-            </>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="text-xs min-w-[200px]">
+              {state.categories.map((cat, idx) => {
+                const live = cat.items.filter(it => it.enabled);
+                const doneCount = live.filter(it => rowStatus(it) === 'complete').length;
+                const isDone = live.length > 0 && doneCount === live.length;
+                return (
+                  <DropdownMenuItem key={cat.id} onClick={() => onChange({ activeCategoryId: cat.id })} className="flex items-center gap-2">
+                    {cat.id === state.activeCategoryId ? <Check className="w-3 h-3 text-primary shrink-0" /> : <span className="w-3 shrink-0" />}
+                    <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: CHART_COLORS[idx % CHART_COLORS.length] }} />
+                    <span className="truncate">{cat.label}</span>
+                    {isDone && <span className="w-1.5 h-1.5 rounded-full bg-success shrink-0 ml-auto" title="All rows locked & complete" />}
+                  </DropdownMenuItem>
+                );
+              })}
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={addCategory} className="flex items-center gap-2"><Plus className="w-3 h-3 shrink-0" /> Add Category</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+          {isEstimateBOQ && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button className="text-muted-foreground hover:text-foreground min-w-[26px] min-h-[28px] flex items-center justify-center rounded-md hover:bg-muted/50" aria-label="Category options" data-tour="category-options" title="Rename, move, duplicate or delete this category">
+                  <MoreVertical className="w-3.5 h-3.5" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start" className="text-xs">
+                <DropdownMenuItem onClick={() => startRename(state.activeCategoryId, activeLabel)}><Pencil className="w-3 h-3 mr-1.5" /> Rename</DropdownMenuItem>
+                <DropdownMenuItem onClick={() => onMoveCategory(state.activeCategoryId, 'left')} disabled={activeCatIndex <= 0}><ChevronLeft className="w-3 h-3 mr-1.5" /> Move Left</DropdownMenuItem>
+                <DropdownMenuItem onClick={() => onMoveCategory(state.activeCategoryId, 'right')} disabled={activeCatIndex >= state.categories.length - 1}><ChevronRight className="w-3 h-3 mr-1.5" /> Move Right</DropdownMenuItem>
+                <DropdownMenuItem onClick={() => onDuplicateCategory(state.activeCategoryId)}><Copy className="w-3 h-3 mr-1.5" /> Duplicate</DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={() => setDeleteId(state.activeCategoryId)} className="text-destructive"><Trash2 className="w-3 h-3 mr-1.5" /> Delete</DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={addCategory}><Plus className="w-3 h-3 mr-1.5" /> Add Category</DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           )}
+          <button onClick={() => onChange({ activeCategoryId: 'takeoff' })} data-testid="tab-takeoff" className={pageBtn(isTakeoff)}><Ruler /> Take-Off</button>
+          <button onClick={() => onChange({ activeCategoryId: 'drawings' })} data-testid="tab-drawings" className={pageBtn(state.activeCategoryId === 'drawings')}><Layers /> Drawings</button>
+          <button onClick={() => onChange({ activeCategoryId: '3dDraft' })} data-testid="tab-3d" className={pageBtn(state.activeCategoryId === '3dDraft')}><Box /> 3D Draft</button>
+          <button onClick={() => window.dispatchEvent(new Event('wxp:show-prices'))} data-tour="page-prices" className={pageBtn(false)} title="Open the Price Database window"><Database /> Prices</button>
         </div>
       )}
-
-      {topGroup === 'drawings' && (
-        <div className={subRowCls} data-tour="page-tabs">
-          <button onClick={() => onChange({ activeCategoryId: 'cover' })}
-            className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md min-h-[32px] transition-colors
-              ${state.activeCategoryId === 'cover' ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'}`}>
-            <FileImage className="w-3 h-3" /> Cover Page
+      {/* More ▾ — the pages you need less often */}
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <button data-tour="sections" className={pageBtn(!!moreHit)} title="More pages: cover, timber, compare, dashboard, invoices, poster, photo ID">
+            {moreHit ? <><moreHit.icon /> {moreHit.label}</> : <><MoreHorizontal /> More</>}
+            <ChevronDown className="!w-3 !h-3 opacity-60" />
           </button>
-          <button onClick={() => onChange({ activeCategoryId: 'drawings' })}
-            className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md min-h-[32px] transition-colors
-              ${state.activeCategoryId === 'drawings' ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'}`}>
-            <Layers className="w-3 h-3" /> Drawing Register
-          </button>
-          <button onClick={() => onChange({ activeCategoryId: '3dDraft' })}
-            className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md min-h-[32px] transition-colors
-              ${state.activeCategoryId === '3dDraft' ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'}`}>
-            <Eye className="w-3 h-3" /> 3D Draft
-          </button>
-        </div>
-      )}
-
-      {/* Publish sub-nav: Invoice / Rent Invoice */}
-      {topGroup === 'publish' && (
-        <div className={subRowCls} data-tour="page-tabs">
-          <button onClick={() => onChange({ activeCategoryId: 'invoice' })}
-            className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md min-h-[32px] transition-colors
-              ${state.activeCategoryId === 'invoice' ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'}`}>
-            <Receipt className="w-3 h-3" /> Invoice
-          </button>
-          <button onClick={() => onChange({ activeCategoryId: 'rentInvoice' })}
-            className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md min-h-[32px] transition-colors
-              ${state.activeCategoryId === 'rentInvoice' ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'}`}>
-            <Home className="w-3 h-3" /> Rent Invoice
-          </button>
-        </div>
-      )}
-
-      {/* Marketing sub-nav: Poster / Photo ID */}
-      {topGroup === 'marketing' && (
-        <div className={subRowCls} data-tour="page-tabs">
-          <button onClick={() => onChange({ activeCategoryId: 'poster' })}
-            className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md min-h-[32px] transition-colors
-              ${state.activeCategoryId === 'poster' ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'}`}>
-            <Newspaper className="w-3 h-3" /> Poster
-          </button>
-          <button onClick={() => onChange({ activeCategoryId: 'photoId' })}
-            className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md min-h-[32px] transition-colors
-              ${state.activeCategoryId === 'photoId' ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'}`}>
-            <FileImage className="w-3 h-3" /> Photo ID
-          </button>
-        </div>
-      )}
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="start" className="text-xs min-w-[210px]">
+          {['Estimate', 'Drawings', 'Publish', 'Marketing'].map((g, gi) => (
+            <Fragment key={g}>
+              {gi > 0 && <DropdownMenuSeparator />}
+              <p className="px-2 pt-1.5 pb-0.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">{g}</p>
+              {MORE.filter(m => m.group === g).map(m => (
+                <DropdownMenuItem key={m.id} onClick={() => onChange({ activeCategoryId: m.id })} className="gap-2">
+                  {m.id === state.activeCategoryId ? <Check className="w-3 h-3 text-primary" /> : <m.icon className="w-3 h-3" />} {m.label}
+                </DropdownMenuItem>
+              ))}
+            </Fragment>
+          ))}
+        </DropdownMenuContent>
+      </DropdownMenu>
 
       <AlertDialog open={!!deleteId} onOpenChange={() => setDeleteId(null)}>
         <AlertDialogContent>

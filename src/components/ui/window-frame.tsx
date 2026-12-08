@@ -9,6 +9,7 @@
 import { ReactNode, useEffect, useRef, useState } from 'react';
 import { Minus, Maximize2, Minimize2, X, Columns2 } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator, DropdownMenuLabel } from '@/components/ui/dropdown-menu';
+import { DeskWallpaper } from '@/components/LookSettings';
 import { FRAMES, type FrameId, type Rect, type SnapZone, type WinLayout, type WindowsApi, zoneRect } from '@/lib/windows';
 
 export interface DeskItem {
@@ -154,6 +155,7 @@ export function FloatingDesk({ layout, win, items, onActivate, empty }: {
 
   return (
     <div ref={deskRef} data-tour="desk" className="relative flex-1 min-h-0 min-w-0 overflow-hidden">
+      <DeskWallpaper />
       {order.map(it => {
         const maxed = layout.max === it.id;
         const q = maxed ? { x: 0, y: 0, w: 1, h: 1 } : (live?.[it.id] || layout.rect[it.id]);

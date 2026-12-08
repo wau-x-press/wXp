@@ -11,6 +11,7 @@ import PasswordGate from './components/PasswordGate';
 import { isUnlocked } from './platform/gate';
 import { flushNow } from './platform/kv';
 import { getDesktop } from './platform/electron';
+import { applyLook } from './lib/look';
 
 function ErrorFallback({ error }: { error: Error }) {
   return (
@@ -31,6 +32,7 @@ const root = createRoot(document.getElementById('root')!);
 // storage code in the app sees a complete workspace. Then import App, which reads it at module/initial-state time.
 function openApp() {
   kvReady.then(async () => {
+    applyLook();
     const { default: App } = await import('./App');
     root.render(
       <StrictMode>

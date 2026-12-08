@@ -14,6 +14,7 @@ import { importDescriptionLibrary } from './descriptionLibrary';
 import { ADD_ITEM_EVENT } from './lib/cellNav';
 import ShortcutsGuide from './components/ShortcutsGuide';
 import PageHelpDesk from './components/PageHelpDesk';
+import LookSettings from './components/LookSettings';
 import { importSearchPriority } from './lib/searchPriority';
 import { importCalcData } from './lib/calcStore';
 import { importSearchHistory } from './lib/searchHistory';
@@ -43,7 +44,7 @@ import HelpGuide from './components/HelpGuide';
 import QuickCalculator from './components/QuickCalculator';
 import NotepadFab, { useNoteCount, TOGGLE_VOICE_NOTE_EVENT } from './components/NotepadFab';
 import NotificationLog from './components/NotificationLog';
-import PricingDatabaseTab from './components/PricingDatabaseTab';
+const PricingDatabaseTab = lazy(() => import('./components/PricingDatabaseTab'));
 const VersionHistoryDrawer = lazy(() => import('./components/VersionHistoryDrawer'));
 import QuickSearch from './components/QuickSearch';
 import { describeChange } from './lib/historyLabel';
@@ -1239,6 +1240,7 @@ function AppMain() {
       <FinalListDialog open={finalListOpen} onOpenChange={setFinalListOpen} state={state} onChange={update} />
       {finalPackageOpen && <Suspense fallback={null}><FinalPackageView state={state} onChange={update} onClose={() => setFinalPackageOpen(false)} /></Suspense>}
       <Toaster />
+      <LookSettings />
     </div>
   );
 }
@@ -1504,7 +1506,7 @@ function DesktopLayout({ state, onChange, onPrintSheet, highlightedItemId, onOpe
   });
   if (shown('prices')) items.push({
     id: 'prices', tour: 'prices-panel', title: 'Price Database', icon: <Database />, closable: true,
-    content: <div className="flex-1 overflow-hidden"><PricingDatabaseTab state={state} onChange={onChange} /></div>,
+    content: <div className="flex-1 overflow-hidden"><Suspense fallback={<div className="p-6 text-sm text-muted-foreground">Loading prices…</div>}><PricingDatabaseTab state={state} onChange={onChange} /></Suspense></div>,
   });
 
   const kindState = (kind: string): WinMode => {
@@ -1647,7 +1649,7 @@ function MobileLayout({ state, onChange, highlightedItemId, onPrintSheet, onOpen
             <div className="px-3.5 py-2 border-b border-border flex items-center shrink-0 panel-header">
               <span className="text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">Price Database</span>
             </div>
-            <div className="flex-1 overflow-hidden"><PricingDatabaseTab state={state} onChange={onChange} /></div>
+            <div className="flex-1 overflow-hidden"><Suspense fallback={<div className="p-6 text-sm text-muted-foreground">Loading prices…</div>}><PricingDatabaseTab state={state} onChange={onChange} /></Suspense></div>
           </div>
         )}
       </main>

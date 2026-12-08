@@ -1,10 +1,22 @@
+/**
+ * Project Overview (v6.0, new look). Every total says which estimate it is:
+ *   BOQ total          — the estimate picked under "Showing estimate" (Final List, Base or a build)
+ *   Rough estimate     — Take-Off step 1 (budget price from a few answers)
+ *   Take-off materials — the measured take-off elements, priced from the database
+ * Then a ring (BOQ rows priced vs not), cost per BOQ category and a "What's left" list that takes
+ * you straight to each open job. Fits a narrow window and spreads out when the window is wide.
+ */
 import { useMemo } from 'react';
-import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
-import { MapPin, User, Ruler, DoorOpen, Layers, Package, AlertTriangle, CheckCircle2 } from 'lucide-react';
+import { MapPin, User, Ruler, DoorOpen, Layers, CheckCircle2, ChevronRight, ListTodo, CircleDollarSign, Link2Off, ClipboardCheck, FileWarning } from 'lucide-react';
 import { AppState, CURRENCY_FORMAT } from '../types';
 import { computeDDT, withLabourFreight } from '../engine';
 import { computeFinalList, getOverviewSource, overviewSourceLabel, categorySubtotalFor } from '../lib/finalList';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { normalizeTakeoff } from '@/takeoff/model';
+import { computeTakeoff } from '@/takeoff/engine';
+import { buildRoughModel, priceTakeoff, ROUGH_DEFAULTS } from '@/takeoff/rough';
+import { linkedItems } from '@/takeoff/boq';
+import { GOTO_PAGE_EVENT, TOUR_REVEAL_EVENT } from '@/lib/tour';
 
 interface Props {
   state: AppState;
@@ -22,6 +34,13 @@ export const CHART_COLORS = [
   'hsl(var(--chart-8))',
 ];
 
+const goPage = (page: string, then?: string) => {
+  window.dispatchEvent(new CustomEvent(GOTO_PAGE_EVENT, { detail: page }));
+  if (then) setTimeout(() => window.dispatchEvent(new CustomEvent(TOUR_REVEAL_EVENT, { detail: then })), 250);
+};
+
+interface Todo { id: string; icon: React.ReactNode; text: string; tone: 'warn' | 'info' | 'bad'; go: () => void; goLabel: string }
+
 export default function ProjectDashboard({ state, onChange }: Props) {
   const source = getOverviewSource(state);
   const stats = useMemo(() => {
@@ -36,170 +55,198 @@ export default function ProjectDashboard({ state, onChange }: Props) {
     const floorArea = d.length * d.width;
     const OH = 0.9;
     const roofArea = (d.length + OH * 2) * (d.width + OH * 2);
-
-    const catData = state.categories.map((cat, i) => {
-      const subtotal = sub(cat);
-      const totalItems = cat.items.length;
-      const enabledItems = cat.items.filter(it => it.enabled).length;
-      const pricedItems = cat.items.filter(it => it.enabled && it.rate > 0).length;
-      return {
-        id: cat.id,
-        label: cat.label,
-        subtotal,
-        totalItems,
-        enabledItems,
-        pricedItems,
-        pctPriced: totalItems > 0 ? Math.round((pricedItems / totalItems) * 100) : 0,
-        color: CHART_COLORS[i % CHART_COLORS.length],
-      };
-    });
-
-    const totalItems = state.categories.reduce((s, c) => s + c.items.length, 0);
-    const enabledItems = state.categories.reduce((s, c) => s + c.items.filter(i => i.enabled).length, 0);
-    const pricedItems = state.categories.reduce((s, c) => s + c.items.filter(i => i.enabled && i.rate > 0).length, 0);
-    const unlinkedItems = state.categories.reduce((s, c) => s + c.items.filter(i => i.unlinked).length, 0);
-
-    const pieData = catData
-      .filter(c => c.subtotal > 0)
-      .map(c => ({ name: c.label, value: c.subtotal, color: c.color }));
-
-    return { materialsTotal, grandTotal, labourAmount, freightAmount, ddt, floorArea, roofArea, catData, totalItems, enabledItems, pricedItems, unlinkedItems, pieData };
+    const catData = state.categories.map((cat, i) => ({
+      id: cat.id, label: cat.label, subtotal: sub(cat),
+      enabledItems: cat.items.filter(it => it.enabled).length,
+      pricedItems: cat.items.filter(it => it.enabled && it.rate > 0).length,
+      color: CHART_COLORS[i % CHART_COLORS.length],
+    }));
+    const live = state.categories.flatMap(c => c.items.filter(i => i.enabled).map(i => ({ i, c })));
+    const enabledItems = live.length;
+    const pricedItems = live.filter(x => x.i.rate > 0).length;
+    const unpriced = live.filter(x => !(x.i.rate > 0));
+    const noQuote = live.filter(x => x.i.rate > 0 && !x.i.rateSource);
+    const unlinked = live.filter(x => x.i.unlinked);
+    return { materialsTotal, grandTotal, labourAmount, freightAmount, ddt, floorArea, roofArea, catData, enabledItems, pricedItems, unpriced, noQuote, unlinked };
   }, [state, source]);
 
+  // Take-Off totals (rough estimate and the measured elements), priced from the database
+  const takeoff = useMemo(() => {
+    const t = normalizeTakeoff(state.takeoff);
+    const roughStarted = !!state.takeoff?.rough || !!t.roughApproved;
+    const rough = roughStarted ? priceTakeoff(state, { ...t, elements: buildRoughModel({ ...ROUGH_DEFAULTS, ...(t.rough || {}) }) }) : null;
+    const measured = t.elements.length ? priceTakeoff(state, t) : null;
+    const result = t.elements.length ? computeTakeoff(t) : null;
+    const linked = linkedItems(state);
+    const notInBoq = result ? result.summary.filter(r => !r.info && !linked.has(r.key)).length : 0;
+    return { t, rough, measured, notInBoq, errors: result?.errors.length || 0, roughStarted };
+  }, [state.takeoff, state.priceDatabase, state.materials, state.costToggles, state.categories]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const todos: Todo[] = [];
+  const firstCat = (rows: { c: { id: string } }[]) => rows[0]?.c.id || state.categories[0]?.id || 'boq';
+  if (!state.project.name.trim()) todos.push({ id: 'name', icon: <FileWarning />, text: 'Give the project a name and client', tone: 'info', go: () => window.dispatchEvent(new Event('wxp:show-settings')), goLabel: 'Settings' });
+  if (!takeoff.roughStarted) todos.push({ id: 'rough', icon: <Ruler />, text: 'Fill in the rough estimate (Take-Off step 1)', tone: 'info', go: () => goPage('takeoff', 'takeoff:tab:rough'), goLabel: 'Take-Off' });
+  else if (!takeoff.t.roughApproved && !takeoff.t.elements.length) todos.push({ id: 'approve', icon: <ClipboardCheck />, text: 'Client approval, then start the take-off', tone: 'info', go: () => goPage('takeoff', 'takeoff:tab:rough'), goLabel: 'Take-Off' });
+  if (takeoff.t.roughApproved && !takeoff.t.elements.length) todos.push({ id: 'elements', icon: <Ruler />, text: 'Add the take-off elements (step 2)', tone: 'info', go: () => goPage('takeoff', 'takeoff:tab:takeoff'), goLabel: 'Measure' });
+  if (takeoff.errors) todos.push({ id: 'errors', icon: <FileWarning />, text: `${takeoff.errors} take-off element${takeoff.errors > 1 ? 's' : ''} could not be worked out`, tone: 'bad', go: () => goPage('takeoff', 'takeoff:tab:takeoff'), goLabel: 'Fix' });
+  if (takeoff.notInBoq) todos.push({ id: 'toboq', icon: <ClipboardCheck />, text: `${takeoff.notInBoq} take-off row${takeoff.notInBoq > 1 ? 's are' : ' is'} not in the BOQ yet`, tone: 'warn', go: () => goPage('takeoff', 'takeoff:tab:summary'), goLabel: 'Summary' });
+  if (takeoff.measured && takeoff.measured.unpriced) todos.push({ id: 'tounpriced', icon: <CircleDollarSign />, text: `${takeoff.measured.unpriced} take-off item${takeoff.measured.unpriced > 1 ? 's have' : ' has'} no price in the database`, tone: 'warn', go: () => window.dispatchEvent(new Event('wxp:show-prices')), goLabel: 'Prices' });
+  if (stats.unpriced.length) todos.push({ id: 'unpriced', icon: <CircleDollarSign />, text: `${stats.unpriced.length} BOQ row${stats.unpriced.length > 1 ? 's have' : ' has'} no rate`, tone: 'warn', go: () => goPage(firstCat(stats.unpriced)), goLabel: 'Go' });
+  if (stats.unlinked.length) todos.push({ id: 'unlinked', icon: <Link2Off />, text: `${stats.unlinked.length} BOQ row${stats.unlinked.length > 1 ? 's lost their' : ' lost its'} price link`, tone: 'bad', go: () => goPage(firstCat(stats.unlinked)), goLabel: 'Go' });
+  if (stats.noQuote.length) todos.push({ id: 'noquote', icon: <Link2Off />, text: `${stats.noQuote.length} priced row${stats.noQuote.length > 1 ? 's are' : ' is'} not linked to a supplier quote`, tone: 'info', go: () => goPage(firstCat(stats.noQuote)), goLabel: 'Go' });
+
+  const hasAreas = stats.floorArea > 0;
   return (
-    <div className="h-full overflow-y-auto p-3 space-y-3">
-      <ProjectInfoCard state={state} />
-      <SourcePicker state={state} source={source} onChange={onChange} />
-      <CostDonut data={stats.pieData} total={stats.materialsTotal} />
-      <TotalsCard
-        materialsTotal={stats.materialsTotal}
-        labourAmount={stats.labourAmount}
-        freightAmount={stats.freightAmount}
-        grandTotal={stats.grandTotal}
-        costToggles={state.costToggles}
-      />
-      <CategoryBars catData={stats.catData} materialsTotal={stats.materialsTotal} />
-      <QuickStats
-        totalItems={stats.totalItems}
-        enabledItems={stats.enabledItems}
-        pricedItems={stats.pricedItems}
-        unlinkedItems={stats.unlinkedItems}
-      />
-      <AreaMetrics ddt={stats.ddt} floorArea={stats.floorArea} roofArea={stats.roofArea} />
+    <div className="h-full overflow-y-auto p-3 wxp-overview">
+      <div className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(250px,1fr))] items-start">
+        <ProjectInfoCard state={state} />
+        <div data-tour="overview-kpis" className="contents">
+          <Kpi tour="overview-source" label="BOQ total" value={stats.grandTotal} accent
+            sub={<SourcePicker state={state} source={source} onChange={onChange} />} />
+          <Kpi label="Rough estimate" value={takeoff.rough?.grand ?? null}
+            sub={takeoff.rough ? `Take-Off step 1 · ${takeoff.t.roughApproved ? 'client approved' : 'not approved yet'}` : 'Not started — Take-Off step 1'}
+            onClick={() => goPage('takeoff', 'takeoff:tab:rough')} />
+          <Kpi label="Take-off materials" value={takeoff.measured?.materials ?? null}
+            sub={takeoff.measured ? `${takeoff.t.elements.length} element${takeoff.t.elements.length > 1 ? 's' : ''} · materials only, before labour` : 'No elements measured yet'}
+            onClick={() => goPage('takeoff', 'takeoff:tab:summary')} />
+        </div>
+        <WhatsLeft todos={todos} />
+        <PricedRing priced={stats.pricedItems} total={stats.enabledItems} />
+        <CategoryBars catData={stats.catData} materialsTotal={stats.materialsTotal} />
+        <TotalsCard
+          materialsTotal={stats.materialsTotal}
+          labourAmount={stats.labourAmount}
+          freightAmount={stats.freightAmount}
+          grandTotal={stats.grandTotal}
+          costToggles={state.costToggles}
+        />
+        {hasAreas && <AreaMetrics ddt={stats.ddt} floorArea={stats.floorArea} roofArea={stats.roofArea} />}
+      </div>
     </div>
   );
 }
 
 /* ─── Sub-components ─── */
 
-function SourcePicker({ state, source, onChange }: { state: AppState; source: string; onChange?: (p: Partial<AppState>) => void }) {
-  const hasFinal = computeFinalList(state).rows.length > 0;
+const card = 'wxp-card rounded-xl border border-border/60 bg-card p-3';
+
+function Kpi({ label, value, sub, accent, tour, onClick }: { label: string; value: number | null; sub: React.ReactNode; accent?: boolean; tour?: string; onClick?: () => void }) {
   return (
-    <div data-tour="overview-source" className="bg-card rounded-lg border border-primary/30 p-3 space-y-1.5">
-      <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-[0.15em]">Showing estimate</p>
-      {onChange ? (
-        <Select value={source} onValueChange={v => onChange({ overviewSource: v })}>
-          <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="final" disabled={!hasFinal}>Final List (best price){!hasFinal ? ' — lock rows first' : ''}</SelectItem>
-            <SelectItem value="base">Base estimate</SelectItem>
-            {state.buildVersions.map(v => <SelectItem key={v.id} value={v.id}>{v.name}{v.supplierName ? ` · ${v.supplierName}` : ''}</SelectItem>)}
-          </SelectContent>
-        </Select>
-      ) : <p className="text-xs font-medium text-foreground">{overviewSourceLabel(state, source)}</p>}
+    <div data-tour={tour} className={`${card} ${accent ? 'border-primary/40 bg-gradient-to-br from-primary/15 to-card' : ''}`}>
+      <div className="flex items-center justify-between">
+        <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-[0.15em]">{label}</p>
+        {onClick && <button type="button" onClick={onClick} className="text-[10px] text-primary hover:underline flex items-center">Open <ChevronRight className="w-3 h-3" /></button>}
+      </div>
+      <p className={`mt-1 font-extrabold font-mono tabular-nums tracking-tight leading-none ${value == null ? 'text-lg text-muted-foreground' : accent ? 'text-[26px] text-primary' : 'text-[22px] text-foreground'}`}>
+        {value == null ? '—' : CURRENCY_FORMAT(value)}
+      </p>
+      <div className="mt-1.5 text-[11px] text-muted-foreground">{sub}</div>
     </div>
   );
+}
+
+function WhatsLeft({ todos }: { todos: Todo[] }) {
+  const tone = { warn: 'text-warning', info: 'text-primary', bad: 'text-destructive' };
+  return (
+    <div data-tour="overview-todo" className={card}>
+      <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-[0.15em] flex items-center gap-1.5"><ListTodo className="w-3.5 h-3.5 text-primary" /> What's left</p>
+      {todos.length === 0 ? (
+        <p className="mt-2 text-xs text-success flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4" /> Nothing left — every row is priced and the take-off is in the BOQ.</p>
+      ) : (
+        <ul className="mt-2 space-y-1">
+          {todos.map(t => (
+            <li key={t.id} className="flex items-center gap-2 rounded-lg px-2 py-1.5 bg-muted/40">
+              <span className={`${tone[t.tone]} shrink-0 [&>svg]:w-3.5 [&>svg]:h-3.5`}>{t.icon}</span>
+              <span className="text-xs flex-1 min-w-0">{t.text}</span>
+              <button type="button" onClick={t.go} className="text-[11px] font-semibold text-primary hover:underline shrink-0 flex items-center">{t.goLabel}<ChevronRight className="w-3 h-3" /></button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function PricedRing({ priced, total }: { priced: number; total: number }) {
+  const pct = total ? priced / total : 0;
+  const R = 42, C = 2 * Math.PI * R;
+  return (
+    <div data-tour="overview-chart" className={`${card} flex items-center gap-3`}>
+      <div className="text-center min-w-[64px]">
+        <p className="text-xl font-extrabold font-mono tabular-nums">{priced}</p>
+        <p className="text-[10px] text-muted-foreground">rows priced</p>
+      </div>
+      <div className="relative w-[110px] h-[110px] shrink-0 mx-auto" role="img" aria-label={`${Math.round(pct * 100)} % of BOQ rows have a rate`}>
+        <svg viewBox="0 0 100 100" className="w-full h-full -rotate-90">
+          <circle cx="50" cy="50" r={R} fill="none" stroke="hsl(var(--muted))" strokeWidth="9" />
+          {pct > 0 && <circle cx="50" cy="50" r={R} fill="none" stroke="hsl(var(--primary))" strokeWidth="9" strokeLinecap="round"
+            strokeDasharray={`${C * pct} ${C}`} style={{ transition: 'stroke-dasharray .4s' }} />}
+        </svg>
+        <div className="absolute inset-0 flex flex-col items-center justify-center">
+          <span className="text-lg font-extrabold">{total ? Math.round(pct * 100) : 0}%</span>
+          <span className="text-[9px] uppercase tracking-wider text-muted-foreground">priced</span>
+        </div>
+      </div>
+      <div className="text-center min-w-[64px]">
+        <p className={`text-xl font-extrabold font-mono tabular-nums ${total - priced ? 'text-warning' : ''}`}>{total - priced}</p>
+        <p className="text-[10px] text-muted-foreground">need a rate</p>
+      </div>
+    </div>
+  );
+}
+
+function CategoryBars({ catData, materialsTotal }: { catData: { id: string; label: string; subtotal: number; enabledItems: number; pricedItems: number; color: string }[]; materialsTotal: number }) {
+  const max = Math.max(1, ...catData.map(c => c.subtotal));
+  const shown = catData.filter(c => c.enabledItems > 0 || c.subtotal > 0);
+  return (
+    <div data-tour="overview-progress" className={card}>
+      <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-[0.15em]">Cost per BOQ category</p>
+      {shown.length === 0 ? <p className="mt-2 text-xs text-muted-foreground">No BOQ rows yet. Add rows in the BOQ or send them from the Take-Off summary.</p> : (
+        <div className="mt-2 space-y-2">
+          {shown.map(c => (
+            <button key={c.id} type="button" onClick={() => goPage(c.id)} className="w-full text-left group">
+              <div className="flex justify-between text-[11px] gap-2">
+                <span className="truncate group-hover:text-primary">{c.label}</span>
+                <span className="font-mono tabular-nums text-foreground/80 shrink-0">{CURRENCY_FORMAT(c.subtotal)}</span>
+              </div>
+              <div className="h-2 rounded-full bg-muted mt-1 overflow-hidden">
+                <div className="h-full rounded-full" style={{ width: `${(c.subtotal / max) * 100}%`, background: c.color }} />
+              </div>
+              <div className="flex justify-between text-[10px] text-muted-foreground mt-0.5">
+                <span>{c.pricedItems}/{c.enabledItems} priced</span>
+                <span>{materialsTotal > 0 ? ((c.subtotal / materialsTotal) * 100).toFixed(0) : 0}%</span>
+              </div>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function SourcePicker({ state, source, onChange }: { state: AppState; source: string; onChange?: (p: Partial<AppState>) => void }) {
+  const hasFinal = computeFinalList(state).rows.length > 0;
+  return onChange ? (
+    <Select value={source} onValueChange={v => onChange({ overviewSource: v })}>
+      <SelectTrigger className="h-7 text-[11px] mt-0.5" aria-label="Which estimate the BOQ total shows"><SelectValue /></SelectTrigger>
+      <SelectContent>
+        <SelectItem value="final" disabled={!hasFinal}>Final List (best price){!hasFinal ? ' — lock rows first' : ''}</SelectItem>
+        <SelectItem value="base">Base estimate</SelectItem>
+        {state.buildVersions.map(v => <SelectItem key={v.id} value={v.id}>{v.name}{v.supplierName ? ` · ${v.supplierName}` : ''}</SelectItem>)}
+      </SelectContent>
+    </Select>
+  ) : <span>{overviewSourceLabel(state, source)}</span>;
 }
 
 function ProjectInfoCard({ state }: { state: AppState }) {
   const { project } = state;
   const hasName = project.name.trim().length > 0;
   return (
-    <div className="bg-card rounded-lg border border-border/60 p-3 space-y-1.5">
-      <p className="text-sm font-bold text-foreground truncate">
-        {hasName ? project.name : 'Untitled Project'}
-      </p>
-      {project.client && (
-        <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-          <User className="w-3 h-3 shrink-0" />
-          <span className="truncate">{project.client}</span>
-        </div>
-      )}
-      {project.location && (
-        <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-          <MapPin className="w-3 h-3 shrink-0" />
-          <span className="truncate">{project.location}</span>
-        </div>
-      )}
-      {project.referenceNo && (
-        <div className="text-[10px] text-muted-foreground font-mono">
-          Ref: {project.referenceNo}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function CostDonut({ data, total }: { data: { name: string; value: number; color: string }[]; total: number }) {
-  if (data.length === 0) {
-    return (
-      <div data-tour="overview-chart" className="bg-card rounded-lg border border-border/60 p-4 flex flex-col items-center justify-center h-[160px]">
-        <Layers className="w-6 h-6 text-muted-foreground mb-2" />
-        <p className="text-xs text-muted-foreground">No costs yet</p>
-      </div>
-    );
-  }
-
-  return (
-    <div data-tour="overview-chart" className="bg-card rounded-lg border border-border/60 p-3">
-      <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-[0.15em] mb-2">Cost Breakdown</p>
-      <div className="h-[140px] relative">
-        <ResponsiveContainer width="100%" height="100%">
-          <PieChart>
-            <Pie
-              data={data}
-              cx="50%"
-              cy="50%"
-              innerRadius="55%"
-              outerRadius="85%"
-              dataKey="value"
-              strokeWidth={1}
-              stroke="hsl(var(--background))"
-            >
-              {data.map((d, i) => (
-                <Cell key={i} fill={d.color} />
-              ))}
-            </Pie>
-            <Tooltip
-              content={({ active, payload }) => {
-                if (!active || !payload?.[0]) return null;
-                const d = payload[0].payload;
-                const pct = total > 0 ? ((d.value / total) * 100).toFixed(1) : '0';
-                return (
-                  <div className="bg-popover border border-border rounded px-2 py-1.5 text-xs shadow-md">
-                    <p className="font-semibold text-foreground">{d.name}</p>
-                    <p className="text-muted-foreground">{CURRENCY_FORMAT(d.value)} ({pct}%)</p>
-                  </div>
-                );
-              }}
-            />
-          </PieChart>
-        </ResponsiveContainer>
-        {/* Center label */}
-        <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-          <span className="text-[9px] font-bold text-muted-foreground uppercase tracking-[0.15em]">Materials</span>
-          <span className="text-[15px] font-extrabold text-foreground font-mono leading-tight tracking-tight tabular-nums">{CURRENCY_FORMAT(total)}</span>
-        </div>
-      </div>
-      {/* Legend */}
-      <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1">
-        {data.map((d, i) => (
-          <div key={i} className="flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: d.color }} />
-            <span className="text-[10px] text-muted-foreground whitespace-nowrap">{d.name}</span>
-          </div>
-        ))}
-      </div>
+    <div className={`${card} space-y-1`}>
+      <p className="text-sm font-bold text-foreground truncate">{hasName ? project.name : 'Untitled Project'}</p>
+      {project.client && <div className="flex items-center gap-1.5 text-xs text-muted-foreground"><User className="w-3 h-3 shrink-0" /><span className="truncate">{project.client}</span></div>}
+      {project.location && <div className="flex items-center gap-1.5 text-xs text-muted-foreground"><MapPin className="w-3 h-3 shrink-0" /><span className="truncate">{project.location}</span></div>}
+      {project.referenceNo && <div className="text-[10px] text-muted-foreground font-mono">Ref: {project.referenceNo}</div>}
     </div>
   );
 }
@@ -209,8 +256,8 @@ function TotalsCard({ materialsTotal, labourAmount, freightAmount, grandTotal, c
   costToggles: AppState['costToggles'];
 }) {
   return (
-    <div data-tour="overview-totals" className="bg-card rounded-lg border border-border/60 p-3 space-y-1.5">
-      <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-[0.15em]">Running Totals</p>
+    <div data-tour="overview-totals" className={`${card} space-y-1.5`}>
+      <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-[0.15em]">BOQ total — breakdown</p>
       <TotalRow label="Materials" value={materialsTotal} />
       {costToggles.labour && (
         <TotalRow label={`Labour (${costToggles.labourRate}%)`} value={labourAmount} muted />
@@ -223,7 +270,7 @@ function TotalsCard({ materialsTotal, labourAmount, freightAmount, grandTotal, c
       )}
       <div className="border-t border-border/60 pt-2.5 mt-2">
         <div className="flex justify-between items-baseline">
-          <span className="text-xs font-bold text-foreground">Grand Total</span>
+          <span className="text-xs font-bold text-foreground">BOQ total</span>
           <span className="text-lg font-extrabold text-primary font-mono tracking-tight tabular-nums">{CURRENCY_FORMAT(grandTotal)}</span>
         </div>
       </div>
@@ -236,68 +283,6 @@ function TotalRow({ label, value, muted }: { label: string; value: number; muted
     <div className="flex justify-between items-baseline">
       <span className={`text-xs ${muted ? 'text-muted-foreground' : 'text-foreground/80'}`}>{label}</span>
       <span className="text-xs font-mono text-foreground/80 tabular-nums">{CURRENCY_FORMAT(value)}</span>
-    </div>
-  );
-}
-
-function CategoryBars({ catData, materialsTotal }: {
-  catData: { id: string; label: string; subtotal: number; pricedItems: number; totalItems: number; pctPriced: number; color: string }[];
-  materialsTotal: number;
-}) {
-  return (
-    <div data-tour="overview-progress" className="bg-card rounded-lg border border-border/60 p-3 space-y-3">
-      <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-[0.15em]">Category Progress</p>
-      {catData.map(cat => {
-        const pctCost = materialsTotal > 0 ? (cat.subtotal / materialsTotal) * 100 : 0;
-        return (
-          <div key={cat.id} className="space-y-1">
-            <div className="flex justify-between items-baseline gap-2">
-              <div className="flex items-center gap-1.5 min-w-0">
-                <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: cat.color }} />
-                <span className="text-[11px] text-foreground/80 truncate font-medium">{cat.label}</span>
-              </div>
-              <span className="text-[11px] font-mono text-muted-foreground shrink-0 tabular-nums">
-                {CURRENCY_FORMAT(cat.subtotal)}
-              </span>
-            </div>
-            <div className="h-1.5 bg-muted rounded-full overflow-hidden">
-              <div
-                className="h-full rounded-full transition-all duration-300"
-                style={{ width: `${Math.min(100, pctCost)}%`, backgroundColor: cat.color }}
-              />
-            </div>
-            <div className="flex justify-between text-[10px] text-muted-foreground">
-              <span>{cat.pricedItems}/{cat.totalItems} priced</span>
-              <span>{pctCost.toFixed(1)}%</span>
-            </div>
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
-function QuickStats({ totalItems, enabledItems, pricedItems, unlinkedItems }: {
-  totalItems: number; enabledItems: number; pricedItems: number; unlinkedItems: number;
-}) {
-  return (
-    <div className="grid grid-cols-2 gap-2">
-      <StatCard icon={<Package className="w-3.5 h-3.5" />} label="Total Items" value={totalItems.toString()} color="text-chart-1" />
-      <StatCard icon={<CheckCircle2 className="w-3.5 h-3.5" />} label="Priced" value={`${pricedItems}/${enabledItems}`} color="text-chart-3" />
-      <StatCard icon={<Layers className="w-3.5 h-3.5" />} label="Active" value={enabledItems.toString()} color="text-chart-2" />
-      <StatCard icon={<AlertTriangle className="w-3.5 h-3.5" />} label="Unlinked" value={unlinkedItems.toString()} color="text-chart-5" />
-    </div>
-  );
-}
-
-function StatCard({ icon, label, value, color }: { icon: React.ReactNode; label: string; value: string; color: string }) {
-  return (
-    <div className="bg-card rounded-lg border border-border/60 p-3 flex items-center gap-3">
-      <div className={`${color} w-9 h-9 rounded-lg bg-muted/60 flex items-center justify-center shrink-0`}>{icon}</div>
-      <div className="min-w-0">
-        <p className="text-sm font-bold font-mono text-foreground leading-tight tabular-nums">{value}</p>
-        <p className="text-[10px] text-muted-foreground mt-0.5">{label}</p>
-      </div>
     </div>
   );
 }

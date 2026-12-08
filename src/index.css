@@ -807,3 +807,131 @@ input.wxp-cell-input:focus-visible { outline: none; }
 .wxp-cursor-ne, .wxp-cursor-sw { cursor: nesw-resize; }
 .wxp-dock { background: hsl(var(--tier-1) / 0.92); border-top: 1px solid hsl(var(--border) / 0.6); }
 @media print { .wxp-resize, .wxp-dock { display: none !important; } }
+
+/* ── v6.0 Look settings: themes (src/lib/look.ts sets data-theme / data-accent on <html>) ── */
+html[data-theme="teal"] {
+  --background: 190 12% 6%;
+  --foreground: 0 0% 98%;
+  --card: 195 8% 11.5%;
+  --popover: 195 9% 12.5%;
+  --secondary: 195 8% 17%;
+  --secondary-foreground: 190 20% 95%;
+  --muted: 195 8% 15.5%;
+  --muted-foreground: 190 10% 76%;
+  --accent: 190 10% 18%;
+  --accent-foreground: 0 0% 100%;
+  --border: 190 8% 21%;
+  --input: 190 8% 42%;
+  --tier-1: 190 16% 4.5%;
+  --tier-2: 192 11% 8.5%;
+  --tier-3: 194 9% 10.5%;
+  --tier-4: 195 8% 13.5%;
+  --tier-5: 195 12% 6%;
+  --tier-5-card: 195 8% 11.5%;
+  --tier-border: 190 8% 19%;
+  --row-open: 195 8% 11.5%;
+  --row-complete: 190 10% 7%;
+  --win-bg: 195 8% 10.5%;
+}
+html[data-theme="light"] {
+  --background: 200 20% 97%;
+  --foreground: 200 25% 10%;
+  --card: 0 0% 100%;
+  --popover: 0 0% 100%;
+  --secondary: 200 16% 92%;
+  --secondary-foreground: 200 25% 12%;
+  --muted: 200 16% 93%;
+  --muted-foreground: 200 12% 32%;
+  --accent: 200 16% 90%;
+  --accent-foreground: 200 25% 10%;
+  --border: 200 14% 82%;
+  --input: 200 12% 62%;
+  --destructive: 0 72% 46%;
+  --destructive-foreground: 0 0% 100%;
+  --success: 150 62% 30%;
+  --success-foreground: 0 0% 100%;
+  --warning: 30 92% 40%;
+  --warning-foreground: 0 0% 100%;
+  --tier-1: 0 0% 100%;
+  --tier-2: 200 20% 97.5%;
+  --tier-3: 200 18% 95.5%;
+  --tier-4: 200 16% 93.5%;
+  --tier-5: 200 18% 89%;
+  --tier-5-card: 0 0% 100%;
+  --tier-border: 200 14% 84%;
+  --row-open: 0 0% 100%;
+  --row-complete: 200 16% 94%;
+  --win-bg: 0 0% 100%;
+}
+html[data-theme="contrast"] {
+  --background: 0 0% 0%;
+  --foreground: 0 0% 100%;
+  --card: 0 0% 5%;
+  --popover: 0 0% 6%;
+  --secondary: 0 0% 12%;
+  --muted: 0 0% 10%;
+  --muted-foreground: 0 0% 93%;
+  --accent: 0 0% 16%;
+  --border: 0 0% 58%;
+  --input: 0 0% 78%;
+  --destructive: 0 100% 66%;
+  --success: 140 80% 55%;
+  --warning: 48 100% 55%;
+  --tier-1: 0 0% 0%;
+  --tier-2: 0 0% 3%;
+  --tier-3: 0 0% 5%;
+  --tier-4: 0 0% 8%;
+  --tier-5: 0 0% 0%;
+  --tier-5-card: 0 0% 6%;
+  --tier-border: 0 0% 50%;
+  --row-open: 0 0% 5%;
+  --row-complete: 0 0% 0%;
+  --win-bg: 0 0% 4%;
+}
+html[data-theme="teal"][data-accent="teal"] { --primary: 172 64% 48%; --ring: 172 64% 48%; --info: 172 64% 48%; --primary-foreground: 190 40% 5%; --sidebar-primary: 172 64% 48%; }
+html[data-theme="teal"][data-accent="blue"] { --primary: 205 92% 64%; --ring: 205 92% 64%; --info: 205 92% 64%; --primary-foreground: 190 40% 5%; --sidebar-primary: 205 92% 64%; }
+html[data-theme="teal"][data-accent="green"] { --primary: 150 62% 50%; --ring: 150 62% 50%; --info: 150 62% 50%; --primary-foreground: 190 40% 5%; --sidebar-primary: 150 62% 50%; }
+html[data-theme="teal"][data-accent="amber"] { --primary: 38 95% 58%; --ring: 38 95% 58%; --info: 38 95% 58%; --primary-foreground: 190 40% 5%; --sidebar-primary: 38 95% 58%; }
+html[data-theme="teal"][data-accent="purple"] { --primary: 265 80% 72%; --ring: 265 80% 72%; --info: 265 80% 72%; --primary-foreground: 190 40% 5%; --sidebar-primary: 265 80% 72%; }
+html[data-theme="classic"][data-accent="teal"] { --primary: 172 64% 48%; --ring: 172 64% 48%; --info: 172 64% 48%; --primary-foreground: 210 40% 5%; --sidebar-primary: 172 64% 48%; }
+html[data-theme="classic"][data-accent="blue"] { --primary: 205 92% 64%; --ring: 205 92% 64%; --info: 205 92% 64%; --primary-foreground: 210 40% 5%; --sidebar-primary: 205 92% 64%; }
+html[data-theme="classic"][data-accent="green"] { --primary: 150 62% 50%; --ring: 150 62% 50%; --info: 150 62% 50%; --primary-foreground: 210 40% 5%; --sidebar-primary: 150 62% 50%; }
+html[data-theme="classic"][data-accent="amber"] { --primary: 38 95% 58%; --ring: 38 95% 58%; --info: 38 95% 58%; --primary-foreground: 210 40% 5%; --sidebar-primary: 38 95% 58%; }
+html[data-theme="classic"][data-accent="purple"] { --primary: 265 80% 72%; --ring: 265 80% 72%; --info: 265 80% 72%; --primary-foreground: 210 40% 5%; --sidebar-primary: 265 80% 72%; }
+html[data-theme="light"][data-accent="teal"] { --primary: 176 82% 28%; --ring: 176 82% 28%; --info: 176 82% 28%; --primary-foreground: 0 0% 100%; --sidebar-primary: 176 82% 28%; }
+html[data-theme="light"][data-accent="blue"] { --primary: 212 85% 44%; --ring: 212 85% 44%; --info: 212 85% 44%; --primary-foreground: 0 0% 100%; --sidebar-primary: 212 85% 44%; }
+html[data-theme="light"][data-accent="green"] { --primary: 150 68% 29%; --ring: 150 68% 29%; --info: 150 68% 29%; --primary-foreground: 0 0% 100%; --sidebar-primary: 150 68% 29%; }
+html[data-theme="light"][data-accent="amber"] { --primary: 28 92% 40%; --ring: 28 92% 40%; --info: 28 92% 40%; --primary-foreground: 0 0% 100%; --sidebar-primary: 28 92% 40%; }
+html[data-theme="light"][data-accent="purple"] { --primary: 266 58% 50%; --ring: 266 58% 50%; --info: 266 58% 50%; --primary-foreground: 0 0% 100%; --sidebar-primary: 266 58% 50%; }
+html[data-theme="contrast"][data-accent="teal"] { --primary: 172 95% 58%; --ring: 172 95% 58%; --info: 172 95% 58%; --primary-foreground: 0 0% 0%; --sidebar-primary: 172 95% 58%; }
+html[data-theme="contrast"][data-accent="blue"] { --primary: 200 100% 66%; --ring: 200 100% 66%; --info: 200 100% 66%; --primary-foreground: 0 0% 0%; --sidebar-primary: 200 100% 66%; }
+html[data-theme="contrast"][data-accent="green"] { --primary: 140 90% 58%; --ring: 140 90% 58%; --info: 140 90% 58%; --primary-foreground: 0 0% 0%; --sidebar-primary: 140 90% 58%; }
+html[data-theme="contrast"][data-accent="amber"] { --primary: 48 100% 56%; --ring: 48 100% 56%; --info: 48 100% 56%; --primary-foreground: 0 0% 0%; --sidebar-primary: 48 100% 56%; }
+html[data-theme="contrast"][data-accent="purple"] { --primary: 270 100% 78%; --ring: 270 100% 78%; --info: 270 100% 78%; --primary-foreground: 0 0% 0%; --sidebar-primary: 270 100% 78%; }
+html[data-theme="classic"][data-accent="teal"] { --primary: 205 92% 66%; --ring: 205 92% 66%; --info: 205 92% 66%; }
+html[data-theme="contrast"] .wxp-window { border-color: hsl(0 0% 60%); }
+html[data-theme="light"] .wxp-window { box-shadow: 0 8px 24px -10px rgb(0 0 0 / 0.25), 0 1px 3px rgb(0 0 0 / 0.12); }
+html[data-theme="light"] select option { background: #fff; color: #111; }
+/* Text size (Look settings) — scales the text only, not the layout */
+html[data-text="s"] { --wxp-text: 0.92; }
+html[data-text="m"] { --wxp-text: 1; }
+html[data-text="l"] { --wxp-text: 1.12; }
+html[data-text="xl"] { --wxp-text: 1.25; }
+html[data-text]:not([data-text="m"]) .text-xs { font-size: calc(0.75rem * var(--wxp-text)); }
+html[data-text]:not([data-text="m"]) .text-sm { font-size: calc(0.875rem * var(--wxp-text)); }
+html[data-text]:not([data-text="m"]) .text-base { font-size: calc(1rem * var(--wxp-text)); }
+html[data-text]:not([data-text="m"]) .text-lg { font-size: calc(1.125rem * var(--wxp-text)); }
+html[data-text]:not([data-text="m"]) .text-\[8px\] { font-size: calc(8px * var(--wxp-text)); }
+html[data-text]:not([data-text="m"]) .text-\[9px\] { font-size: calc(9px * var(--wxp-text)); }
+html[data-text]:not([data-text="m"]) .text-\[10px\] { font-size: calc(10px * var(--wxp-text)); }
+html[data-text]:not([data-text="m"]) .text-\[10\.5px\] { font-size: calc(10.5px * var(--wxp-text)); }
+html[data-text]:not([data-text="m"]) .text-\[11px\] { font-size: calc(11px * var(--wxp-text)); }
+html[data-text]:not([data-text="m"]) .text-\[11\.5px\] { font-size: calc(11.5px * var(--wxp-text)); }
+html[data-text]:not([data-text="m"]) .text-\[12px\] { font-size: calc(12px * var(--wxp-text)); }
+html[data-text]:not([data-text="m"]) .text-\[13px\] { font-size: calc(13px * var(--wxp-text)); }
+html[data-text]:not([data-text="m"]) .text-\[14px\] { font-size: calc(14px * var(--wxp-text)); }
+html[data-text]:not([data-text="m"]) .text-\[15px\] { font-size: calc(15px * var(--wxp-text)); }
+html[data-text]:not([data-text="m"]) input, html[data-text]:not([data-text="m"]) textarea, html[data-text]:not([data-text="m"]) select { font-size: calc(0.8125rem * var(--wxp-text)); }
+/* Spacing (Look settings) — table rows */
+html[data-spacing="compact"] tbody td { padding-top: 1px !important; padding-bottom: 1px !important; }
+html[data-spacing="roomy"] tbody td { padding-top: 7px !important; padding-bottom: 7px !important; }

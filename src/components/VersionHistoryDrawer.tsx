@@ -7,6 +7,7 @@ import { Separator } from '@/components/ui/separator';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { toast } from 'sonner';
 import type { VersionEntry } from '../types';
+import { getDefaultVersionHistory } from '../versionHistory';
 
 interface Props {
   open: boolean;
@@ -27,8 +28,11 @@ function sortEntries(list: VersionEntry[]) {
 
 type View = 'builds' | 'exports' | 'all';
 
-export default function VersionHistoryDrawer({ open, onOpenChange, entries }: Props) {
+export default function VersionHistoryDrawer({ open, onOpenChange, entries: own }: Props) {
   const [view, setView] = useState<View>('builds');
+  // v6.0: the built-in build log lives in this lazily loaded chunk; state only holds entries of its own
+  const [builtIn] = useState(getDefaultVersionHistory);
+  const entries = [...builtIn, ...own.filter(e => !builtIn.some(b => b.id === e.id))];
   const builds = sortEntries(entries.filter(e => !isExport(e)));
   const exports = [...entries.filter(isExport)].sort((a, b) => time(b) - time(a));
   const shown = view === 'builds' ? builds : view === 'exports' ? exports : sortEntries(entries);

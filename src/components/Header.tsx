@@ -1,4 +1,6 @@
 import { RotateCcw } from 'lucide-react';
+import { resetView } from '@/lib/resetView';
+import { OPEN_LOOK_EVENT } from '@/lib/look';
 import { openRescueImages } from './RescueImagesDialog';
 import { openProjectsFolder } from './ProjectsFolderDialog';
 import { checkForUpdate, APP_VERSION } from '@/platform/updates';
@@ -14,7 +16,7 @@ const runUpdateCheck = async () => {
 };
 import { useEffect, useRef, useState } from 'react';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
-import { Plus, Save, FolderOpen, Undo2, Redo2, Download, Upload, Monitor, Laptop, Smartphone, CloudUpload, CloudDownload, Loader2, Archive, HelpCircle, StickyNote, Bell, CheckCircle2, AlertCircle, FileText, ClipboardList, TreePine, Receipt, ListChecks, PackageCheck, Newspaper, Check, Pencil, Eye, Cloud, Printer, Clock, Search, Keyboard } from 'lucide-react';
+import { Plus, Save, FolderOpen, Undo2, Redo2, Download, Upload, Monitor, Laptop, Smartphone, CloudUpload, CloudDownload, Loader2, Archive, HelpCircle, StickyNote, Bell, CheckCircle2, AlertCircle, FileText, ClipboardList, TreePine, Palette, Receipt, ListChecks, PackageCheck, Newspaper, Check, Pencil, Eye, Cloud, Printer, Clock, Search, Keyboard } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { AppState, PrintSheet, SavedProject } from '../types';
@@ -134,6 +136,11 @@ export default function Header(props: HeaderProps) {
         <DropdownMenu>
           <DropdownMenuTrigger className={menuBtn}><Eye className="w-3.5 h-3.5 text-primary" />View</DropdownMenuTrigger>
           <DropdownMenuContent align="start" className="min-w-[220px]">
+            <DropdownMenuItem onClick={() => window.dispatchEvent(new Event(OPEN_LOOK_EVENT))} className="gap-2 text-xs"><Palette className="w-3.5 h-3.5 text-primary" /> Look settings…</DropdownMenuItem>
+            <DropdownMenuItem onClick={() => { resetView(); toast.success('View reset — every window is back in place'); }} className="gap-2 text-xs justify-between">
+              <span className="flex items-center gap-2"><RotateCcw className="w-3.5 h-3.5 text-primary" /> Reset view</span><span className="text-[10px] text-muted-foreground">Ctrl+Alt+0</span>
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
             <DropdownMenuItem onClick={() => onViewMode('auto')} className="gap-2 text-xs justify-between">
               <span className="flex items-center gap-2"><Eye className="w-3.5 h-3.5" /> Automatic (fits this screen)</span>
               {(props.viewChoice ?? 'auto') === 'auto' && <Check className="w-3.5 h-3.5 text-primary" />}
@@ -245,9 +252,9 @@ export default function Header(props: HeaderProps) {
         <div data-tour="menus" className="flex items-center gap-0.5 shrink-0">{menusA}</div>
         <DriveStatusDot />
         <ZoomControl />
-        <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0" title="Reset layout (windows, panel and column widths)" aria-label="Reset layout"
-          onClick={() => { window.dispatchEvent(new Event('wxp:reset-layout')); toast.success('Layout reset to default'); }}>
-          <RotateCcw className="w-3.5 h-3.5" />
+        <Button variant="ghost" size="sm" className="h-7 px-2 gap-1.5 text-xs shrink-0 text-primary" data-tour="reset-view" title="Reset view (Ctrl+Alt+0): every window back in place, extra windows closed, zoom 100 %" aria-label="Reset view"
+          onClick={() => { resetView(); toast.success('View reset — every window is back in place'); }}>
+          <RotateCcw className="w-3.5 h-3.5" /><span className="hidden xl:inline">Reset view</span>
         </Button>
         {menusB}
 
@@ -283,6 +290,9 @@ export default function Header(props: HeaderProps) {
               <HelpCircle className="w-3.5 h-3.5" /> Page help
             </Button>
           )}
+          <button onClick={() => window.dispatchEvent(new Event(OPEN_LOOK_EVENT))} className="relative p-1.5 rounded-md hover:bg-accent/50 transition-colors" aria-label="Look settings" title="Look settings: theme, colour, text size, wallpaper" data-tour="look-open">
+            <Palette className="w-3.5 h-3.5 text-primary" />
+          </button>
           <button onClick={onOpenShortcuts} className="relative p-1.5 rounded-md hover:bg-accent/50 transition-colors" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)">
             <Keyboard className="w-3.5 h-3.5 text-muted-foreground" />
           </button>

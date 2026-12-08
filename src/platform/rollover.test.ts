@@ -2,7 +2,8 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { applyNoteRemovals, applyRemovals, emptyTombstones, idsOf, mergeDatabase, mergeDatabaseFiles, newNotes, mergePrice, setIgnoreDeletionsOnce } from './rollover';
 import { toSaveFile } from './saveFile';
 import { upgradeBackup, CURRENT_SCHEMA } from './schema';
-import { defaultState, restoreFromBackup, mergeTeamData, getDefaultVersionHistory } from '../store';
+import { defaultState, restoreFromBackup, mergeTeamData } from '../store';
+import { getDefaultVersionHistory } from '../versionHistory';
 import { kv } from './kv';
 
 const P = (id: string, rate: number, quoteDate: string, extra: any = {}) => ({ id, description: 'Cement ' + id, size: '40kg', unit: 'bag', rate, supplierName: 'A', quoteRef: 'Q1', quoteDate, keywords: [], aliases: [], ...extra });
@@ -119,7 +120,8 @@ describe('restoring a file', () => {
     expect(r.state.changeLog).toEqual([{ id: 'mine' }]);
     const ids = r.state.versionHistory.map((e: any) => e.id);
     expect(ids).toContain('vh_export_local'); expect(ids).not.toContain('zite_old');
-    expect(getDefaultVersionHistory().every(e => ids.includes(e.id))).toBe(true);
+    // v6.0: the built-in history is loaded only when Version History opens; it is never stored in state
+    expect(ids.some((id: string) => /^vh_\d+$/.test(id))).toBe(false);
     expect(r.state.priceDatabase.find((p: any) => p.id === 'p1')?.rate).toBe(40);
     expect(r.state.priceDatabase.map((p: any) => p.id).sort()).toEqual(['p1', 'p2']);
     expect(JSON.parse(kv.getItem('wxp_projects_v3a') || '[]').some((p: any) => /Current job/.test(p.projectName))).toBe(true); // current work kept
