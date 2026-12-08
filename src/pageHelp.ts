@@ -78,10 +78,8 @@ export const PAGE_HELP: Record<string, PageHelp> = {
 
       { target: ['category-menu', 'page-tabs'], title: 'Category', body: 'Each BOQ category (Formwork, Concrete, Roofing…) is its own page. Click here to switch category or add a new one.' },
       { target: 'category-options', only: 'desktop', title: 'Category options (⋮)', body: 'Rename, move, duplicate or delete this category, or add a new one.' },
-      { target: 'page-tools', only: 'desktop', title: 'Page tools', body: 'Preview the printout, open the cost Summary or the Materials list, refresh links, load a template and group rows. Calc, Split View and Print / PDF sit on the right of the same bar.' },
-      { target: 'refresh-links', only: 'desktop', title: 'Refresh Links', body: 'Checks every linked row against the price database again and updates rates that changed.' },
-      { target: 'templates', only: 'desktop', title: 'Templates', body: 'Start a category from a saved BOQ template instead of typing every row.' },
-      { target: 'boq-group', only: 'desktop', title: 'Group rows', body: 'Sorts rows into Locked & complete, In progress, Needs attention and Off. Grouping only changes what you see; numbers and saved order never change.' },
+      { target: 'page-tools', only: 'desktop', title: 'Page tools', body: 'Preview the printout on the left; Calc, Split View and Print / PDF on the right.' },
+      { target: 'page-more', only: 'desktop', title: '⋯ Tools', body: 'The tools you need now and then: cost Summary and Materials list previews, Refresh Links (checks every linked row against the price database again), Templates (start a category from a saved BOQ) and Group rows (Locked & complete, In progress, Needs attention, Off — only changes what you see).' },
       { target: 'split-view', only: 'desktop', title: 'Split View', body: 'Shows the printout next to the table while you edit, so you see exactly what will print.' },
       { target: 'tools', only: 'phone', title: '⋯ Tools', body: 'On the phone the computer\'s tool bar lives here: Print / PDF, Summary, Materials list, Refresh Links, Templates, Group rows and Calc.' },
       { target: 'builds', title: 'Builds bar', body: 'Base is your main estimate. "+ Build version" makes a copy you can change to try another option or another hardware\'s prices. Each build shows its total and how much more (amber) or less (green) it costs than base.' },
@@ -339,8 +337,8 @@ export const PAGE_HELP: Record<string, PageHelp> = {
 };
 
 export const BASICS_TOUR: TourStep[] = [
-  { target: 'sections', title: 'Main sections', body: 'The app has 4 sections. ESTIMATE = BOQ, Take-Off, timber, supplier compare, dashboard. DRAWINGS = cover, drawing register, 3D draft. PUBLISH = tax and rent invoices. MARKETING = poster and photo ID.' },
-  { target: 'page-tabs', title: 'Pages in this section', body: 'The pages of the section you are in. On a computer they sit next to the sections; on a phone tap this button to pick a page.' },
+  { target: 'page-tabs', title: 'Your daily pages', body: 'On a computer the five pages you use every day sit up front: BOQ ▾ (pick a category), Take-Off, Drawings, 3D Draft and Prices. On a phone tap this button to pick a page.' },
+  { target: 'sections', title: 'More pages', body: 'Everything you need less often: cover page, timber, supplier compare, dashboard, invoice, rent invoice, poster and photo ID. On a phone the Section button picks Estimate, Drawings, Publish or Marketing.' },
   { target: 'menus', only: 'desktop', title: 'Menus', body: 'File (projects, import, export), Edit (undo, redo), View (computer or phone layout) and Backup (save to or restore from your wXp folder).' },
   { target: 'project', title: 'Project', body: 'The project you are working on. Click to switch project, start a new one or save.' },
   { target: 'search', title: 'Search everything (Ctrl+K)', body: 'Find any page, BOQ item, material, price, supplier, drawing, invoice or note by typing a word or an amount like 599. Pick a result to jump straight to it.' },
@@ -351,12 +349,16 @@ export const BASICS_TOUR: TourStep[] = [
   { target: 'page-help', only: 'desktop', title: 'Page help (F1)', body: 'Opens this help for whatever page you are on: how-tos, what things mean and this tour.' },
   { target: 'nav-menu', only: 'phone', title: 'Menu', body: 'The computer\'s menu bar: File, Edit, View, Backup, Final Package, Print, Help — and "Help for this page".' },
   { target: ['final-package', 'nav-package'], title: 'Final Package', body: 'All your documents (summary, BOQ, invoice, cover, drawings…) as one PDF, ready to hand to the client.' },
-  { target: ['overview-panel', 'dock-overview', 'nav-overview'], title: 'Project Overview', body: 'The project at a glance: which estimate is showing, cost breakdown, running totals and how far each category is priced. The gear opens Project Settings.' },
+  { target: ['overview-panel', 'dock-overview', 'nav-overview'], title: 'Project Overview', body: 'The project at a glance. Every total says which estimate it is: BOQ total (pick Final List, Base or a build), Rough estimate (Take-Off step 1) and Take-off materials. Below: What\'s left to do, how many rows are priced, and cost per category. The gear opens Project Settings.' },
   { target: ['prices-panel', 'dock-prices', 'nav-prices'], title: 'Prices', body: 'The shared price database for every project: materials, sizes, supplier quotes and your saved links. Linked BOQ rows update when a price changes.' },
-  { target: 'win-bar-work', only: 'desktop', title: 'Windows', body: 'Each part of the app is a window with a title bar, like FL Studio: Project Overview, Work (the page you are on — BOQ, Take-Off, Drawings…) and Price Database. Double-click a title bar to fill the app with that window, double-click again to put it back.' },
+  { target: 'win-bar-work', only: 'desktop', title: 'Free floating windows', body: 'Every part of the app is a window you can move: drag its title bar anywhere, drag any edge or corner to resize it. Drop a window on the left or right edge of the screen to snap it to that half (a corner = a quarter, the top = fill the app). Two windows side by side share their border: drag it and both resize. Double-click a title bar to fill the app; double-click again to put it back.' },
+  { target: 'win-snap', only: 'desktop', title: 'Snap and open beside', body: 'This button snaps the window to a half or a quarter, and "Open beside this one" puts another page (BOQ, Take-Off, Drawings, 3D Draft or Prices) next to it in its own window — so you can see the 3D and the drawings, or the Take-Off and the BOQ, at the same time.' },
   { target: 'win-min', only: 'desktop', title: 'Minimise', body: 'The − button tucks a window away into the dock bar at the bottom. Click it there to bring it back exactly as it was.' },
   { target: 'win-max', only: 'desktop', title: 'Maximise / restore', body: 'Fills the app with this window and hides the others (they wait in the dock bar). Click it again, or Restore in the dock bar, to put the other windows back.' },
-  { target: 'dock', only: 'desktop', title: 'Dock bar', body: 'Every window lives here: Overview, BOQ, Take-Off, Drawings, Prices, Notes and Calc. Lit = open, a glowing dot = minimised, grey = closed. Click to open, restore or minimise. The layout is remembered on this computer (separately for desktop and laptop size) and never goes in a save file; the Reset layout button at the top puts it back.' },
+  { target: 'dock-pairs', only: 'desktop', title: 'Side by side', body: 'Ready-made pairs in one click: Take-Off + BOQ, 3D Draft + Drawings, Drawings + Take-Off, BOQ + Prices. The rest of the windows wait in the dock.' },
+  { target: ['dock-reset', 'reset-view'], only: 'desktop', title: 'Reset view (Ctrl+Alt+0)', body: 'One button puts everything back: every window to its starting place and size, extra windows, Prices, Notes and Calc closed, panels folded back, zoom 100 %, pages scrolled to the top. Your data and Look settings are not touched.' },
+  { target: 'look-open', only: 'desktop', title: 'Look settings', body: 'Theme (dark teal, light, high contrast, classic), accent colour, text size, table spacing and the desk wallpaper — your own picture too, with dim and blur. Kept on this device only. On a phone: Menu ▸ View ▸ Look settings.' },
+  { target: 'dock', only: 'desktop', title: 'Dock bar', body: 'Every window lives here: Overview, BOQ, Take-Off, Drawings, 3D Draft, Prices, Notes and Calc. Shift-click a page to open it beside the one you are in. Lit = open, a glowing dot = minimised, grey = closed. Click to open, restore or minimise. The layout is remembered on this computer (separately for desktop and laptop size) and never goes in a save file; the Reset layout button at the top puts it back.' },
   { target: 'nav-work', only: 'phone', title: 'Work', body: 'Back to the page you are working on.' },
   { target: 'phone-mode', only: 'phone', needs: 'a page you can edit', title: 'View | Edit', body: 'View shows the page like the computer (or the finished document); Edit shows big, easy-to-tap cards and forms.' },
   end('That is the whole app.'),
@@ -366,7 +368,7 @@ export const GLOBAL_TIPS: string[] = [
   'F1 opens this help for whatever page you are on.',
   'Numpad + or Ctrl+K searches everything — tabs, items, prices, drawings, notes. Picking a result jumps to the row and keeps it highlighted until you hover over it; Priority mode puts your chosen section (e.g. BOQ) first. Your last search is pre-filled and highlighted — press Enter to re-run it or type to replace it; recent searches can be picked, edited, removed (✕) or cleared.',
   'Prices window (dock bar ▸ Prices) is the shared price database.',
-  'Windows: − minimises to the dock bar, the square maximises, ✕ closes. Double-click a title bar to maximise or restore.',
+  'Windows: drag a title bar to move, drag an edge to resize, drop on a screen edge to snap side by side. − minimises to the dock bar, the square maximises, ✕ closes. Reset view (Ctrl+Alt+0) puts everything back.',
   'Export JSON (Ctrl+Shift+E) before handing the project to someone else.',
 ];
 

@@ -138,6 +138,16 @@ const Sub = ({ children }: { children: React.ReactNode }) => (
 
 /* What's New — newest first. One short line each. Add a line with every update. */
 const WHATS_NEW: { v: string; items: string[] }[] = [
+  { v: '6.0.0', items: [
+    'New look: dark teal with rounded cards and big, clear numbers. Look settings (palette button top right, or View ▸ Look settings) change the theme (Dark teal, Light for bright sun, High contrast, Classic), accent colour, text size, table spacing and the desk wallpaper — your own picture too, with dim and blur. Kept on this device only.',
+    'Free floating windows (computer): drag a title bar to move a window, drag any edge or corner to resize it. Drop it on the left or right edge to snap it to that half (corner = quarter, top = fill). Windows side by side share their border — drag it and both resize.',
+    'Side by side in one click: dock ▸ Side by side ▸ Take-Off + BOQ, 3D Draft + Drawings, Drawings + Take-Off or BOQ + Prices. Or use a window\'s snap button ▸ Open beside this one. Up to three page windows at once; the one you clicked last follows the tabs and search.',
+    'Reset view (top bar, dock bar, View menu or Ctrl+Alt+0): every window back in place, extra windows / Prices / Notes / Calc closed, panels folded back, zoom 100 %, pages scrolled to the top.',
+    'Fewer things at once: the five daily pages sit up front (BOQ ▾, Take-Off, Drawings, 3D Draft, Prices); cover, timber, compare, dashboard, invoices, poster and photo ID are under More ▾. BOQ tools you need now and then are under ⋯ Tools.',
+    'Project Overview: every total says which estimate it is — BOQ total (Final List, Base or a build), Rough estimate and Take-off materials — plus What\'s left (rows with no rate, take-off rows not in the BOQ, take-off items with no price…) with a button that takes you there, a priced-rows ring and cost per category.',
+    'Take-Off: stumps, verandah posts, rafters, stair stringers, handrails and lintels are now ordered one stock length per piece (they are never joined), not total metres ÷ stock length. Wall studs keep the v26f sheet method.',
+    'Faster start-up: the Version History text now loads only when you open it.',
+  ] },
   { v: '5.8.0', items: [
     'Windows like FL Studio (computer): Project Overview, Work (the page you are on — BOQ, Take-Off, Drawings…) and Price Database each have a title bar with − minimise, ▢ maximise / restore and ✕ close. Double-click a title bar to maximise or restore.',
     'New dock bar along the bottom: Overview, BOQ, Take-Off, Drawings, Prices, Notes and Calc. Lit = open, a glowing dot = minimised, grey = closed. Click to open, restore or minimise.',
@@ -303,14 +313,37 @@ export default function HelpGuide({ open, onOpenChange, onOpenShortcuts, initial
             )}
 
             {/* ── Windows ── */}
-            <Section icon={<HelpCircle className="w-4 h-4" />} title="Windows & dock bar">
-              <Sub>v5.8.0: on a computer every part of the app is a window, like FL Studio.</Sub>
-              <Step n={1}>Each window (Project Overview, Work, Price Database) has a title bar. <strong>−</strong> minimises it to the <strong>dock bar</strong> at the bottom.</Step>
-              <Step n={2}><strong>▢ Maximise</strong> (or double-click the title bar) fills the app with that window. Click it again, or <strong>Restore</strong> in the dock bar, to put the others back.</Step>
-              <Step n={3}><strong>✕ Close</strong> hides Overview or Prices; reopen them from the dock bar.</Step>
-              <R l="Dock bar" d="Overview · BOQ · Take-Off · Drawings · Prices · Notes · Calc. Lit = open, glowing dot = minimised, grey = closed. BOQ, Take-Off and Drawings switch the Work window to that page." />
-              <R l="Remembered" d="Your window layout is kept on this computer, separately for desktop and laptop sizes. It never goes in a save file. Reset layout (top bar) puts it back." />
-              <Tip>The phone keeps its Section / Page drop-downs and bottom bar.</Tip>
+            <Section icon={<HelpCircle className="w-4 h-4" />} title="Windows, side by side & Reset view">
+              <Sub>v6.0.0: on a computer every part of the app is a free floating window.</Sub>
+              <Step n={1}><strong>Move</strong>: drag a window by its title bar. <strong>Resize</strong>: drag any edge or corner.</Step>
+              <Step n={2}><strong>Snap</strong>: drop a window on the left or right edge of the screen and it fills that half; a corner gives a quarter, the top fills the app. The window that was there moves to the other half, so two pages end up side by side.</Step>
+              <Step n={3}><strong>Side by side</strong> (dock bar): Take-Off + BOQ, 3D Draft + Drawings, Drawings + Take-Off, BOQ + Prices. Or a window's snap button ▸ <strong>Open beside this one</strong>.</Step>
+              <Step n={4}><strong>Reset view</strong> (top bar, dock bar or Ctrl+Alt+0) puts every window back, closes the extras, folds panels back and sets zoom to 100 %.</Step>
+              <R l="Shared border" d="Two windows that touch share their border: drag it and both resize together." />
+              <R l="Which window follows the tabs" d="The page window you clicked last (it has a teal edge). Tabs, search and the dock change its page; the other windows keep theirs." />
+              <R l="Title bar buttons" d="Snap ◫ · − minimise to the dock bar · ▢ maximise / restore · ✕ close. Double-click a title bar to maximise or restore." />
+              <R l="Dock bar" d="Overview · BOQ · Take-Off · Drawings · 3D Draft · Prices · Notes · Calc. Lit = open, glowing dot = minimised, grey = closed. Shift-click a page to open it beside the one you are in." />
+              <R l="Remembered" d="Your window layout is kept on this computer, separately for desktop and laptop sizes. It never goes in a save file." />
+              <Tip>The phone keeps its Section / Page drop-downs and bottom bar. Reset view and Look settings are under Menu ▸ View.</Tip>
+            </Section>
+
+            {/* ── Look settings ── */}
+            <Section icon={<HelpCircle className="w-4 h-4" />} title="Look settings">
+              <Sub>v6.0.0: make wXp look the way you like, on this device.</Sub>
+              <Step n={1}>Click the <strong>palette</strong> button (top right) or <strong>View ▸ Look settings</strong>. On a phone: <strong>Menu ▸ View ▸ Look settings</strong>.</Step>
+              <Step n={2}>Pick a <strong>theme</strong>: Dark teal (the new look), Light (best in bright sun on site), High contrast or Classic (the look before v6.0).</Step>
+              <Step n={3}>Pick an <strong>accent colour</strong>, a <strong>text size</strong> (S–XL) and <strong>table spacing</strong> (compact, normal, roomy).</Step>
+              <Step n={4}><strong>Desk wallpaper</strong>: Glow, Aurora, Blueprint, Plain or your own picture. <strong>Dim</strong> and <strong>Blur</strong> keep it calm behind the windows.</Step>
+              <R l="Kept on this device" d="Look settings never go in a save file. Default look puts everything back." />
+            </Section>
+
+            {/* ── Project Overview ── */}
+            <Section icon={<HelpCircle className="w-4 h-4" />} title="Project Overview — the three totals">
+              <Sub>v6.0.0: every total says which estimate it is.</Sub>
+              <R l="BOQ total" d="The BOQ, with labour, freight and contingency from your Cost Toggles. The box under it picks Final List (best price), Base estimate or a build." />
+              <R l="Rough estimate" d="Take-Off step 1: a budget price from a few answers, before the client approves." />
+              <R l="Take-off materials" d="The measured take-off elements priced from the database — materials only, before labour." />
+              <R l="What's left" d="Open jobs with a button that takes you there: project details, rough estimate, client approval, take-off rows not in the BOQ yet, items with no price, rows with no rate or no supplier quote." />
             </Section>
 
             {/* ── Page help & tours ── */}

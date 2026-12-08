@@ -98,7 +98,7 @@ export default function ProjectDashboard({ state, onChange }: Props) {
     <div className="h-full overflow-y-auto p-3 wxp-overview">
       <div className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(250px,1fr))] items-start">
         <ProjectInfoCard state={state} />
-        <div data-tour="overview-kpis" className="contents">
+        <div className="contents">
           <Kpi tour="overview-source" label="BOQ total" value={stats.grandTotal} accent
             sub={<SourcePicker state={state} source={source} onChange={onChange} />} />
           <Kpi label="Rough estimate" value={takeoff.rough?.grand ?? null}
