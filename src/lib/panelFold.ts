@@ -27,9 +27,15 @@ export function setFolded(id: string, folded: boolean) {
 export function usePanelFold(id: string, foldedByDefault = false): [boolean, (f: boolean) => void] {
   const [f, setF] = useState<boolean>(() => isFolded(id, foldedByDefault));
   useEffect(() => {
-    const h = (e: Event) => { if ((e as CustomEvent).detail === id) setF(isFolded(id, foldedByDefault)); };
+    const h = (e: Event) => { const d = (e as CustomEvent).detail; if (d === id || d === '*') setF(isFolded(id, foldedByDefault)); };
     window.addEventListener(EVT, h);
     return () => window.removeEventListener(EVT, h);
   }, [id, foldedByDefault]);
   return [f, (v: boolean) => setFolded(id, v)];
+}
+
+/** Reset view (v6.0): every fold panel back to how it starts. */
+export function resetFolds() {
+  try { kv.removeItem(KEY); } catch { /* ignore */ }
+  window.dispatchEvent(new CustomEvent(EVT, { detail: '*' }));
 }

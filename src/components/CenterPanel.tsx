@@ -42,6 +42,7 @@ function BoqGroupHeader({ status, label, count, collapsed, onToggle }: { status:
 import MobileEditDialog from './MobileEditDialog';
 import SplitPackagePreview from './SplitPackagePreview';
 import { usePhoneMode } from '../lib/phoneMode';
+import { useIsActiveWindow } from '../lib/windowRole';
 /** Phone "View" shows these pages as the finished document instead of the editor */
 const PHONE_PREVIEW_PAGES = ['cover', 'invoice', 'rentInvoice', 'poster', 'photoId', '3dDraft', 'timber'];
 const InvoiceEditor = lazy(() => import('./InvoiceEditor'));
@@ -117,6 +118,10 @@ export default function CenterPanel({ state, onChange, highlightedItemId, onPrin
   const activeCatIndex = state.categories.findIndex(c => c.id === state.activeCategoryId);
   const activeCatColor = CHART_COLORS[Math.max(0, activeCatIndex) % CHART_COLORS.length];
   const isMobile = state.viewMode === 'mobile';
+  // v6.0: with several page windows open, only the one you work in answers app-wide commands
+  const activeWin = useIsActiveWindow();
+  const activeWinRef = useRef(activeWin);
+  activeWinRef.current = activeWin;
   const [phoneMode, setPhoneMode] = usePhoneMode();
   const grouping = useBoqGrouping();
   const versions = state.buildVersions;
@@ -163,7 +168,7 @@ export default function CenterPanel({ state, onChange, highlightedItemId, onPrin
   const isBoqCategory = state.categories.some(c => c.id === state.activeCategoryId);
   const addItemRef = useRef<() => void>(() => {});
   useEffect(() => {
-    const h = () => { if (isBoqCategory) addItemRef.current(); };
+    const h = () => { if (isBoqCategory && activeWinRef.current) addItemRef.current(); };
     window.addEventListener(ADD_ITEM_EVENT, h);
     return () => window.removeEventListener(ADD_ITEM_EVENT, h);
   }, [isBoqCategory]);
@@ -602,7 +607,7 @@ export default function CenterPanel({ state, onChange, highlightedItemId, onPrin
   const addVersionRef = useRef(addVersion);
   addVersionRef.current = addVersion;
   useEffect(() => {
-    const h = () => addVersionRef.current();
+    const h = () => { if (activeWinRef.current) addVersionRef.current(); };
     window.addEventListener('wxp:add-build-version', h);
     return () => window.removeEventListener('wxp:add-build-version', h);
   }, []);
@@ -690,6 +695,7 @@ export default function CenterPanel({ state, onChange, highlightedItemId, onPrin
   onChangeRef.current = onChange;
   useEffect(() => {
     const open = (e: Event) => {
+      if (!activeWinRef.current) return;
       const buildId = (e as CustomEvent<{ buildId?: string }>).detail?.buildId;
       const s = latestRef.current;
       const patch: Partial<AppState> = {};
