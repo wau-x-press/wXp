@@ -53,7 +53,7 @@ match.ts (pricing new rows), rough.ts (rough estimate). UI: src/components/Takeo
 
 ## UI redesign (v6.0 — new look done)
 - Done: Take-Off (v5.6), page help tours (v5.7: src/components/TourOverlay.tsx + src/lib/tour.ts), windows (v5.8),
-  new look (v6.0). Next: whatever he reports from testing a real project (a private house).
+  new look (v6.0). Next: whatever he reports from testing a real project (a house).
 - Free floating windows (v6.0, computer only): src/lib/windows.ts (useWindows, kv wxp_windows_v2 per desktop/laptop
   size, rects as fractions of the desk + z-order + page per page window; never in a save file), FloatingDesk +
   WindowFrame in src/components/ui/window-frame.tsx (drag, 8 resize handles, edge snapping, snap menu), dock in

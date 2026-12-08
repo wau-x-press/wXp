@@ -289,7 +289,7 @@ export const KINDS: Kind[] = [
       { k: 'L', l: 'Floor length', u: 'm', def: 10 }, { k: 'W', l: 'Floor width', u: 'm', def: 6 },
       { k: 'bearerSp', l: 'Bearer spacing', u: 'm', def: 1.8 }, { k: 'bearer', l: 'Bearer size', t: 'text', def: '150x75' },
       { k: 'joistSp', l: 'Joist spacing', u: 'm', def: 0.45 }, { k: 'joist', l: 'Joist size', t: 'text', def: '150x50' },
-      { k: 'floor', l: 'Flooring', t: 'sel', def: 'Plywood 17 mm', opts: ['Plywood 17 mm', 'Plywood 21 mm', 'Tongue & groove boards', 'None'] },
+      { k: 'floor', l: 'Flooring', t: 'sel', def: 'Plywood 17 mm', opts: ['Plywood 17 mm', 'Plywood 19 mm', 'Plywood 21 mm', 'Tongue & groove boards', 'None'] },
     ],
     compute: (p, ctx, el) => {
       const L = num(p.L), W = num(p.W), rows = ceilN(W / num(p.bearerSp, 1.8)) + 1, nj = ceilN(L / num(p.joistSp, 0.45)) + 1;
@@ -311,11 +311,11 @@ export const KINDS: Kind[] = [
       { k: 'H', l: 'Wall height', u: 'm', def: 2.4 }, { k: 'rakedLm', l: 'Extra stud length for raked / gable walls', u: 'm', def: 0 },
       { k: 'studSize', l: 'Stud & plate size', t: 'text', def: '75x50' }, { k: 'nogRows', l: 'Noggin rows', def: 2 }, { k: 'topPlates', l: 'Top plates', def: 1 },
       { k: 'brace', l: 'Strap bracing', t: 'bool', def: true },
-      { k: 'lining', l: 'Wall lining', t: 'sel', def: 'Plywood 4 mm', opts: ['Plywood 4 mm', 'Plywood 6 mm', 'Fibre cement 6 mm', 'Plasterboard 10 mm', 'None'] },
+      { k: 'lining', l: 'Wall lining', t: 'sel', def: 'Plywood 4 mm', opts: ['Plywood 4 mm', 'Plywood 6 mm', 'Plywood 7 mm', 'Fibre cement 6 mm', 'Plasterboard 10 mm', 'None'] },
       { k: 'lineExtInside', l: 'Line inside of external walls', t: 'bool', def: true }, { k: 'lineIntBoth', l: 'Line both sides of internal walls', t: 'bool', def: true },
       { k: 'coverStrips', l: 'Cover strips at sheet joints', t: 'bool', def: true },
-      { k: 'cladding', l: 'External cladding', t: 'sel', def: 'Weatherboard', opts: ['Weatherboard', 'Fibre cement sheet', 'Plywood sheet', 'Metal sheet (V-crimp)', 'None'] },
-      { k: 'cladCover', l: 'Weatherboard cover', u: 'm', def: 0.15 }, { k: 'gableClad', l: 'Gable / extra cladding area', u: 'm²', def: 0 },
+      { k: 'cladding', l: 'External cladding', t: 'sel', def: 'Weatherboard', opts: ['Weatherboard', 'Shiplap (TGVJ)', 'Fibre cement sheet', 'Plywood sheet', 'Metal sheet (V-crimp)', 'None'] },
+      { k: 'cladCover', l: 'Weatherboard / shiplap cover', u: 'm', def: 0.15 }, { k: 'gableClad', l: 'Gable / extra cladding area', u: 'm²', def: 0 },
       { k: 'skirting', l: 'Skirting', t: 'bool', def: true }, { k: 'cornice', l: 'Cornice / quad', t: 'bool', def: true },
     ],
     compute: (p, ctx, el) => {
@@ -359,7 +359,7 @@ export const KINDS: Kind[] = [
         for (const o of ops.filter(o => o.loc !== 'internal')) cd.push(dim(o.n, [o.w, o.h], o.label, true));
         const area = line('x', 'linings', '', 'm²', cd).net;
         ctx.geo.extWallArea += area;
-        if (p.cladding === 'Weatherboard') out.push(line('clad.weatherboard', 'linings', 'Weatherboard cladding', 'm', cd.map(d => ({ ...d, q: r3(d.q / num(p.cladCover, 0.15)), d: [...d.d, r3(1 / num(p.cladCover, 0.15))] })), { size: `150x25 × ${len} m`, per: len, orderUnit: 'lengths' }));
+        if (p.cladding === 'Weatherboard' || p.cladding === 'Shiplap (TGVJ)') out.push(line(p.cladding === 'Weatherboard' ? 'clad.weatherboard' : 'clad.shiplap', 'linings', p.cladding === 'Weatherboard' ? 'Weatherboard cladding' : 'Shiplap (TGVJ) cladding', 'm', cd.map(d => ({ ...d, q: r3(d.q / num(p.cladCover, 0.15)), d: [...d.d, r3(1 / num(p.cladCover, 0.15))] })), { size: `150x25 × ${len} m`, per: len, orderUnit: 'lengths' }));
         else out.push(line(`clad.${slug(p.cladding)}`, 'linings', `External cladding ${p.cladding}`, 'm²', cd, { size: p.cladding.startsWith('Metal') ? '2.4 m sheet' : '2400 × 1200', per: p.cladding.startsWith('Metal') ? 1.8 : c.sheetM2, orderUnit: 'sheets' }));
       }
       if (p.skirting) out.push(timber('lin.skirting', 'linings', 'Skirting', '75x19', len, [dim(extFaces || 1, [extL], 'external walls, inside'), dim(intFaces, [intL], 'internal walls'), ...doors.map(o => dim(o.n * (o.loc === 'internal' ? intFaces : 1), [o.w], `${o.label} doorway`, true))]));
@@ -430,7 +430,7 @@ export const KINDS: Kind[] = [
       { k: 'sisal', l: 'Sisalation', t: 'bool', def: true }, { k: 'chicken', l: 'Chicken wire under sisalation', t: 'bool', def: true }, { k: 'strap', l: 'Roof strap bracing', t: 'bool', def: true },
       { k: 'attached', l: 'High side fixed to a wall (apron flashing)', t: 'bool', def: false }, { k: 'valley', l: 'Valley length where it meets another roof', u: 'm', def: 0 },
       { k: 'ceiling', l: 'Ceiling under this roof', t: 'sel', def: 'Flat ceiling', opts: ['Flat ceiling', 'Raked ceiling', 'None (rooms set their own)'] },
-      { k: 'ceilSheet', l: 'Ceiling lining', t: 'sel', def: 'Plywood 4 mm', opts: ['Plywood 4 mm', 'Fibre cement 4.5 mm', 'Plasterboard 10 mm'] }, { k: 'batten', l: 'Ceiling batten size', t: 'text', def: '50x50' },
+      { k: 'ceilSheet', l: 'Ceiling lining', t: 'sel', def: 'Plywood 4 mm', opts: ['Plywood 4 mm', 'Plywood 7 mm', 'Fibre cement 4.5 mm', 'Plasterboard 10 mm'] }, { k: 'batten', l: 'Ceiling batten size', t: 'text', def: '50x50' },
       { k: 'soffit', l: 'Line the eaves (soffit)', t: 'bool', def: true },
     ],
     compute: (p, ctx, el) => roofLines(p, ctx, el),
@@ -503,16 +503,16 @@ export const KINDS: Kind[] = [
     fields: [
       { k: 'rows', l: 'Rooms', t: 'rows', cols: [
         { k: 'name', l: 'Room', t: 'text', def: 'Room' }, { k: 'L', l: 'L (m)', def: 3 }, { k: 'W', l: 'W (m)', def: 3 }, { k: 'H', l: 'Ceiling H (m)', def: 2.4 },
-        { k: 'floor', l: 'Floor', t: 'sel', def: 'None', opts: ['None', 'Ceramic tiles', 'Vinyl', 'Sealed ply'] },
+        { k: 'floor', l: 'Floor', t: 'sel', def: 'None', opts: ['None', 'Ceramic tiles', 'Vinyl', 'Laminate (clip-lock)', 'Sealed ply'] },
         { k: 'wet', l: 'Wet area', t: 'bool', def: false }, { k: 'tileH', l: 'Wall tile H (m)', def: 0 },
-        { k: 'ceiling', l: 'Ceiling', t: 'sel', def: 'From roof', opts: ['From roof', 'Plywood 4 mm', 'Fibre cement 4.5 mm', 'None'] },
+        { k: 'ceiling', l: 'Ceiling', t: 'sel', def: 'From roof', opts: ['From roof', 'Plywood 4 mm', 'Plywood 7 mm', 'Fibre cement 4.5 mm', 'None'] },
         { k: 'paint', l: 'Paint', t: 'bool', def: true },
       ], def: [] },
     ],
     compute: (p, ctx) => {
       const c = ctx.c, rows = (p.rows || []).map((r: any) => ({ ...r, L: num(r.L), W: num(r.W), H: num(r.H, 2.4), tileH: num(r.tileH) }));
       const out: TOLine[] = [];
-      const tiles = rows.filter((r: any) => r.floor === 'Ceramic tiles'), vinyl = rows.filter((r: any) => r.floor === 'Vinyl'), sealed = rows.filter((r: any) => r.floor === 'Sealed ply');
+      const tiles = rows.filter((r: any) => r.floor === 'Ceramic tiles'), vinyl = rows.filter((r: any) => r.floor === 'Vinyl'), laminate = rows.filter((r: any) => r.floor === 'Laminate (clip-lock)'), sealed = rows.filter((r: any) => r.floor === 'Sealed ply');
       const wallT = rows.filter((r: any) => r.tileH > 0);
       if (tiles.length || wallT.length) {
         const td = [...tiles.map((r: any) => dim(1, [r.L, r.W], `${r.name} floor`)), ...wallT.map((r: any) => dim(2, [r.L + r.W, r.tileH], `${r.name} walls`))];
@@ -524,6 +524,10 @@ export const KINDS: Kind[] = [
       const wet = rows.filter((r: any) => r.wet);
       if (wet.length) out.push(line('fin.waterproof', 'floorfin', 'Waterproofing to wet areas', 'm²', wet.map((r: any) => dim(1, [r.L + 0.3, r.W + 0.3], `${r.name} floor + 150 mm upturn`)), { size: '4 L (≈ 4 m² 2 coats)', per: 4, orderUnit: 'cans' }));
       if (vinyl.length) out.push(line('fin.vinyl', 'floorfin', 'Vinyl floor covering 2 m wide', 'm²', vinyl.map((r: any) => dim(1, [r.L, r.W], r.name)), { size: '2 m wide roll', per: 2, orderUnit: 'm' }));
+      if (laminate.length) {
+        out.push(line('fin.laminate', 'floorfin', 'Laminated clip-lock flooring', 'm²', laminate.map((r: any) => dim(1, [r.L, r.W], r.name)), { size: 'pack ≈ 2.2 m²', per: 2.2, orderUnit: 'packs' }));
+        out.push(line('fin.underlay', 'floorfin', 'Flooring underlay', 'm²', laminate.map((r: any) => dim(1, [r.L, r.W], r.name)), { size: 'roll ≈ 15 m²', per: 15, orderUnit: 'rolls' }));
+      }
       if (sealed.length) out.push(line('fin.floorseal', 'painting', 'Floor sealer (clear)', 'm²', sealed.map((r: any) => dim(2, [r.L, r.W], `${r.name}, 2 coats`)), { size: `${c.paintCanL} L`, per: c.paintCoverage * c.paintCanL, orderUnit: 'cans' }));
       const ceil = rows.filter((r: any) => r.ceiling !== 'From roof' && r.ceiling !== 'None');
       for (const kind of Array.from(new Set(ceil.map((r: any) => r.ceiling))) as string[]) {

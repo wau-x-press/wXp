@@ -18,6 +18,8 @@ import { addRowsToBoq, linkedItems, setItemLink } from '@/takeoff/boq';
 import { buildRoughModel, priceTakeoff, ROUGH_DEFAULTS, ROUGH_FIELDS, RoughInputs } from '@/takeoff/rough';
 
 type Tab = 'rough' | 'takeoff' | 'summary' | 'settings';
+/** Measured amounts: counts as whole numbers (107.143 no reads as 107 no), the rest to 2 decimals */
+const fmtM = (n: number, unit: string) => fmt(n, /^(no|nr|pcs?|each|ea|sets?|lengths?|bags?|sheets?|rolls?)$/i.test(unit.trim()) ? 0 : 2);
 const fmt = (n: number, d = 3) => (Math.round(n * 10 ** d) / 10 ** d).toLocaleString(undefined, { maximumFractionDigits: d });
 const kina = (n: number) => `K${n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const newId = () => `te_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
@@ -61,7 +63,7 @@ export default function TakeoffPage({ state, onChange, toolbar }: {
   const items = result.summary.filter(r => !r.info).length;
   return (
     <div className="flex-1 min-h-0 flex flex-col" data-testid="takeoff-page">
-      <div className="flex items-center gap-1 px-2 py-1.5 border-b border-border/60 bg-card/40 shrink-0 overflow-x-auto scrollbar-none [&>*]:shrink-0" role="tablist" aria-label="Take-off steps" data-tour="takeoff-steps">
+      <div className={`flex items-center gap-1 gap-y-1 px-2 py-1.5 border-b border-border/60 bg-card/40 shrink-0 [&>*]:shrink-0 ${phone ? 'overflow-x-auto scrollbar-none' : 'flex-wrap'}`} role="tablist" aria-label="Take-off steps" data-tour="takeoff-steps">
         {steps.map((x, i) => (
           <div key={x.id} className="flex items-center">
             {i > 0 && <ChevronRight className="w-3.5 h-3.5 text-muted-foreground/60 mx-0.5" aria-hidden />}
@@ -370,10 +372,10 @@ function SummaryPanel({ state, rows, onChange, phone }: { state: AppState; rows:
                     <div key={r.key} className="px-3 py-2 space-y-1" data-key={r.key}>
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0"><div className="text-sm font-medium">{r.desc}</div><div className="text-[11px] text-muted-foreground">{r.size}</div></div>
-                        <div className="text-sm font-mono tabular-nums font-semibold whitespace-nowrap">{r.info ? `${fmt(r.net)} ${r.unit}` : `${fmt(r.order, 2)} ${r.orderUnit}`}</div>
+                        <div className="text-sm font-mono tabular-nums font-semibold whitespace-nowrap">{r.info ? `${fmtM(r.net, r.unit)} ${r.unit}` : `${fmt(r.order, 2)} ${r.orderUnit}`}</div>
                       </div>
                       <div className="flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
-                        <span>{r.info ? 'info only' : `Measured ${fmt(r.net)} ${r.unit}${r.wastePct ? ` + ${r.wastePct}% waste` : ''}`}</span>
+                        <span>{r.info ? 'info only' : `Measured ${fmtM(r.net, r.unit)} ${r.unit}${r.wastePct ? ` + ${r.wastePct}% waste` : ''}`}</span>
                         {r.info ? null : l ? <span className="inline-flex items-center gap-1 text-primary"><Link2 className="w-3.5 h-3.5" />{l.cat.label}
                             <button className="inline-touch ml-1 p-1.5 text-muted-foreground" aria-label={`Unlink ${r.desc}`} onClick={() => unlink(l.item.id)}><Unlink className="w-3.5 h-3.5" /></button></span>
                           : <Button size="sm" variant="outline" className="h-8 px-2 text-xs gap-1" onClick={() => addOne(r)}><Plus className="w-3 h-3" />Add to BOQ</Button>}
@@ -393,7 +395,7 @@ function SummaryPanel({ state, rows, onChange, phone }: { state: AppState; rows:
                     return (
                       <tr key={r.key} className="border-t border-border/40 align-top" data-key={r.key}>
                         <td className="px-3 py-1.5"><div className="font-medium">{r.desc}</div><div className="text-[11px] text-muted-foreground">{r.size}{r.sources.length ? ` · from ${r.sources.map(s => s.name).join(', ')}` : ''}</div></td>
-                        <td className="px-2 py-1.5 font-mono tabular-nums whitespace-nowrap">{fmt(r.net)} {r.unit}</td>
+                        <td className="px-2 py-1.5 font-mono tabular-nums whitespace-nowrap">{fmtM(r.net, r.unit)} {r.unit}</td>
                         <td className="px-2 py-1.5 font-mono tabular-nums whitespace-nowrap">{r.wastePct ? `${r.wastePct}%` : '—'}</td>
                         <td className="px-2 py-1.5 font-mono tabular-nums whitespace-nowrap font-semibold">{r.info ? '—' : `${fmt(r.order, 2)} ${r.orderUnit}`}</td>
                         <td className="px-2 py-1.5 truncate">

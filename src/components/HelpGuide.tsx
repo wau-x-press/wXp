@@ -141,6 +141,8 @@ const WHATS_NEW: { v: string; items: string[] }[] = [
   { v: '6.0.1', items: [
     'Smoother windows: while you drag a window it slides as one piece, and while you resize, an outline shows the new size. The pages inside (3D, drawings, BOQ) redraw once when you let go, so snapping no longer freezes the app.',
     'The old "Save Zite images into wXp" item is gone from the File menu. If a project still has pictures from the old Zite app, the Overview\'s What\'s left list shows a Fix button for them.',
+    'Take-Off in a half-width window: the step row wraps, so Add element and Calc / Split / Print are never hidden off the edge. Measured counts show whole numbers (107 no, not 107.143 no).',
+    'More kit-home finishes in the Take-Off: Plywood 19 mm flooring, Plywood 7 mm wall and ceiling linings, Shiplap (TGVJ) cladding, and Laminate (clip-lock) room floors with underlay.',
     'Released as the Windows app (.exe) and the main web app: the installed wXp updates itself to 6.0.1.',
   ] },
   { v: '6.0.0', items: [

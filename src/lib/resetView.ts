@@ -1,4 +1,4 @@
-// Reset view (v6.0) — Caleb's "one button refits everything": every window back to its default
+// Reset view (v6.0) — the "one button refits everything": every window back to its default
 // place and size, extra page windows / Prices / Notes / Calc closed, split view closed, fold panels
 // back to how they start, open dialogs closed, zoom back to 100 % and every page scrolled to the
 // top. Look settings and data are never touched. Button in the header and the dock, Ctrl+Alt+0.

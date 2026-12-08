@@ -45,3 +45,32 @@ describe('made-up house, rough estimate → take-off → BOQ', () => {
     expect(again.added).toBe(0);
   });
 });
+
+// v6.0.1: a made-up high-set timber house with the finishes a typical PNG kit home uses: 19 mm ply
+// floor, 7 mm ply linings, shiplap cladding, hip roof + verandah roof, two stairs, laminate floors,
+// tiled wet areas and a small slab under the house. Made-up numbers only (public repo).
+describe('made-up high-set house with kit-home finishes', () => {
+  const base = buildRoughModel({ ...ROUGH_DEFAULTS, L: 11, W: 9, verandahL: 7, verandahW: 3, roof: 'Hip', stumpH: 2.4 } as any);
+  const set = (kind: string, p: Record<string, any>) => base.filter(e => e.kind === kind).forEach(e => { e.params = { ...e.params, ...p }; });
+  set('floorFrame', { floor: 'Plywood 19 mm' });
+  set('walls', { lining: 'Plywood 7 mm', cladding: 'Shiplap (TGVJ)' });
+  base.filter(e => e.kind === 'roof' && e.params.type !== 'Verandah').forEach(e => { e.params = { ...e.params, ceilSheet: 'Plywood 7 mm' }; });
+  const stairs = base.find(e => e.kind === 'stairs')!;
+  base.push({ ...stairs, id: 'te_back_stairs', name: 'Back stairs', params: { ...stairs.params } });
+  base.push({ id: 'te_rooms', kind: 'rooms', name: 'Rooms', on: true, params: { rows: [
+    { name: 'Living', L: 5, W: 4, H: 2.4, floor: 'Laminate (clip-lock)', wet: false, tileH: 0, ceiling: 'From roof', paint: true },
+    { name: 'Bedroom', L: 3.2, W: 3, H: 2.4, floor: 'Laminate (clip-lock)', wet: false, tileH: 0, ceiling: 'From roof', paint: true },
+    { name: 'Bathroom', L: 2.4, W: 1.8, H: 2.4, floor: 'Ceramic tiles', wet: true, tileH: 1.8, ceiling: 'From roof', paint: true },
+  ] } });
+  const t = normalizeTakeoff({ elements: base } as any);
+  const r = computeTakeoff(t);
+  const has = (d: string) => r.summary.some(s => s.desc.includes(d) && s.order > 0);
+  it('works out with no errors', () => { expect(r.errors).toEqual([]); });
+  it('uses the chosen finishes', () => {
+    for (const d of ['Structural flooring Plywood 19 mm', 'Wall lining Plywood 7 mm', 'Shiplap (TGVJ) cladding', 'Ceiling lining Plywood 7 mm',
+      'Laminated clip-lock flooring', 'Flooring underlay', 'Ceramic tiles', 'Waterproofing to wet areas', 'Hip rafters']) expect(has(d), d).toBe(true);
+  });
+  it('both stairs are counted', () => {
+    expect(t.elements.filter(e => e.kind === 'stairs').length).toBe(2);
+  });
+});
