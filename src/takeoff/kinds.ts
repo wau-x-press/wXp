@@ -45,8 +45,8 @@ function line(key: string, trade: TradeId, desc: string, unit: string, dims: Dim
   const net = r3(dims.reduce((s, x) => s + (x.ddt ? -x.q : x.q), 0));
   return { key, trade, desc, unit, dims, net: Math.max(0, net), ...o };
 }
-const timber = (key: string, trade: TradeId, desc: string, size: string, len: number, dims: DimRow[]) =>
-  line(key, trade, desc, 'm', dims, { size: `${size} × ${len} m`, per: len, orderUnit: 'lengths' });
+const timber = (key: string, trade: TradeId, desc: string, size: string, len: number, dims: DimRow[], whole = false) =>
+  line(key, trade, desc, 'm', dims, { size: `${size} × ${len} m`, per: len, orderUnit: 'lengths', ...(whole ? { whole: true } : {}) });
 const each = (key: string, trade: TradeId, desc: string, n: number, note: string, size?: string, unit = 'no') =>
   line(key, trade, desc, unit, [dim(n, [1], note)], { size, noWaste: true });
 
@@ -253,7 +253,7 @@ export const KINDS: Kind[] = [
       const H = num(p.H), len = num(p.len, H) || H;
       const vol = n * num(p.padL) * num(p.padW) * num(p.padD);
       const out: TOLine[] = [
-        timber(`stump.${slug(p.size || 'stump')}`, 'steel', 'Stumps', p.size || 'HWD 125x125', len, [dim(n, [H], note)]),
+        timber(`stump.${slug(p.size || 'stump')}`, 'steel', 'Stumps', p.size || 'HWD 125x125', len, [dim(n, [H], note)], true),
         ...excavation(ctx, n, num(p.padL), num(p.padW), num(p.padD), el.name, vol),
         ...concrete(ctx, 'pad', vol, `${n} stump pads ${p.padL} × ${p.padW} × ${p.padD}`, p.mix),
       ];
@@ -336,7 +336,7 @@ export const KINDS: Kind[] = [
       out.push(timber(`frm.topplate.${slug(size)}`, 'carpentry', 'Top plate', size, len, [dim(num(p.topPlates, 1), [MG], 'all walls')]));
       out.push(timber(`frm.botplate.${slug(size)}`, 'carpentry', 'Bottom plate', size, len, [dim(1, [MG], 'all walls'), ...doors.map(o => dim(o.n, [o.w], `${o.label} doorway`, true))]));
       out.push(timber(`frm.noggins.${slug(size)}`, 'carpentry', 'Noggins', size, len, [dim(nog, [MG], `${nog} rows`), ...doors.map(o => dim(o.n * (nog - 1), [o.w], `${o.label} doorway`, true))]));
-      if (ctx.s.lintels) for (const o of ops) out.push(timber(`frm.lintel.${slug(lintelSize(o.w))}`, 'carpentry', 'Lintels (2 pieces each)', lintelSize(o.w), len, [dim(o.n * 2, [r3(o.w + 0.3)], `${o.label} ${mm(o.w)} wide`)]));
+      if (ctx.s.lintels) for (const o of ops) out.push(timber(`frm.lintel.${slug(lintelSize(o.w))}`, 'carpentry', 'Lintels (2 pieces each)', lintelSize(o.w), len, [dim(o.n * 2, [r3(o.w + 0.3)], `${o.label} ${mm(o.w)} wide`)], true));
       if (p.brace && MG > 0) {
         const nb = ceilN(extL / 3) + ceilN(intL / 6);
         out.push(line('frm.strap', 'carpentry', 'Wall strap bracing', 'm', [dim(nb, [r3(Math.hypot(2.7, H))], `${nb} diagonals`)], { size: '30 mm × 30 m roll', per: c.strapRollM, orderUnit: 'rolls' }));
@@ -459,12 +459,12 @@ export const KINDS: Kind[] = [
         ];
       }
       const nStr = W > 1.2 ? 3 : 2, out = [
-        timber(`stair.stringer.${slug(p.stringer)}`, 'carpentry', 'Stair stringers', p.stringer, c.longLen, [dim(f * nStr, [r3(slope + 0.3)], note)]),
+        timber(`stair.stringer.${slug(p.stringer)}`, 'carpentry', 'Stair stringers', p.stringer, c.longLen, [dim(f * nStr, [r3(slope + 0.3)], note)], true),
         timber(`stair.tread.${slug(p.tread)}`, 'carpentry', 'Stair treads', p.tread, c.timberLen, [dim(f * treads, [W], note)]),
       ];
       if (p.closed) out.push(timber('stair.riser', 'carpentry', 'Stair risers (closed)', '200x25', c.timberLen, [dim(f * risers, [W], note)]));
       if (num(p.rails) > 0) {
-        out.push(timber(`stair.rail.${slug(p.rail)}`, 'carpentry', 'Handrails', p.rail, c.longLen, [dim(f * num(p.rails), [r3(slope + 0.3)], 'handrails')]));
+        out.push(timber(`stair.rail.${slug(p.rail)}`, 'carpentry', 'Handrails', p.rail, c.longLen, [dim(f * num(p.rails), [r3(slope + 0.3)], 'handrails')], true));
         if (p.balusters) { const nb = ceilN(slope / 0.12); out.push(timber('stair.baluster', 'carpentry', 'Balusters', '50x50', c.timberLen, [dim(f * num(p.rails) * nb, [0.9], `${nb} per side @ 120 mm`)])); }
       }
       out.push(each('stair.bolts', 'carpentry', 'Stair bolts / tread brackets', f * treads * 2, note, 'M12 galvanised'));
@@ -488,7 +488,7 @@ export const KINDS: Kind[] = [
         timber('frm.joist.150x50', 'carpentry', 'Floor joists', '150x50', c.longLen, [dim(nj, [W], `${el.name}: ${nj} joists`)]),
         line(`deck.board.${slug(p.board)}`, 'carpentry', 'Decking boards', 'm', [dim(1, [L, W, r3(1 / num(p.boardCover, 0.105))], `${el.name}: area ÷ cover`)], { size: `${p.board} × ${c.timberLen} m`, per: c.timberLen, orderUnit: 'lengths' }),
       ];
-      if (num(p.posts) > 0) out.push(timber(`deck.post.${slug(p.postSize)}`, 'carpentry', 'Verandah posts', p.postSize, c.timberLen, [dim(num(p.posts), [num(p.postH)], el.name)]));
+      if (num(p.posts) > 0) out.push(timber(`deck.post.${slug(p.postSize)}`, 'carpentry', 'Verandah posts', p.postSize, c.timberLen, [dim(num(p.posts), [num(p.postH)], el.name)], true));
       if (num(p.balLen) > 0) {
         out.push(timber('deck.rail', 'carpentry', 'Balustrade rails (top & bottom)', '75x50', c.timberLen, [dim(2, [num(p.balLen)], 'rails')]));
         out.push(timber('stair.baluster', 'carpentry', 'Balusters', '50x50', c.timberLen, [dim(ceilN(num(p.balLen) / 0.12), [0.9], '@ 120 mm')]));
@@ -727,7 +727,7 @@ function roofLines(p: Record<string, any>, ctx: Ctx, el: TOElement): TOLine[] {
     out.push(timber(`roof.chord.${slug(rafter)}`, 'carpentry', 'Truss chords (top & bottom)', rafter, c.longLen, [dim(n, [r3(chord)], `${name}: 2 × ${r3(slope)} + ${W}`)]));
     out.push(timber(`roof.web.${slug(p.web || '75x50')}`, 'carpentry', 'Truss webs', p.web || '75x50', c.timberLen, [dim(n, [r3(chord * c.webFactor)], `${name}: ${c.webFactor * 100}% of chords`)]));
   } else {
-    out.push(timber(`roof.rafter.${slug(rafter)}`, 'carpentry', 'Rafters', rafter, c.longLen, [dim(n * (single ? 1 : 2), [r3(slope)], `${name}: ${n} pairs @ ${sp} m`)]));
+    out.push(timber(`roof.rafter.${slug(rafter)}`, 'carpentry', 'Rafters', rafter, c.longLen, [dim(n * (single ? 1 : 2), [r3(slope)], `${name}: ${n} pairs @ ${sp} m`)], true));
     if (!single && p.ceiling !== 'Raked ceiling') out.push(timber(`roof.cjoist.${slug(rafter)}`, 'carpentry', 'Ceiling joists / ties', rafter, c.longLen, [dim(n, [W], name)]));
     if (ridge > 0) out.push(timber(`roof.ridgeboard.${slug(rafter)}`, 'carpentry', 'Ridge board', rafter, c.longLen, [dim(1, [r3(ridge)], name)]));
     if (p.framing === 'Beams & rafters') out.push(timber('roof.beam.150x50', 'carpentry', 'Roof beams', '150x50', c.longLen, [dim(2, [r3(Lp)], `${name}: front & back beams`)]));

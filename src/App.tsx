@@ -1318,7 +1318,9 @@ function DesktopLayout({ state, onChange, onPrintSheet, highlightedItemId, onOpe
   const resolvePage = (p: string | undefined): string => {
     const s = stateRef.current;
     if (p && (SPECIAL_PAGES.includes(p) || s.categories.some(c => c.id === p))) return p;
-    return (s.categories.some(c => c.id === lastBoq.current) ? lastBoq.current : s.categories[0]?.id) || 'takeoff';
+    if (s.categories.some(c => c.id === lastBoq.current && c.items.some(i => i.enabled))) return lastBoq.current;
+    // Otherwise the first category that has rows (e.g. where the take-off just put them)
+    return (s.categories.find(c => c.items.some(i => i.enabled))?.id || s.categories[0]?.id) || 'takeoff';
   };
   const pageFor = (id: PageWin) => id === active ? state.activeCategoryId : resolvePage(win.layout.pages[id]);
 

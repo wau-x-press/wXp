@@ -1049,14 +1049,14 @@ export default function CenterPanel({ state, onChange, highlightedItemId, onPrin
             <SortableContext items={activeCat.items.map(i => i.id)} strategy={verticalListSortingStrategy}>
             <div className="flex-1 min-h-0 overflow-auto overscroll-contain pb-16" data-boq-scroll="">
               <div>
-                <table data-tour="boq-table" className={`w-full text-xs min-w-[640px] boq-table ${dense ? 'boq-dense' : ''}`}>
+                <table data-tour="boq-table" className={`w-full text-xs min-w-[760px] boq-table ${dense ? 'boq-dense' : ''}`}>
                   <thead className="sticky top-0 bg-card z-10 sticky-header-shadow">
                     <tr className="text-muted-foreground border-b border-border text-[10px] uppercase tracking-wider [&>th]:align-bottom"
                       style={{ backgroundColor: activeCatColor + '12' }}>
                       <th className="w-8 py-2" style={{ borderLeft: `3px solid ${activeCatColor}` }} data-tour="col-drag"></th>
                       <th className="w-10 py-2 text-center font-semibold" data-tour="col-on">ON</th>
                       <th className="w-12 py-2 text-left font-semibold" data-tour="col-num">#</th>
-                      <th className="py-2 text-left min-w-[120px] font-semibold" data-tour="col-desc">Description</th>
+                      <th className="py-2 text-left min-w-[200px] font-semibold" data-tour="col-desc">Description</th>
                       <th className="w-36 py-2 text-left font-semibold" data-tour="col-size">Size</th>
                       <th className="w-24 py-2 pr-1 text-right font-semibold" data-tour="col-qty">Qty</th>
                       <th className="w-20 py-2 pl-2 text-left font-semibold">Unit</th>

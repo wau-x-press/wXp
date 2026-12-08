@@ -384,8 +384,8 @@ function SummaryPanel({ state, rows, onChange, phone }: { state: AppState; rows:
               </div>
             ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-sm table-fixed min-w-[40rem]">
-                <colgroup><col /><col className="w-32" /><col className="w-20" /><col className="w-36" /><col className="w-56" /></colgroup>
+              <table className="w-full text-sm table-fixed min-w-[44rem]">
+                <colgroup><col /><col className="w-28" /><col className="w-16" /><col className="w-28" /><col className="w-48" /></colgroup>
                 <thead><tr className="text-[11px] text-muted-foreground text-left"><th className="px-3 py-1">Item</th><th className="px-2">Measured</th><th className="px-2">Waste</th><th className="px-2">Order</th><th className="px-2">BOQ</th></tr></thead>
                 <tbody>
                   {rs.map(r => {

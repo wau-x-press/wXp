@@ -66,8 +66,7 @@ export default function ProjectDashboard({ state, onChange }: Props) {
     const pricedItems = live.filter(x => x.i.rate > 0).length;
     const unpriced = live.filter(x => !(x.i.rate > 0));
     const noQuote = live.filter(x => x.i.rate > 0 && !x.i.rateSource);
-    const unlinked = live.filter(x => x.i.unlinked);
-    return { materialsTotal, grandTotal, labourAmount, freightAmount, ddt, floorArea, roofArea, catData, enabledItems, pricedItems, unpriced, noQuote, unlinked };
+    return { materialsTotal, grandTotal, labourAmount, freightAmount, ddt, floorArea, roofArea, catData, enabledItems, pricedItems, unpriced, noQuote };
   }, [state, source]);
 
   // Take-Off totals (rough estimate and the measured elements), priced from the database
@@ -92,7 +91,6 @@ export default function ProjectDashboard({ state, onChange }: Props) {
   if (takeoff.notInBoq) todos.push({ id: 'toboq', icon: <ClipboardCheck />, text: `${takeoff.notInBoq} take-off row${takeoff.notInBoq > 1 ? 's are' : ' is'} not in the BOQ yet`, tone: 'warn', go: () => goPage('takeoff', 'takeoff:tab:summary'), goLabel: 'Summary' });
   if (takeoff.measured && takeoff.measured.unpriced) todos.push({ id: 'tounpriced', icon: <CircleDollarSign />, text: `${takeoff.measured.unpriced} take-off item${takeoff.measured.unpriced > 1 ? 's have' : ' has'} no price in the database`, tone: 'warn', go: () => window.dispatchEvent(new Event('wxp:show-prices')), goLabel: 'Prices' });
   if (stats.unpriced.length) todos.push({ id: 'unpriced', icon: <CircleDollarSign />, text: `${stats.unpriced.length} BOQ row${stats.unpriced.length > 1 ? 's have' : ' has'} no rate`, tone: 'warn', go: () => goPage(firstCat(stats.unpriced)), goLabel: 'Go' });
-  if (stats.unlinked.length) todos.push({ id: 'unlinked', icon: <Link2Off />, text: `${stats.unlinked.length} BOQ row${stats.unlinked.length > 1 ? 's lost their' : ' lost its'} price link`, tone: 'bad', go: () => goPage(firstCat(stats.unlinked)), goLabel: 'Go' });
   if (stats.noQuote.length) todos.push({ id: 'noquote', icon: <Link2Off />, text: `${stats.noQuote.length} priced row${stats.noQuote.length > 1 ? 's are' : ' is'} not linked to a supplier quote`, tone: 'info', go: () => goPage(firstCat(stats.noQuote)), goLabel: 'Go' });
 
   const hasAreas = stats.floorArea > 0;

@@ -49,6 +49,15 @@ export function summarize(lines: TOLine[], t: TakeoffState): SumRow[] {
       map.set(l.key, r);
     }
     r.net = r3(r.net + l.net);
+    // Pieces that are never joined: lengths needed = pieces ÷ pieces per stock length
+    if (l.whole && l.per && l.per > 0) {
+      for (const d of l.dims) {
+        if (d.ddt || d.d.length !== 1 || !(d.d[0] > 0)) continue;
+        const L = d.d[0];
+        const lengths = L <= l.per + 1e-9 ? d.t / Math.max(1, Math.floor(l.per / L + 1e-9)) : d.t * Math.ceil(L / l.per - 1e-9);
+        r.pieceLengths = r3((r.pieceLengths || 0) + lengths);
+      }
+    }
     const s = r.sources.find(x => x.elementId === l.elementId);
     if (s) s.net = r3(s.net + l.net); else r.sources.push({ elementId: l.elementId || '', name: l.elementName || '', net: l.net });
   }
@@ -56,6 +65,7 @@ export function summarize(lines: TOLine[], t: TakeoffState): SumRow[] {
   for (const r of rows) {
     r.gross = r3(r.net * (1 + r.wastePct / 100));
     r.order = orderQty(r);
+    if (r.pieceLengths) r.order = Math.max(r.order, Math.ceil(r.pieceLengths * (1 + r.wastePct / 100) - 1e-9));
   }
   return rows.sort((a, b) => tradeIndex(a.trade) - tradeIndex(b.trade));
 }

@@ -180,6 +180,10 @@ export interface TOLine {
   per?: number;
   /** Bulk material (sand, aggregate): round up to `per` but keep the net unit. */
   bulk?: boolean;
+  /** v6.0: each piece is cut from its own stock length and never joined (stumps, studs, posts,
+   *  rafters, stringers, lintels). Orders at least one length per piece (or per 2 pieces when two
+   *  fit), not just total metres ÷ stock length. */
+  whole?: boolean;
   /** Waste is not added (counts like doors, lump sums). */
   noWaste?: boolean;
   /** Information only (roof area, concrete volume when mixed on site, truss count): not added by "Add all to BOQ". */
@@ -202,6 +206,8 @@ export interface SumRow {
   bulk: boolean;
   /** Quantity to buy (stock units), after waste and rounding up. */
   order: number;
+  /** v6.0: stock lengths needed when every piece is cut whole (see TOLine.whole). */
+  pieceLengths?: number;
   info: boolean;
   sources: { elementId: string; name: string; net: number }[];
 }
