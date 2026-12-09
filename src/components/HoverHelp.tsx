@@ -7,34 +7,41 @@
 import { useEffect, useRef, useState } from 'react';
 import { readPrefs } from '@/lib/prefs';
 
-const SEL = '[data-help],[title]';
-
 export default function HoverHelp() {
   const [tip, setTip] = useState<{ text: string; x: number; y: number } | null>(null);
   const timer = useRef<number>();
-  const held = useRef<{ el: Element; title: string | null } | null>(null);
+  const held = useRef<{ el: Element } | null>(null);
 
   useEffect(() => {
     if (!window.matchMedia('(hover: hover)').matches) return;
     const release = () => {
       window.clearTimeout(timer.current);
-      const h = held.current;
-      if (h?.title != null && h.el.isConnected) h.el.setAttribute('title', h.title);
       held.current = null;
       setTip(null);
+    };
+    // The browser's own tip (title="…") must never show next to ours, and a parent's title would still
+    // show while the pointer is on a child. So every title from the pointer up to the page is turned into
+    // data-help the first time the pointer passes over it (React re-sets a changed title, we convert again).
+    const adopt = (from: Element | null) => {
+      for (let n = from; n; n = n.parentElement) {
+        const t = n.getAttribute('title');
+        if (t == null) continue;
+        if (t.trim() && !n.hasAttribute('data-help')) n.setAttribute('data-help', t.trim());
+        n.removeAttribute('title');
+      }
     };
     const over = (e: MouseEvent) => {
       const ms = readPrefs().hoverHelpMs;
       const t = e.target as Element | null;
-      const el = ms > 0 && t?.closest ? t.closest(SEL) : null;
+      if (!t?.closest || ms <= 0) return; // help off: leave the browser's own tips alone
+      adopt(t);
+      const el = t.closest('[data-help]');
       if (!el || el.closest('[data-no-help]')) return;
       if (held.current?.el === el) return;
       release();
-      const title = el.getAttribute('title');
-      const text = (el.getAttribute('data-help') || title || '').trim();
+      const text = (el.getAttribute('data-help') || '').trim();
       if (!text) return;
-      if (title != null) el.removeAttribute('title'); // hide the plain browser tip while ours is pending
-      held.current = { el, title };
+      held.current = { el };
       timer.current = window.setTimeout(() => {
         if (held.current?.el !== el) return;
         const r = el.getBoundingClientRect();

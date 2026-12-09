@@ -138,6 +138,9 @@ const Sub = ({ children }: { children: React.ReactNode }) => (
 
 /* What's New — newest first. One short line each. Add a line with every update. */
 const WHATS_NEW: { v: string; items: string[] }[] = [
+  { v: '6.1.2', items: [
+    'Hover help now shows once (the plain browser tip no longer appears on top of it), and every Take-Off field, table column and heading has its own help sentence. Rest the pointer on any of them for half a second.',
+  ] },
   { v: '6.1.1', items: [
     'Windows app: File ▸ Switch to wXp Beta restarts the same wXp with the newest test version (downloaded once, about 5 MB, then works offline). Beta keeps its own projects, database and wXp folder, so testing never touches your real data. File ▸ Back to normal wXp returns; Check for updates in Beta fetches newer betas. Nothing extra to install.',
   ] },

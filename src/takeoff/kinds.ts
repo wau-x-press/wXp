@@ -8,6 +8,7 @@ import {
   Ctx, Kind, findRef, r3, num, ceilN, rad, mm, slug, dim, line, timber, each, MIX_FIELD, concrete, excavation, rebar, nails, lintelSize, sumRows,
 } from './lib';
 export * from './lib';
+import { applyTips } from './tips';
 import { electrical, plumbing, septic } from './services';
 import { cabinets } from './joinery';
 
@@ -718,6 +719,7 @@ export const KINDS: Kind[] = [
   },
 ];
 
+applyTips(KINDS); // hover help for every field (tips.ts)
 export const kindById = (id: string) => KINDS.find(k => k.id === id);
 
 /** v6.1 stumps: standard stock lengths a whole stump is cut from (auto stock length). */

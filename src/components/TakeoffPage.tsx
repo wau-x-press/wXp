@@ -269,12 +269,12 @@ function RefSelect({ f, v, all, self, onChange, cls, blank }: { f: Field; v: any
 function FieldInput({ f, v, all, self, onChange }: { f: Field; v: any; all: TOElement[]; self: string; onChange: (v: any) => void }) {
   const val = v ?? f.def;
   if (f.t === 'bool') return (
-    <label className="flex items-center gap-2 text-sm rounded-md border border-border/50 px-2 h-10">
+    <label className="flex items-center gap-2 text-sm rounded-md border border-border/50 px-2 h-10" data-help={f.tip}>
       <Switch className="inline-touch" checked={!!val} onCheckedChange={onChange} aria-label={f.l} />{f.l}
     </label>
   );
   return (
-    <label className="block text-xs">
+    <label className="block text-xs" data-help={f.tip}>
       <span className="text-muted-foreground">{f.l}{f.u ? ` (${f.u})` : ''}</span>
       {f.t === 'ref' ? (
         <RefSelect f={f} v={val} all={all} self={self} onChange={onChange} cls={inputCls} blank={f.k === 'slab' ? '— none: type the length —' : undefined} />
@@ -333,7 +333,7 @@ function RowsEditor({ f, rows, all, self, phone, onChange }: { f: RowsField; row
   const moreGrid = (r: Record<string, any>, i: number) => (
     <div className="grid gap-2 grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 p-2 rounded-md bg-muted/30">
       {more.filter(c => shown(c, r)).map(c => (
-        <label key={c.k} className={`text-[11px] ${c.t === 'bool' ? 'flex items-center gap-2 self-end h-8' : 'flex flex-col gap-0.5'}`} title={c.hint}>
+        <label key={c.k} className={`text-[11px] ${c.t === 'bool' ? 'flex items-center gap-2 self-end h-8' : 'flex flex-col gap-0.5'}`} data-help={c.tip}>
           {c.t === 'bool' ? <>{cell(c, r, i, true)}<span>{c.l}</span></> : <><span className="text-muted-foreground leading-tight">{c.l}</span>{cell(c, r, i, true)}</>}
         </label>
       ))}
@@ -342,7 +342,7 @@ function RowsEditor({ f, rows, all, self, phone, onChange }: { f: RowsField; row
   return (
     <div className="rounded-lg border border-border/60" data-tour="takeoff-rows">
       <div className="flex items-center justify-between gap-2 px-3 py-2 border-b border-border/60">
-        <div className="min-w-0"><span className="text-sm font-semibold">{f.l}</span>{f.hint && <div className="text-[11px] text-muted-foreground leading-snug">{f.hint}</div>}</div>
+        <div className="min-w-0" data-help={f.tip}><span className="text-sm font-semibold">{f.l}</span>{f.hint && <div className="text-[11px] text-muted-foreground leading-snug">{f.hint}</div>}</div>
         <Button size="sm" variant="outline" className="h-8 gap-1 shrink-0" onClick={addRow} title="Adds a copy of the last row (or a blank row)"><Plus className="w-3.5 h-3.5" />Add row</Button>
       </div>
       {phone ? (
@@ -350,7 +350,7 @@ function RowsEditor({ f, rows, all, self, phone, onChange }: { f: RowsField; row
           {rows.map((r, i) => (
             <div key={i} className="p-2 space-y-2">
               <div className="grid grid-cols-2 gap-2">
-                {main.filter(c => shown(c, r)).map(c => <label key={c.k} className="text-[11px] flex flex-col gap-0.5"><span className="text-muted-foreground">{c.l}</span>{cell(c, r, i, true)}</label>)}
+                {main.filter(c => shown(c, r)).map(c => <label key={c.k} className="text-[11px] flex flex-col gap-0.5" data-help={c.tip}><span className="text-muted-foreground">{c.l}</span>{cell(c, r, i, true)}</label>)}
               </div>
               {actions(i)}
               {open[i] && moreGrid(r, i)}
@@ -361,11 +361,11 @@ function RowsEditor({ f, rows, all, self, phone, onChange }: { f: RowsField; row
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead><tr className="text-[11px] text-muted-foreground text-left">{main.map(c => <th key={c.k} className="px-1.5 py-1 font-medium whitespace-nowrap" title={c.hint}>{c.l}</th>)}<th /></tr></thead>
+            <thead><tr className="text-[11px] text-muted-foreground text-left">{main.map(c => <th key={c.k} className="px-1.5 py-1 font-medium whitespace-nowrap" data-help={c.tip}>{c.l}</th>)}<th /></tr></thead>
             {rows.map((r, i) => (
               <tbody key={i} className="border-t border-border/40">
                 <tr>
-                  {main.map(c => <td key={c.k} className="px-1 py-1">{cell(c, r, i)}</td>)}
+                  {main.map(c => <td key={c.k} className="px-1 py-1" data-help={c.tip}>{cell(c, r, i)}</td>)}
                   <td className="px-1 whitespace-nowrap">{actions(i)}</td>
                 </tr>
                 {open[i] && <tr><td colSpan={main.length + 1} className="px-1 pb-2">{moreGrid(r, i)}</td></tr>}

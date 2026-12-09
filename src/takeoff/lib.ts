@@ -7,6 +7,8 @@ import { MIX_PRESETS, MixName, MixUse, TOElement, TOLine, TOSettings, TradeId, D
 export type FieldType = 'num' | 'text' | 'sel' | 'bool' | 'ref';
 export interface Field {
   k: string; l: string; t?: FieldType; u?: string; def: any; opts?: string[]; hint?: string;
+  /** v6.1.2: hover-help sentence for this field (filled from tips.ts for every field). */
+  tip?: string;
   /** v6.1 'ref' fields: pick another element of these kinds from a drop-down (stores its id). */
   ref?: string[];
   /** v6.1 row tables: the column sits in the row's "More options" fold instead of the table. */
@@ -14,7 +16,7 @@ export interface Field {
   /** v6.1: only shown when this returns true (gets the row, or the element inputs). */
   when?: (r: Record<string, any>) => boolean;
 }
-export interface RowsField { k: string; l: string; t: 'rows'; cols: Field[]; def: Record<string, any>[]; hint?: string; when?: (p: Record<string, any>) => boolean }
+export interface RowsField { k: string; l: string; t: 'rows'; cols: Field[]; def: Record<string, any>[]; hint?: string; tip?: string; when?: (p: Record<string, any>) => boolean }
 export type AnyField = Field | RowsField;
 
 /** Shared measurements one element hands to another (painting reads walls, rooms and roofs). */
