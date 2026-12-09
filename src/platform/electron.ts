@@ -10,7 +10,9 @@ export interface DesktopEntry { name: string; kind: 'file' | 'directory'; size: 
 export interface WxpDesktop {
   isDesktop: true;
   platform: string;
-  info(): Promise<{ version: string; packaged: boolean; installed: boolean; platform: string; userData: string }>;
+  info(): Promise<{ version: string; packaged: boolean; installed: boolean; platform: string; userData: string; channel?: 'stable' | 'beta'; betaBuild?: string }>;
+  /** Restart in Beta mode (the test version, own storage) or back in the normal app. Older shells lack it. */
+  switchChannel?(to: 'stable' | 'beta'): Promise<{ ok: boolean; cancelled?: boolean; message?: string }>;
   openExternal(url: string): Promise<boolean>;
   workspace: { get(): Promise<string | null>; choose(): Promise<string | null>; forget(): Promise<boolean> };
   fs: {

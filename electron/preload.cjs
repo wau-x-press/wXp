@@ -5,6 +5,7 @@ contextBridge.exposeInMainWorld('wxpDesktop', {
   isDesktop: true,
   platform: process.platform,
   info: () => call('app:info'),
+  switchChannel: (to) => call('app:switch-channel', to),
   openExternal: (url) => call('app:open-external', url),
   workspace: { get: () => call('ws:get'), choose: () => call('ws:choose'), forget: () => call('ws:forget') },
   fs: {

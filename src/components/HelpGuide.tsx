@@ -138,6 +138,9 @@ const Sub = ({ children }: { children: React.ReactNode }) => (
 
 /* What's New — newest first. One short line each. Add a line with every update. */
 const WHATS_NEW: { v: string; items: string[] }[] = [
+  { v: '6.1.1', items: [
+    'Windows app: File ▸ Switch to wXp Beta restarts the same wXp with the newest test version (downloaded once, about 5 MB, then works offline). Beta keeps its own projects, database and wXp folder, so testing never touches your real data. File ▸ Back to normal wXp returns; Check for updates in Beta fetches newer betas. Nothing extra to install.',
+  ] },
   { v: '6.1.0', items: [
     'Take-Off is ready for a real house. Stumps come in groups (main floor, verandah, balcony, roof posts), each with its own layout, length, size, material and pad; a grid or a typed count for stumps that are not on a grid; and a sloping site gives every row its own stump length.',
     'Stairs: Flights splits the rise between landings (with posts, bearers, joists and decking, or a concrete landing), and "Stairs in: Auto" picks concrete on a slab job and timber on stumps. Concrete stairs get steel balusters and tiled treads with nosing.',
@@ -636,6 +639,11 @@ export default function HelpGuide({ open, onOpenChange, onOpenShortcuts, initial
               <R l="Project" d="The project you were working on is saved to Projects first, then the project from the file opens. Saved projects are matched by name; nothing is thrown away." />
               <R l="App history" d="The Version History, Help Guide and undo log belong to the app and are never taken from a file, so an old file cannot confuse them." />
               <Tip>Only you remove things: the database can only shrink when you delete something yourself. Loading the same file twice changes nothing.</Tip>
+              <Sub>Testing a new version safely (v6.1.1, Windows app):</Sub>
+              <R l="Switch to Beta" d="File ▸ Switch to wXp Beta (test copy). wXp restarts with the newest test version and an orange BETA badge. The first switch downloads it (about 5 MB); after that it works offline. Check for updates fetches a newer beta." />
+              <R l="Separate data" d="Beta has its own projects, database and wXp folder. Nothing you do in Beta touches your real wXp data, and your real wXp never touches the beta's. The two cannot use the same wXp folder." />
+              <R l="Back to normal" d="File ▸ Back to normal wXp restarts with your real projects. The beta's test data stays in Beta for next time." />
+              <R l="Try real data" d="To test with a copy of your real work: in normal wXp, File ▸ Export JSON; switch to Beta; File ▸ Import JSON. Your real wXp is unchanged." />
             </Section>
 
             {/* ── What's backed up ── */}

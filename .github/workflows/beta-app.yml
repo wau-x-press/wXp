@@ -1,0 +1,39 @@
+name: Beta for the Windows app
+# Every push to main also packs the beta web build into wxp-beta-app.json.gz and puts it on the "beta"
+# pre-release. The installed wXp downloads it when you pick File > Switch to wXp Beta, and checks it for
+# newer betas while in Beta mode. Beta mode keeps its own storage, so your real data is never touched.
+# A pre-release is never "Latest", so the normal app's auto-update ignores it.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: beta-app
+  cancel-in-progress: true
+
+jobs:
+  pack:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: WXP_CHANNEL=beta npm run build
+      - run: node scripts/pack-beta.cjs wxp-beta-app.json.gz
+      - name: Replace the "beta" pre-release with this build
+        run: |
+          V="$(node -p "require('./package.json').version")"
+          B="${GITHUB_SHA::7}"
+          gh release delete beta --cleanup-tag --yes || true
+          gh release create beta wxp-beta-app.json.gz --prerelease --target "$GITHUB_SHA" \
+            --title "wXp Beta $V (build $B)" \
+            --notes "Test version from main: $V, build $B. Used by the Windows app's File > Switch to wXp Beta (it keeps its own data, separate from your real wXp). Nothing to download by hand."

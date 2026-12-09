@@ -353,7 +353,7 @@ export const PAGE_HELP: Record<string, PageHelp> = {
 export const BASICS_TOUR: TourStep[] = [
   { target: 'page-tabs', title: 'Your daily pages', body: 'On a computer the five pages you use every day sit up front: BOQ ▾ (pick a category), Take-Off, Drawings, 3D Draft and Prices. On a phone tap this button to pick a page.' },
   { target: 'sections', title: 'More pages', body: 'Everything you need less often: cover page, timber, supplier compare, dashboard, invoice, rent invoice, poster and photo ID. On a phone the Section button picks Estimate, Drawings, Publish or Marketing.' },
-  { target: 'menus', only: 'desktop', title: 'Menus', body: 'File (projects, import, export), Edit (undo, redo), View (computer or phone layout) and Backup (save to or restore from your wXp folder).' },
+  { target: 'menus', only: 'desktop', title: 'Menus', body: 'File (projects, import, export, and in the Windows app Switch to wXp Beta: the test version with its own separate data), Edit (undo, redo), View (computer or phone layout) and Backup (save to or restore from your wXp folder).' },
   { target: 'project', title: 'Project', body: 'The project you are working on. Click to switch project, start a new one or save.' },
   { target: 'search', title: 'Search everything (Ctrl+K)', body: 'Find any page, BOQ item, material, price, supplier, drawing, invoice or note by typing a word or an amount like 599. Pick a result to jump straight to it.' },
   { target: 'undo', title: 'Undo', body: 'Undo your last change (Ctrl+Z). The small arrow next to it jumps back several steps at once.' },

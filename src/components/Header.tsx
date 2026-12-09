@@ -1,4 +1,6 @@
-import { RotateCcw } from 'lucide-react';
+import { RotateCcw, FlaskConical } from 'lucide-react';
+import { getDesktop } from '@/platform/electron';
+import { flushNow } from '@/platform/kv';
 import { resetView } from '@/lib/resetView';
 import { OPEN_LOOK_EVENT } from '@/lib/look';
 import { openProjectsFolder } from './ProjectsFolderDialog';
@@ -14,6 +16,22 @@ const runUpdateCheck = async () => {
   else toast.info('Update checks are not available in this copy of wXp.');
 };
 import { useEffect, useRef, useState } from 'react';
+
+/* Windows app only: restart in Beta mode (the test version, with its own separate storage) or back. */
+function BetaSwitchItem() {
+  const desk = getDesktop();
+  const [channel, setChannel] = useState<'stable' | 'beta' | null>(null);
+  useEffect(() => { if (desk?.switchChannel) desk.info().then(i => setChannel(i.channel === 'beta' ? 'beta' : 'stable')).catch(() => {}); }, [desk]);
+  if (!desk?.switchChannel || !channel) return null;
+  const beta = channel === 'beta';
+  return (
+    <DropdownMenuItem data-tour="switch-beta" className="gap-2 text-xs" onClick={async () => {
+      await flushNow();
+      const r = await desk.switchChannel!(beta ? 'stable' : 'beta');
+      if (!r.ok && r.message) toast.error(r.message);
+    }}><FlaskConical className="w-3.5 h-3.5" /> {beta ? 'Back to normal wXp' : 'Switch to wXp Beta (test copy)…'}</DropdownMenuItem>
+  );
+}
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import { Plus, Save, FolderOpen, Undo2, Redo2, Download, Upload, Monitor, Laptop, Smartphone, CloudUpload, CloudDownload, Loader2, Archive, HelpCircle, StickyNote, Bell, CheckCircle2, AlertCircle, FileText, ClipboardList, TreePine, Palette, Receipt, ListChecks, PackageCheck, Newspaper, Check, Pencil, Eye, Cloud, Printer, Clock, Search, Keyboard } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -112,6 +130,7 @@ export default function Header(props: HeaderProps) {
             <DropdownMenuItem onClick={openProjectsFolder} className="gap-2 text-xs"><FolderOpen className="w-3.5 h-3.5" /> wXp folder (backups, projects)…</DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={runUpdateCheck} className="gap-2 text-xs"><CheckCircle2 className="w-3.5 h-3.5" /> Check for updates (v{APP_VERSION})</DropdownMenuItem>
+            <BetaSwitchItem />
           </DropdownMenuContent>
         </DropdownMenu>
 
