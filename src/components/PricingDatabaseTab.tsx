@@ -1,4 +1,6 @@
 import { useState, useMemo, useRef, useEffect, useCallback, forwardRef } from 'react';
+import MissingPricesView from './MissingPricesView';
+import { isPriceMissing } from '@/takeoff/boq';
 import { createPortal } from 'react-dom';
 import { Plus, Trash2, Search, X, Pencil, Check, ChevronDown, ChevronRight, Package, Tag, Ruler, FileText, Calendar, AlertCircle, AlertTriangle, RefreshCw, ArrowUpDown, Archive, RotateCcw, Phone, Mail, MapPin, Hash, User, Info, Link2, Layers, Unlink, BookOpen, History, Zap, BarChart3, Settings, CheckSquare, FolderInput, RefreshCcw, Wand2 } from 'lucide-react';
 import MobileEditDialog from './MobileEditDialog';
@@ -37,7 +39,7 @@ interface Props {
   onChange: (partial: Partial<AppState>) => void;
 }
 
-type TabPage = 'materials' | 'quotes' | 'mylinks' | 'attention' | 'estimated';
+type TabPage = 'materials' | 'quotes' | 'mylinks' | 'attention' | 'estimated' | 'missing';
 
 export default function PricingDatabaseTab({ state, onChange }: Props) {
   const myLinks = useConfirmedLinks();
@@ -87,6 +89,7 @@ export default function PricingDatabaseTab({ state, onChange }: Props) {
 
   // v3.47 Estimated (auto-calculated) materials
   const estimateCount = useMemo(() => state.priceDatabase.filter(p => p.autoCalc).length, [state.priceDatabase]);
+  const missingCount = useMemo(() => state.priceDatabase.filter(isPriceMissing).length, [state.priceDatabase]);
   const estimateFlash = useEstimateFlashCount(state.priceDatabase);
   const [estDialog, setEstDialog] = useState<{ source?: PriceEntry; existing?: PriceEntry } | null>(null);
   useEffect(() => {
@@ -198,6 +201,11 @@ export default function PricingDatabaseTab({ state, onChange }: Props) {
                 </span>
               )}
             </button>
+            {missingCount > 0 && <button onClick={() => setPage('missing')} data-tour="prices-missing-tab"
+              aria-pressed={page === 'missing'}
+              className={`flex-1 text-[10px] font-semibold py-1.5 rounded-sm transition-colors ${page === 'missing' ? 'bg-background text-foreground shadow-sm' : 'text-amber-600 hover:text-foreground'}`}>
+              Price missing ({missingCount})
+            </button>}
             <button onClick={() => setPage('attention')}
               aria-pressed={page === 'attention'}
               className={`flex-1 text-[10px] font-semibold py-1.5 rounded-sm transition-colors relative ${page === 'attention' ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}>
@@ -220,6 +228,7 @@ export default function PricingDatabaseTab({ state, onChange }: Props) {
         {page === 'quotes' && <QuotesView state={state} onChange={handleChange} onImport={() => setImporting(true)} />}
         {page === 'mylinks' && <MyLinksView />}
         {page === 'estimated' && <EstimatedView state={state} onChange={handleChange} onRecalculate={e => setEstDialog({ existing: e })} />}
+        {page === 'missing' && <MissingPricesView state={state} onChange={handleChange} />}
         {page === 'attention' && <AttentionView state={state} onChange={onChange} onChangeWithRebuild={handleChange} />}
       </div>
 

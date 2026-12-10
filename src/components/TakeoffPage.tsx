@@ -2,7 +2,7 @@
  * Take-Off page (v5.5): Rough estimate → Take-off (elements + dimension-paper workings) → Summary
  * (waste, stock rounding, links to BOQ rows) → Settings (mixes, waste, constants).
  */
-import { ReactNode, useMemo, useState } from 'react';
+import { ReactNode, Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { FoldPanel } from '@/components/ui/fold-panel';
 import { usePanelFold } from '@/lib/panelFold';
 import { useTourReveal } from '@/lib/tour';
@@ -10,16 +10,19 @@ import { AppState } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { ArrowDown, ArrowLeft, ArrowUp, Calculator, ChevronDown, ChevronRight, Copy, Link2, ListPlus, PanelLeftClose, PanelLeftOpen, Plus, Ruler, Settings2, Trash2, Unlink, ClipboardCheck, ShieldCheck } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowUp, Calculator, ChevronDown, ChevronRight, Copy, Link2, ListPlus, PanelLeftClose, PanelLeftOpen, Plus, Ruler, Settings2, Trash2, Unlink, ClipboardCheck, ShieldCheck, Box, FileText } from 'lucide-react';
 import { computeTakeoff, upgradeTakeoff } from '@/takeoff/engine';
 import { CONS_RULES, consRulesFor } from '@/takeoff/consumables';
 import CheckPanel from '@/components/TakeoffCheck';
 import { KINDS, kindById, Field, RowsField } from '@/takeoff/kinds';
 import { DEFAULT_CONSTANTS, MIXES, MIX_PRESETS, MIX_USES, SumRow, TakeoffState, TOElement, TOLine, TRADES, TradeId, tradeLabel } from '@/takeoff/model';
-import { addRowsToBoq, linkedItems, setItemLink } from '@/takeoff/boq';
-import { buildRoughModel, priceTakeoff, ROUGH_DEFAULTS, ROUGH_FIELDS, RoughInputs } from '@/takeoff/rough';
+import { addRowsToBoq, flagMissingPrices, linkedItems, setItemLink } from '@/takeoff/boq';
+import { newestTakeoffFile, workspaceInfo } from '@/platform/workspace';
+const SketchupImport = lazy(() => import('@/components/SketchupImport'));
+const QuotePanel = lazy(() => import('@/components/QuotePanel'));
+import { buildRoughModel, priceTakeoff, roughSource, ROUGH_DEFAULTS, ROUGH_FIELDS, RoughInputs } from '@/takeoff/rough';
 
-type Tab = 'rough' | 'takeoff' | 'summary' | 'check' | 'settings';
+type Tab = 'rough' | 'takeoff' | 'summary' | 'check' | 'quote' | 'settings';
 /** Measured amounts: counts as whole numbers (107.143 no reads as 107 no), the rest to 2 decimals */
 const fmtM = (n: number, unit: string) => fmt(n, /^(no|nr|pcs?|each|ea|sets?|lengths?|bags?|sheets?|rolls?)$/i.test(unit.trim()) ? 0 : 2);
 const fmt = (n: number, d = 3) => (Math.round(n * 10 ** d) / 10 ** d).toLocaleString(undefined, { maximumFractionDigits: d });
@@ -43,9 +46,24 @@ export default function TakeoffPage({ state, onChange, toolbar }: {
   const phone = state.viewMode === 'mobile';
   const setT = (next: TakeoffState) => onChange({ takeoff: next });
   const setElements = (elements: TOElement[]) => setT({ ...t, elements });
+  // v6.2 Update from SketchUp: a newer take-off file in the project folder lights the button (never prompts)
+  const [suOpen, setSuOpen] = useState(false);
+  const [suNewer, setSuNewer] = useState(false);
+  useEffect(() => {
+    let live = true;
+    (async () => {
+      const i = await workspaceInfo();
+      if (!i.ready) return;
+      const f = await newestTakeoffFile(state.project?.name || 'Untitled Project');
+      if (live) setSuNewer(!!f && (!t.sketchup?.lastModified || f.lastModified > t.sketchup.lastModified + 500));
+    })().catch(() => { /* no folder */ });
+    return () => { live = false; };
+  }, [state.project?.name, t.sketchup?.lastModified, suOpen]);
   // v5.7 Page Help tour: open the step / element / list a tour step points at
+  const [quoteSub, setQuoteSub] = useState<'estimate' | 'quote' | 'variations' | null>(null);
   useTourReveal(a => {
     if (a.startsWith('takeoff:tab:')) setTab(a.slice(12) as Tab);
+    else if (a.startsWith('quote:')) { setTab('quote'); setQuoteSub(a.slice(6) as 'estimate' | 'quote' | 'variations'); }
     else if (a === 'takeoff:list') { setTab('takeoff'); if (phone) setSel(null); }
     else if (a === 'takeoff:element') { setTab('takeoff'); if (t.elements[0] && !t.elements.some(e => e.id === sel)) setSel(t.elements[0].id); }
   });
@@ -67,6 +85,7 @@ export default function TakeoffPage({ state, onChange, toolbar }: {
     { id: 'takeoff', n: 2, label: 'Measure', tip: 'Measure each part of the building (slab, walls, roof…)', icon: Ruler },
     { id: 'summary', n: 3, label: 'Summary & BOQ', short: 'Summary', tip: 'Totals with waste and stock lengths, then send them to the BOQ', icon: ClipboardCheck },
     { id: 'check', n: 4, label: 'Check', tip: 'Project Check: things to fix before the BOQ goes out, a review pack and review notes', icon: ShieldCheck },
+    { id: 'quote', n: 5, label: 'Client & quote', short: 'Quote', tip: 'Indicative estimate (client pack with pictures), the formal quote and variations, as PDFs', icon: FileText },
   ];
   const items = result.summary.filter(r => !r.info).length;
   return (
@@ -89,6 +108,10 @@ export default function TakeoffPage({ state, onChange, toolbar }: {
         </button>
         <div className="ml-auto flex items-center gap-1 pl-2">
           {!phone && <span className="text-[11px] text-muted-foreground px-1.5" data-tour="takeoff-count">{t.elements.length} element{t.elements.length === 1 ? '' : 's'} · {items} item{items === 1 ? '' : 's'}</span>}
+          <Button size="sm" variant={suNewer ? 'default' : 'outline'} className="h-8 gap-1 relative" onClick={() => setSuOpen(true)} title="Update from SketchUp: bring in the take-off file exported by the wXp SketchUp extension" data-tour="takeoff-sketchup">
+            <Box className="w-3.5 h-3.5" />{phone ? 'SketchUp' : 'Update from SketchUp'}
+            {suNewer && <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-amber-400 ring-2 ring-background" aria-label="newer file" />}
+          </Button>
           {tab === 'takeoff' && <AddMenu onAdd={addElement} have={t.elements} />}
           {toolbar && <><span className="w-px h-5 bg-border mx-1" aria-hidden />{toolbar}</>}
         </div>
@@ -98,8 +121,10 @@ export default function TakeoffPage({ state, onChange, toolbar }: {
         {tab === 'takeoff' && <TakeoffPanel t={t} result={result} sel={sel} setSel={setSel} setElements={setElements} phone={phone} onAdd={addElement} />}
         {tab === 'check' && <CheckPanel state={state} t={t} result={result} onChange={onChange} setT={setT} goElement={(id) => { setSel(id); setTab('takeoff'); }} goTab={(x) => setTab(x as Tab)} />}
         {tab === 'summary' && <SummaryPanel state={state} rows={result.summary} onChange={onChange} phone={phone} />}
+        {tab === 'quote' && <Suspense fallback={<div className="p-6 text-sm text-muted-foreground">Loading…</div>}><QuotePanel state={state} t={t} onChange={onChange} sub={quoteSub} setSub={setQuoteSub} /></Suspense>}
         {tab === 'settings' && <SettingsPanel t={t} setT={setT} />}
       </div>
+      {suOpen && <Suspense fallback={null}><SketchupImport open={suOpen} onOpenChange={setSuOpen} state={state} t={t} onChange={onChange} /></Suspense>}
     </div>
   );
 }
@@ -113,7 +138,7 @@ function AddMenu({ onAdd, have = [] }: { onAdd: (kind: string) => void; have?: T
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="max-h-[70vh] overflow-y-auto w-72">
         {TRADES.map(tr => {
-          const ks = KINDS.filter(k => k.trade === tr.id && k.id !== 'manual');
+          const ks = KINDS.filter(k => k.trade === tr.id && k.id !== 'manual' && k.id !== 'sketchup');
           if (!ks.length) return null;
           return (
             <div key={tr.id}>
@@ -429,8 +454,10 @@ function SummaryPanel({ state, rows, onChange, phone }: { state: AppState; rows:
   const visible = rows.filter(r => (showInfo || !r.info) && (showCons || !r.cons));
   const notLinked = rows.filter(r => !r.info && (showCons || !r.cons) && !links.has(r.key) && r.order > 0);
   const nCons = rows.filter(r => r.cons).length;
-  const addAll = () => { const res = addRowsToBoq(state, notLinked); onChange({ categories: res.categories }); };
-  const addOne = (r: SumRow) => onChange({ categories: addRowsToBoq(state, [r]).categories });
+  // v6.2: rows that find no price get a "Price missing" entry in Prices, so pricing it once prices it everywhere
+  const send = (rs: SumRow[]) => { const res = flagMissingPrices(state, addRowsToBoq(state, rs).categories, new Set(rs.map(r => r.key))); onChange({ categories: res.categories, priceDatabase: res.priceDatabase }); };
+  const addAll = () => send(notLinked);
+  const addOne = (r: SumRow) => send([r]);
   const unlink = (itemId: string) => onChange({ categories: setItemLink(state, itemId, undefined) });
   const orphans = state.categories.flatMap(c => c.items.filter(it => it.takeoffKey && !rows.some(r => r.key === it.takeoffKey)).map(it => ({ it, c })));
   if (!rows.length) return <div className="p-6 text-sm text-muted-foreground" data-tour="takeoff-summary">Nothing measured yet. Add elements in step 2 (Measure) or start from a Rough Estimate.</div>;
@@ -636,18 +663,34 @@ function SettingsPanel({ t, setT }: { t: TakeoffState; setT: (t: TakeoffState) =
 function RoughPanel({ state, t, setT, goTakeoff }: { state: AppState; t: TakeoffState; setT: (t: TakeoffState) => void; goTakeoff: () => void }) {
   const inputs: RoughInputs = { ...ROUGH_DEFAULTS, ...(t.rough || {}) };
   const setI = (k: keyof RoughInputs, v: any) => setT({ ...t, rough: { ...inputs, [k]: v } });
+  // v6.2: price from the quick answers or from the measured take-off (SketchUp import), labour on/off
+  const source = roughSource(t);
+  const labourOn = t.roughOpts?.labour ?? true;
+  const setOpts = (o: Partial<NonNullable<TakeoffState['roughOpts']>>) => setT({ ...t, roughOpts: { ...t.roughOpts, ...o } });
   const model = useMemo(() => buildRoughModel(inputs), [JSON.stringify(inputs)]); // eslint-disable-line react-hooks/exhaustive-deps
-  const price = useMemo(() => priceTakeoff(state, { ...t, elements: model }), [model, t.settings, state.priceDatabase, state.materials, state.costToggles]); // eslint-disable-line react-hooks/exhaustive-deps
+  const price = useMemo(() => priceTakeoff(state, source === 'model' ? t : { ...t, elements: model }, { labour: labourOn }), [model, source, labourOn, t.elements, t.settings, state.priceDatabase, state.materials, state.costToggles]); // eslint-disable-line react-hooks/exhaustive-deps
   const groups = Array.from(new Set(ROUGH_FIELDS.map(f => f.group)));
   const floorA = inputs.L * inputs.W;
   const approve = () => {
+    if (source === 'model') { setT({ ...t, roughApproved: true }); goTakeoff(); return; }
     if (t.elements.length && !confirm('Replace the current take-off elements with this rough estimate?')) return;
     setT({ ...t, elements: model, roughApproved: true });
     goTakeoff();
   };
+  const seg = (on: boolean) => `px-2.5 h-7 text-xs font-semibold rounded-md ${on ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted/60'}`;
   return (
     <div className="p-3 sm:p-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
       <div className="space-y-4" data-tour="rough-inputs">
+        <div className="flex flex-wrap items-center gap-2" data-tour="rough-source">
+          <span className="text-xs text-muted-foreground">Price from</span>
+          <div className="inline-flex rounded-lg border border-border/60 p-0.5" role="group" aria-label="Price from">
+            <button className={seg(source === 'answers')} aria-pressed={source === 'answers'} onClick={() => setOpts({ source: 'answers' })}>Quick answers</button>
+            <button className={seg(source === 'model')} aria-pressed={source === 'model'} onClick={() => setOpts({ source: 'model' })}>Measured model{t.elements.some(e => e.kind === 'sketchup') ? ' (SketchUp)' : ''}</button>
+          </div>
+        </div>
+        {source === 'model' ? (
+          <p className="text-sm text-muted-foreground">The price comes from everything measured in step 2{t.sketchup ? `, including the SketchUp model (${t.sketchup.fileName})` : ''}. {t.elements.length ? '' : 'Nothing is measured yet: use Update from SketchUp or add elements.'}</p>
+        ) : <>
         <p className="text-sm text-muted-foreground">Answer a few questions for a budget price. When the client approves, the same answers become the full take-off, which you then refine.</p>
         {groups.map(g => (
           <section key={g} className="space-y-2">
@@ -662,16 +705,21 @@ function RoughPanel({ state, t, setT, goTakeoff }: { state: AppState; t: Takeoff
             </div>
           </section>
         ))}
+        </>}
       </div>
       <aside className="space-y-3 lg:sticky lg:top-0 self-start">
         <div className="rounded-xl border border-primary/40 bg-primary/5 p-4 space-y-1" aria-label="Rough price" data-tour="rough-price">
           <div className="text-xs uppercase tracking-wider text-muted-foreground font-semibold">Rough price</div>
           <div className="text-3xl font-bold tabular-nums">{kina(price.grand)}</div>
-          <div className="text-xs text-muted-foreground">Materials {kina(price.materials)} · {floorA > 0 ? `${kina(price.grand / floorA)} per m² of floor` : ''}</div>
-          <div className="text-xs text-muted-foreground">Labour, freight and contingency follow your Cost Toggles.</div>
+          <div className="text-xs text-muted-foreground">Materials {kina(price.materials)}{labourOn ? ` · Labour ${kina(price.labour)}` : ''}{source === 'answers' && floorA > 0 ? ` · ${kina(price.grand / floorA)} per m² of floor` : ''}</div>
+          <label className="flex items-center justify-between gap-2 pt-1 text-xs" data-tour="rough-labour">
+            <span>Include labour <span className="text-muted-foreground">({state.costToggles?.labourRate ?? 0}% of materials)</span></span>
+            <Switch checked={labourOn} onCheckedChange={v => setOpts({ labour: !!v })} aria-label="Include labour" />
+          </label>
+          <div className="text-xs text-muted-foreground">Freight and contingency follow your Cost Toggles.</div>
           {price.unpriced > 0 && <div className="text-xs text-amber-600">{price.unpriced} of {price.rows.length} items have no price in the database yet, so this price is low. Add quotes in Prices.</div>}
         </div>
-        <Button className="w-full h-10 gap-2" onClick={approve} data-tour="rough-approve"><ClipboardCheck className="w-4 h-4" />Client approved — start the take-off</Button>
+        <Button className="w-full h-10 gap-2" onClick={approve} data-tour="rough-approve"><ClipboardCheck className="w-4 h-4" />{source === 'model' ? 'Client approved — go to Measure' : 'Client approved — start the take-off'}</Button>
         <details className="rounded-lg border border-border/60">
           <summary className="cursor-pointer px-3 py-2 text-sm font-medium">What this price includes ({price.rows.length} items)</summary>
           <div className="max-h-80 overflow-y-auto divide-y divide-border/40">

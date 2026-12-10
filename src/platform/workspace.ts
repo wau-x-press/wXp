@@ -62,10 +62,16 @@ export async function pickFilesFromFolder(): Promise<File[] | null> {
   } catch { return null; }
 }
 
-export async function workspaceInfo(): Promise<{ supported: boolean; name?: string; path?: string; ready: boolean }> {
+export interface WorkspaceInfo { supported: boolean; name?: string; path?: string; ready: boolean; missing?: boolean }
+/** v6.2: `missing` = a folder is remembered but it is no longer there (moved or renamed): pick it again; nothing in the app is lost. */
+export async function workspaceInfo(): Promise<WorkspaceInfo> {
   const h = await getWorkspace();
   if (!h) return { supported: fsSupported(), ready: false };
-  return { supported: true, name: h.name, path: workspacePath(h), ready: await hasPermission(h) };
+  const ready = await hasPermission(h);
+  const info: WorkspaceInfo = { supported: true, name: h.name, path: workspacePath(h), ready };
+  if (h instanceof NodeDirHandle) { if (!ready) info.missing = true; return info; }
+  if (ready) { try { for await (const _ of h.keys()) break; } catch { return { ...info, ready: false, missing: true }; } }
+  return info;
 }
 
 export const LAYOUT = ['Projects', 'Backups', 'Backups/History', 'Exports', 'Database'];
@@ -140,4 +146,38 @@ export async function ensureAccess(): Promise<'ok' | 'none' | 'denied'> {
   if (!(await hasPermission(h, true))) return 'denied';
   try { await ensureLayout(h); } catch { /* ignore */ }
   return 'ok';
+}
+
+/* ------------------------------------------------------------- v6.2 project folders */
+/** Sub-folders of one project folder (Projects/<name>/): the SketchUp extension writes sketchup/, views/ and cad/; the app writes packages/. */
+export const PROJECT_LAYOUT = ['sketchup', 'views', 'cad', 'packages', 'Drawings', 'Final'];
+export const PROJECT_RECORD = 'project.wxp.json';
+
+/** Create (or complete) the project's folder and its project.wxp.json record. Returns its path for display, or null when no folder is ready. */
+export async function createProjectFolder(projectName: string, record: Record<string, any> = {}, request = true): Promise<string | null> {
+  const d = await projectDir(projectName, '', true, request);
+  if (!d) return null;
+  for (const sub of PROJECT_LAYOUT) await d.getDirectoryHandle(sub, { create: true });
+  let prev: Record<string, any> = {};
+  try { prev = JSON.parse(await (await (await d.getFileHandle(PROJECT_RECORD)).getFile()).text()) || {}; } catch { /* new */ }
+  const now = new Date().toISOString();
+  const rec = { ...prev, ...record, name: projectName, app: 'wXp', createdAt: prev.createdAt || now, updatedAt: now };
+  const w = await (await d.getFileHandle(PROJECT_RECORD, { create: true })).createWritable();
+  await w.write(new Blob([JSON.stringify(rec, null, 2)], { type: 'application/json' })); await w.close();
+  const root = await getWorkspace();
+  const base = workspacePath(root);
+  return base ? `${base}\\Projects\\${safeFolderName(projectName)}` : `Projects/${safeFolderName(projectName)}`;
+}
+/** Does the project's folder exist yet (never creates or prompts)? */
+export async function projectFolderExists(projectName: string): Promise<boolean> {
+  return !!(await projectDir(projectName, '', false, false));
+}
+/** The newest SketchUp take-off file in Projects/<name>/sketchup/, if any. */
+export async function newestTakeoffFile(projectName: string, request = false): Promise<File | null> {
+  const files = (await listProjectFiles(projectName, 'sketchup', request)).filter(f => /\.wxptakeoff\.json$|\.wxptakeoff$/i.test(f.name));
+  return files.sort((a, b) => b.lastModified - a.lastModified)[0] || null;
+}
+/** Picture files the extension exported to Projects/<name>/views/. */
+export async function projectViews(projectName: string, request = false): Promise<File[]> {
+  return (await listProjectFiles(projectName, 'views', request)).filter(f => /\.(png|jpe?g|webp)$/i.test(f.name));
 }

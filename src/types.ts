@@ -220,6 +220,8 @@ export interface PriceEntry {
   autoCalc?: AutoCalcInfo;
   /** v3.50 From a quote marked "Discounted / special price" — not an everyday rate */
   isDiscounted?: boolean;
+  /** v6.2 Added by the app for an imported item with no price yet: shown as "Price missing" until a rate is typed. */
+  unpriced?: boolean;
 }
 
 export interface AutoCalcInfo {
@@ -986,6 +988,8 @@ export interface AppState {
   /** v3.68 Final Package: document order, ticks, chosen estimate, last save */
   /** v5.5 Take-Off: elements, settings and the rough estimate. */
   takeoff?: import('./takeoff/model').TakeoffState;
+  /** v6.2 Quote stages: indicative estimate (client pack), formal quote, variations. */
+  quoteDocs?: import('./takeoff/quote').QuoteDocs;
   finalPackage?: { order: import('./components/PrintView').PackageDocKey[]; included: Record<string, boolean>; source: string; lastSaved?: { at: number; link?: string; pages: number; rev?: number; hash?: string; bytes?: number; fileName?: string }; rev?: number; keepTwo?: boolean; docTitles?: Partial<Record<string, string>>; compareBuilds?: boolean; overrideDates?: boolean; excludedQuoteRefs?: string[]; quoteRefEdits?: Record<string, { supplier?: string; ref?: string; date?: string }>; skippedChecks?: string[] };
 }
 

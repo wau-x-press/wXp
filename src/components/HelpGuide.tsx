@@ -6,7 +6,7 @@
  * │  app. Any time a feature is added, removed, or changed anywhere    │
  * │  in wXp, this file MUST be updated to reflect the change.          │
  * │                                                                     │
- * │  Last updated: 2026-12-07                                          │
+ * │  Last updated: 2026-12-11                                          │
  * └─────────────────────────────────────────────────────────────────────┘
  */
 
@@ -33,7 +33,7 @@ interface HelpGuideProps {
 /** Section titles — also indexed by Global Search (Ctrl+K). Keep in sync with the <Section> list below. */
 export const HELP_TOPICS: { title: string; keywords: string }[] = [
   { title: 'Getting Started', keywords: 'new project open switch dashboard auto-save' },
-  { title: 'Take-Off (measure the build)', keywords: 'take off takeoff quantity measure dimension paper rough estimate client approved elements walls studs roof slab stumps stairs waste mix concrete budget standard jack studs lintels link boq summary manual consumables nails screws sealant stump groups sloping site landing flights security door grille bars mesh joinery kitchen cabinets wardrobe vanity benchtop electrical downlight flood sensor plumbing fixture hot cold waste vent septic tank trench soakaway check review pack review notes re-link valley gutter downpipe edge beam blockwork' },
+  { title: 'Take-Off (measure the build)', keywords: 'take off takeoff quantity measure dimension paper rough estimate client approved elements walls studs roof slab stumps stairs waste mix concrete budget standard jack studs lintels link boq summary manual consumables nails screws sealant stump groups sloping site landing flights security door grille bars mesh joinery kitchen cabinets wardrobe vanity benchtop electrical downlight flood sensor plumbing fixture hot cold waste vent septic tank trench soakaway check review pack review notes re-link valley gutter downpipe edge beam blockwork sketchup import update price missing project folder client pack indicative estimate quote variation payment stages labour ceilings raked flat sill trimmer cripple' },
   { title: 'BOQ (Estimate)', keywords: 'add item edit delete reorder categories markup unlinked pricesuggest' },
   { title: 'Estimates ↔ Prices Workflow', keywords: 'import quote rebuild cross reference quick link' },
   { title: 'Materials', keywords: 'sizes aliases price entries' },
@@ -138,6 +138,14 @@ const Sub = ({ children }: { children: React.ReactNode }) => (
 
 /* What's New — newest first. One short line each. Add a line with every update. */
 const WHATS_NEW: { v: string; items: string[] }[] = [
+  { v: '6.2.0', items: [
+    'Take-Off ▸ Update from SketchUp: brings in everything measured in your SketchUp model (wXp Building Library ▸ Take-off ▸ Export to wXp) as one "From SketchUp" element. Updating again changes only what came from SketchUp: rows you added are never removed and a quantity you changed keeps your figure. An amber dot on the button means the project folder has a newer file.',
+    'Price missing: new BOQ rows with no price get an entry under Prices ▸ Price missing. Type the rate once and every row that uses it follows.',
+    'Project folders: each project gets its own folder in your wXp folder ▸ Projects (sketchup, views, cad, packages). If the wXp folder was moved or renamed, wXp tells you and asks you to pick it again; nothing in the app is lost.',
+    'Rough estimate: Price from Quick answers or the Measured model (SketchUp), and an Include labour switch.',
+    'New step 5 Client & quote: the indicative estimate for the client (trade totals with plan, 4 elevations and 2 perspectives, marked "not a quote"), the formal quote (scope, included / not included, validity, payment stages, signatures) and numbered variations. Make PDF saves into the project folder ▸ packages.',
+    'New Take-Off items: Ceilings (per room), flat or raked to follow the roof, with battens, lining and cornice; and opening framing on Walls (sill trimmers and cripple studs).',
+  ] },
   { v: '6.1.2', items: [
     'Hover help now shows once (the plain browser tip no longer appears on top of it), and every Take-Off field, table column and heading has its own help sentence. Rest the pointer on any of them for half a second.',
   ] },
@@ -426,6 +434,13 @@ export default function HelpGuide({ open, onOpenChange, onOpenShortcuts, initial
               <R l="Consumables" d="Worked out from the element's own lines, e.g. lining nails 1 pack per 25 m² of sheets, tie wire 1 roll per 100 m of bar, roof sealant 1 per 40 m² of roof. Settings ▸ Consumables changes the rates or turns a trade off; the element's Consumables switch turns them off for that element." />
               <R l="Plumbing runs" d="Cold, hot and waste runs are per fixture; 0 uses the allowance in Settings (water 6 m, hot 5 m, waste 4 m). Fittings come from the runs: 2 elbows + 1 tee per connection, a joiner per stock length, a clip every 1 m." />
               <R l="Electrical" d="Cable per point = the run you type, else the allowance (8 m). Switches are added automatically (1 per 2 switched lights) when no switch rows are listed. Circuits: 1 per 10 lighting points, 1 per 8 power points, 1 per stove / hot water / air-con." />
+              <Step n={7}><strong>Update from SketchUp</strong> (v6.2.0, button on the step row): reads the take-off file the wXp SketchUp extension writes into the project folder (Projects ▸ project ▸ sketchup), or a file you pick. It shows what is new, changed, kept and gone before anything changes. Everything goes into one element, "From SketchUp".</Step>
+              <R l="Never removed" d="Rows you add in the From SketchUp element, all your other elements and all BOQ rows are never removed by an update. Change a SketchUp quantity and your figure is kept next time (the new SketchUp figure is shown). A part deleted in SketchUp drops from the element; its BOQ row stays with quantity 0." />
+              <R l="Price missing" d="Items that find no price are added to Prices ▸ Price missing. Type the rate there once; every BOQ row using it follows." />
+              <R l="Project folder" d="Create project folder (in the SketchUp window) makes Projects ▸ project with sketchup, views, cad and packages. In SketchUp, set the same folder once (wXp panel ▸ Take-off ▸ Set project folder)." />
+              <R l="Price from / labour" d="Step 1 can price the Quick answers or the Measured model. Include labour adds the Cost Toggles labour % for this rough price." />
+              <Step n={8}><strong>5 Client &amp; quote</strong>: 1 Indicative estimate (client pack: trade totals and pictures, not a quote) → 2 Quote (from the BOQ, signed before work starts) → 3 Variations (each signed before the work is done). <strong>Make PDF</strong> saves to the project folder ▸ packages with the next revision letter.</Step>
+              <R l="Ceilings (per room)" d="Flat, or Raked to follow the roof slope (measured on the slope). Lining sheets, battens at your spacing, and cornice round each room. Use it when the roof section's ceiling is None." />
               <Tip>Your own rows in the BOQ are never touched. Rows you added before v5.5 keep their quantity until you link them to the take-off.</Tip>
             </Section>
 

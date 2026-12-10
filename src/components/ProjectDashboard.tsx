@@ -16,7 +16,7 @@ import { computeFinalList, getOverviewSource, overviewSourceLabel, categorySubto
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { normalizeTakeoff } from '@/takeoff/model';
 import { computeTakeoff } from '@/takeoff/engine';
-import { buildRoughModel, priceTakeoff, ROUGH_DEFAULTS } from '@/takeoff/rough';
+import { priceTakeoff, roughPrice } from '@/takeoff/rough';
 import { linkedItems } from '@/takeoff/boq';
 import { GOTO_PAGE_EVENT, TOUR_REVEAL_EVENT } from '@/lib/tour';
 
@@ -74,8 +74,8 @@ export default function ProjectDashboard({ state, onChange }: Props) {
   // Take-Off totals (rough estimate and the measured elements), priced from the database
   const takeoff = useMemo(() => {
     const t = normalizeTakeoff(state.takeoff);
-    const roughStarted = !!state.takeoff?.rough || !!t.roughApproved;
-    const rough = roughStarted ? priceTakeoff(state, { ...t, elements: buildRoughModel({ ...ROUGH_DEFAULTS, ...(t.rough || {}) }) }) : null;
+    const rough = roughPrice(state, t);
+    const roughStarted = !!rough;
     const measured = t.elements.length ? priceTakeoff(state, t) : null;
     const result = t.elements.length ? computeTakeoff(t) : null;
     const linked = linkedItems(state);

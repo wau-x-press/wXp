@@ -99,6 +99,13 @@ export interface TakeoffState {
   rough?: Record<string, any>;
   /** Rough estimate approved by the client → full take-off in use. */
   roughApproved?: boolean;
+  /** v6.2: rough estimate options: price from the quick answers or the measured take-off (SketchUp), labour on/off. */
+  roughOpts?: { source?: 'answers' | 'model'; labour?: boolean };
+  /** v6.2: the last SketchUp take-off file brought in (Update from SketchUp). */
+  sketchup?: {
+    fileName: string; exportedAt: string; importedAt: string; lastModified?: number; checks?: string[];
+    views?: { id: string; file: string }[]; cad?: { id: string; file: string }[]; levels?: { ngl?: number; floor?: number };
+  };
   /** v6.1: review notes (Project Check → Paste review notes). */
   reviewNotes?: ReviewNote[];
 }

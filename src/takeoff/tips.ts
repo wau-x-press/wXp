@@ -26,6 +26,13 @@ const G: Record<string, string> = {
 };
 
 const K: Record<string, string> = {
+  'sketchup.rows': 'Every item measured in your SketchUp model. Rows you add yourself are never removed by an update.',
+  'sketchup.trade': 'Which trade heading this item goes under in the summary and BOQ.', 'sketchup.material': 'Material, profile or finish from the model (e.g. Weatherboard). Different materials stay on separate rows.',
+  'sketchup.part': 'The SketchUp part this came from (wall, roof, floor…).', 'sketchup.line': 'The extension\'s line id (e.g. wall.studs). Items with the same line and size add up into one row.',
+  'sketchup.fileQty': 'The quantity SketchUp gave last time. When yours differs, your figure is kept on the next update.',
+  'sketchup.source': 'The take-off file brought in last, with its export date.',
+  'sketchup.desc': 'What this item is. It becomes the BOQ description and is used to find its price.',
+  'ceilings.L': 'Room length in metres.', 'ceilings.W': 'Room width in metres (measured across the battens).', 'ceilings.name': 'Which room this ceiling is in.',
   'site.L': 'Overall building length in metres; the cleared area is this plus the margin each side.', 'site.W': 'Overall building width in metres.',
   'site.margin': 'Extra width cleared round the building, in metres.', 'site.topsoil': 'Depth of topsoil stripped, in metres (0.15 = 150 mm).',
   'site.profileSize': 'Timber size used for the set-out profiles (batter boards).',

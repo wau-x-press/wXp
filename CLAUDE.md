@@ -53,6 +53,10 @@ plumbing, septic), joinery.ts (cabinets), consumables.ts, check.ts (Project Chec
 engine.ts (upgradeTakeoff: old inputs upgrade when read; summary: waste % per trade, stock rounding),
 boq.ts (linked BOQ rows via takeoffKey — keep keys stable when changing a kind), match.ts, rough.ts.
 UI: src/components/TakeoffPage.tsx (one shared RowsEditor for every table) + TakeoffCheck.tsx (step 4).
+v6.2 SketchUp import: src/takeoff/sketchup.ts (file format 'wxp-takeoff' v1, one 'sketchup' element, summary keys
+su.<line>.<size>[.<material>] — keep stable; never remove hand-added rows), SketchupImport.tsx, flagMissingPrices
+(boq.ts, PriceEntry.unpriced, Prices ▸ Price missing), project folders in workspace.ts (createProjectFolder,
+workspaceInfo().missing), quote stages in src/takeoff/quote.ts + QuotePanel.tsx (Take-Off step 5, AppState.quoteDocs).
 
 ## UI redesign (v6.0 — new look done)
 - Done: Take-Off (v5.6), page help tours (v5.7: src/components/TourOverlay.tsx + src/lib/tour.ts), windows (v5.8),

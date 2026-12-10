@@ -1,5 +1,5 @@
 /** Take-Off ⇄ BOQ: add summary rows to the BOQ as linked rows, and find which rows are linked. */
-import { AppState, Category, EstimateItem } from '../types';
+import { AppState, Category, EstimateItem, PriceEntry } from '../types';
 import { priceTakeoffItems } from './match';
 import { SumRow, TRADES, TradeId } from './model';
 
@@ -62,4 +62,41 @@ export function addRowsToBoq(state: AppState, rows: SumRow[]): { categories: Cat
 /** Link an existing BOQ row to a summary key (or unlink with key = undefined). */
 export function setItemLink(state: AppState, itemId: string, key: string | undefined): Category[] {
   return state.categories.map(c => ({ ...c, items: c.items.map(it => it.id === itemId ? { ...it, takeoffKey: key } : it) }));
+}
+
+/** v6.2: a price entry added by the app for an item that has no price yet ("Price missing"). Cleared by typing a rate. */
+export const isPriceMissing = (p: { unpriced?: boolean; rate: number }) => !!p.unpriced && !(p.rate > 0);
+const priceKey = (d: string, s: string, u: string) => `${d}|${s}|${u}`.toLowerCase().replace(/\s+/g, ' ').trim();
+
+/**
+ * v6.2: every linked take-off row that still has no rate gets an unpriced entry in the price database (one per
+ * description + size + unit, reused when it is already there) and follows it, so pricing it once in Prices
+ * prices it everywhere. Rows you priced by hand and rows with a rate are left alone.
+ */
+export function flagMissingPrices(state: AppState, categories: Category[], onlyKeys?: Set<string>): { categories: Category[]; priceDatabase: PriceEntry[]; flagged: number } {
+  const db = [...(state.priceDatabase || [])];
+  const byKey = new Map(db.map(p => [priceKey(p.description, p.size || '', p.unit || ''), p]));
+  let flagged = 0, seq = 0;
+  const stamp = Date.now().toString(36);
+  const today = new Date().toISOString().slice(0, 10);
+  const cats = categories.map(c => ({
+    ...c,
+    items: c.items.map(it => {
+      if (!it.takeoffKey || (onlyKeys && !onlyKeys.has(it.takeoffKey))) return it;
+      if (it.rate > 0 || it.overrides?.rateOverridden || (it.overrides?.rate ?? 0) > 0) return it;
+      const src = it.overrides?.rateSource ?? it.rateSource;
+      if (src && db.some(p => p.id === src.priceEntryId)) return it;
+      const k = priceKey(it.description, it.size || '', it.unit || '');
+      let p = byKey.get(k);
+      if (!p) {
+        p = { id: `pm_${stamp}_${seq++}`, description: it.description, size: it.size && it.size !== '-' ? it.size : '', unit: it.unit || '', rate: 0, supplierName: '', quoteRef: '', quoteDate: today, keywords: [], aliases: [], unpriced: true };
+        db.push(p); byKey.set(k, p);
+      }
+      const rateSource = { priceEntryId: p.id, supplierName: p.supplierName, quoteRef: p.quoteRef };
+      if (p.rate > 0) return { ...it, rate: p.rate, rateSource, overrides: { ...it.overrides, rate: p.rate, rateSource } };
+      flagged++;
+      return { ...it, rateSource, overrides: { ...it.overrides, rateSource } };
+    }),
+  }));
+  return { categories: cats, priceDatabase: db, flagged };
 }

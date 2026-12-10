@@ -11,6 +11,7 @@ export * from './lib';
 import { applyTips } from './tips';
 import { electrical, plumbing, septic } from './services';
 import { cabinets } from './joinery';
+import { sketchupKind } from './sketchup';
 
 /* --------------------------------------------------------------- the kinds */
 const OPENING_STYLES = ['Solid core', 'Hollow core', 'Glass panel', 'Louvre', 'Sliding', 'Bi-fold', 'Steel', 'Casement', 'Awning', 'Fixed glass'];
@@ -258,6 +259,8 @@ export const KINDS: Kind[] = [
       { k: 'H', l: 'Wall height', u: 'm', def: 2.4 }, { k: 'rakedLm', l: 'Extra stud length for raked / gable walls', u: 'm', def: 0 },
       { k: 'studSize', l: 'Stud & plate size', t: 'text', def: '75x50' }, { k: 'nogRows', l: 'Noggin rows', def: 2 }, { k: 'topPlates', l: 'Top plates', def: 1 },
       { k: 'brace', l: 'Strap bracing', t: 'bool', def: true },
+      { k: 'openFrame', l: 'Opening framing: sill trimmers & cripple studs', t: 'bool', def: false, tip: 'Tick to also count a sill trimmer under each window and short cripple studs below sills and above lintels (head height from the field below).' },
+      { k: 'headH', l: 'Door & window head height', u: 'm', def: 2.1, when: p => !!p.openFrame, tip: 'Height of the top of doors and windows above the floor, in metres. Sets the cripple stud lengths.' },
       { k: 'lining', l: 'Wall lining', t: 'sel', def: 'Plywood 4 mm', opts: WALL_LININGS },
       { k: 'lineExtInside', l: 'Line inside of external walls', t: 'bool', def: true }, { k: 'lineIntBoth', l: 'Line both sides of internal walls', t: 'bool', def: true },
       { k: 'coverStrips', l: 'Cover strips at sheet joints', t: 'bool', def: true },
@@ -293,6 +296,19 @@ export const KINDS: Kind[] = [
       out.push(timber(`frm.topplate.${slug(size)}`, 'carpentry', 'Top plate', size, len, [dim(num(p.topPlates, 1), [MG], 'all walls')]));
       out.push(timber(`frm.botplate.${slug(size)}`, 'carpentry', 'Bottom plate', size, len, [dim(1, [MG], 'all walls'), ...doors.map(o => dim(o.n, [o.w], `${o.label} doorway`, true))]));
       out.push(timber(`frm.noggins.${slug(size)}`, 'carpentry', 'Noggins', size, len, [dim(nog, [MG], `${nog} rows`), ...doors.map(o => dim(o.n * (nog - 1), [o.w], `${o.label} doorway`, true))]));
+      // v6.2: opening framing (matches the SketchUp wall's sill trimmers and cripples)
+      if (p.openFrame && ops.length) {
+        const head = num(p.headH, 2.1), wins = ops.filter(o => o.type === 'window');
+        if (wins.length) out.push(timber(`frm.silltrim.${slug(size)}`, 'carpentry', 'Sill trimmers', size, len, wins.map(o => dim(o.n, [o.w], `${o.label} ${mm(o.w)} wide`))));
+        const crip: DimRow[] = [];
+        for (const o of ops) {
+          const nc = Math.max(1, ceilN(o.w / sp) - 1);
+          const above = r3(H - head - 0.2), below = r3(head - o.h);
+          if (above > 0.05) crip.push(dim(o.n * nc, [above], `${o.label}: above lintel`));
+          if (o.type === 'window' && below > 0.05) crip.push(dim(o.n * nc, [below], `${o.label}: below sill`));
+        }
+        if (crip.length) out.push(timber(`frm.cripple.${slug(size)}`, 'carpentry', 'Cripple studs', size, len, crip, true));
+      }
       if (ctx.s.lintels) for (const o of ops) out.push(timber(`frm.lintel.${slug(lintelSize(o.w))}`, 'carpentry', 'Lintels (2 pieces each)', lintelSize(o.w), len, [dim(o.n * 2, [r3(o.w + 0.3)], `${o.label} ${mm(o.w)} wide`)], true));
       if (p.brace && MG > 0) {
         const nb = ceilN(extL / 3) + ceilN(intL / 6);
@@ -637,8 +653,38 @@ export const KINDS: Kind[] = [
     },
   },
   /* ------------------------------------------- services, joinery and septic (v6.1) */
-  cabinets, plumbing, septic, electrical,
+  cabinets, plumbing, septic, electrical, sketchupKind,
   /* ---------------------------------------------------------------- painting */
+  /* ---------------------------------------------------- ceilings per room (v6.2) */
+  {
+    id: 'ceilings', trade: 'ceilings', label: 'Ceilings (per room)', blurb: 'Each room its own ceiling: flat or raked (follows the roof slope, for exposed rafters), lining sheets, battens at your spacing and cornice. Use it when the roof section is set to "None (rooms set their own)".',
+    fields: [
+      { k: 'rows', l: 'Rooms', t: 'rows', hint: 'More options: perimeter (0 = worked out from L and W) and cornice.', cols: [
+        { k: 'name', l: 'Room', t: 'text', def: 'Room' }, { k: 'L', l: 'L (m)', def: 3 }, { k: 'W', l: 'W (m)', def: 3 },
+        { k: 'type', l: 'Ceiling', t: 'sel', def: 'Flat', opts: ['Flat', 'Raked'], tip: 'Flat, or Raked to follow the roof slope (exposed rafters). Raked ceilings are measured on the slope.' },
+        { k: 'pitch', l: 'Rake (°)', def: 15, when: r => r.type === 'Raked', tip: 'Slope of a raked ceiling in degrees (usually the roof pitch).' },
+        { k: 'perim', l: 'Perimeter (m, 0 = auto)', def: 0, more: true, tip: 'Room perimeter for the cornice, in metres. 0 = 2 × (L + W).' },
+        { k: 'cornice', l: 'Cornice', t: 'bool', def: true, more: true, tip: 'Tick to count cornice / quad around this room.' },
+      ], def: [{ name: 'Living', L: 4, W: 4, type: 'Flat', pitch: 15, perim: 0, cornice: true }] },
+      { k: 'sheet', l: 'Ceiling lining', t: 'sel', def: 'Plywood 4 mm', opts: ['Plywood 4 mm', 'Plywood 7 mm', 'Fibre cement 4.5 mm', 'Plasterboard 10 mm', 'None'], tip: 'Sheet lining fixed to the battens.' },
+      { k: 'batten', l: 'Batten size', t: 'text', def: '70x35', tip: 'Ceiling batten size, written as you would order it (e.g. 70x35).' },
+      { k: 'battenSp', l: 'Batten spacing', u: 'm', def: 0.45, tip: 'Centre-to-centre gap in metres between ceiling battens (0.45 = 450 mm).' },
+    ],
+    compute: (p, ctx) => {
+      const c = ctx.c, out: TOLine[] = [];
+      const rows = (p.rows || []).map((r: any) => ({ ...r, L: num(r.L), W: num(r.W), raked: r.type === 'Raked', pitch: num(r.pitch, 15) })).filter((r: any) => r.L > 0 && r.W > 0);
+      if (!rows.length) return out;
+      const across = (r: any) => r3(r.raked ? r.W / Math.cos(rad(Math.min(60, r.pitch))) : r.W);
+      const sheet = p.sheet || 'Plywood 4 mm';
+      if (sheet !== 'None') out.push(line(`ceil.${slug(sheet)}`, 'ceilings', `Ceiling lining ${sheet}`, 'm²', rows.map((r: any) => dim(1, [r.L, across(r)], `${r.name || 'room'}${r.raked ? ` (raked ${r.pitch}°)` : ''}`)), { size: '2400 × 1200', per: c.sheetM2, orderUnit: 'sheets' }));
+      const sp = num(p.battenSp, c.battenSpacing) || c.battenSpacing, bat = p.batten || '70x35';
+      out.push(timber(`ceil.batten.${slug(bat)}`, 'ceilings', 'Ceiling battens', bat, c.timberLen, rows.map((r: any) => { const n = ceilN(across(r) / sp) + 1; return dim(n, [r.L], `${r.name || 'room'}: ${n} rows @ ${sp} m`); })));
+      const corn = rows.filter((r: any) => r.cornice !== false);
+      if (corn.length) out.push(timber('ceil.cornice', 'ceilings', 'Cornice / quad mould', '19 mm quad', c.timberLen, corn.map((r: any) => dim(1, [num(r.perim) > 0 ? num(r.perim) : r3(2 * (r.L + r.W))], r.name || 'room'))));
+      for (const r of rows) ctx.geo.ceilingArea += r.L * across(r);
+      return out;
+    },
+  },
   {
     id: 'painting', trade: 'painting', label: 'Painting', late: true, single: true, blurb: 'Works out paint from the walls, cladding, ceilings, doors and trims already in this take-off',
     fields: [

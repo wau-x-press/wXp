@@ -82,14 +82,31 @@ export function buildRoughModel(i: RoughInputs): TOElement[] {
   return out;
 }
 
-export interface RoughPrice { rows: (SumRow & { rate: number; total: number })[]; materials: number; grand: number; priced: number; unpriced: number }
+export interface RoughPrice { rows: (SumRow & { rate: number; total: number })[]; materials: number; grand: number; priced: number; unpriced: number; labour: number; labourOn: boolean }
 
-/** Price a take-off model from the price database (rates matched by name, like BOQ rows). */
-export function priceTakeoff(state: AppState, t: TakeoffState): RoughPrice {
+/** Price a take-off model from the price database (rates matched by name, like BOQ rows).
+ *  v6.2: opts.labour switches labour on/off for this price only (at the Cost Toggles labour rate). */
+export function priceTakeoff(state: AppState, t: TakeoffState, opts: { labour?: boolean } = {}): RoughPrice {
   const summary = computeTakeoff(normalizeTakeoff(t)).summary.filter(r => !r.info);
   const cat = { id: 'rough', label: 'Rough', items: summary.map((r, i) => ({ id: `r${i}`, categoryId: 'rough', enabled: true, itemNo: `1.${i + 1}`, displayNo: '', description: r.desc, size: r.size || '-', qty: r.order, unit: r.orderUnit, rate: 0, total: 0, overrides: {}, takeoffKey: r.key })) };
   const priced = priceTakeoffItems([cat], state.materials || [], state.priceDatabase || [])[0].items;
   const rows = summary.map((r, i) => { const rate = priced[i]?.rate || 0; return { ...r, rate, total: Math.round(rate * r.order * 100) / 100 }; });
   const materials = Math.round(rows.reduce((s, r) => s + r.total, 0) * 100) / 100;
-  return { rows, materials, grand: withLabourFreight(state, materials), priced: rows.filter(r => r.rate > 0).length, unpriced: rows.filter(r => !(r.rate > 0)).length };
+  const labourOn = opts.labour ?? !!state.costToggles?.labour;
+  const st = state.costToggles ? { ...state, costToggles: { ...state.costToggles, labour: labourOn } } : state;
+  const labour = labourOn ? Math.round(materials * ((state.costToggles?.labourRate ?? 0) / 100) * 100) / 100 : 0;
+  return { rows, materials, grand: withLabourFreight(st, materials), priced: rows.filter(r => r.rate > 0).length, unpriced: rows.filter(r => !(r.rate > 0)).length, labour, labourOn };
+}
+
+/** v6.2: where the rough price comes from. 'model' = the measured take-off (e.g. imported from SketchUp). */
+export const roughSource = (t: TakeoffState): 'answers' | 'model' =>
+  t.roughOpts?.source ?? (t.elements.some(e => e.kind === 'sketchup') ? 'model' : 'answers');
+
+/** v6.2: the rough estimate as the Take-Off step 1 shows it (source + labour switch). null = not started. */
+export function roughPrice(state: AppState, t: TakeoffState): RoughPrice | null {
+  const src = roughSource(t);
+  const labour = t.roughOpts?.labour ?? true;
+  if (src === 'model') return t.elements.length ? priceTakeoff(state, t, { labour }) : null;
+  if (!t.rough && !t.roughApproved) return null;
+  return priceTakeoff(state, { ...t, elements: buildRoughModel({ ...ROUGH_DEFAULTS, ...(t.rough || {}) }) }, { labour });
 }
