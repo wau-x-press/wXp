@@ -945,3 +945,10 @@ html[data-spacing="roomy"] tbody td { padding-top: 7px !important; padding-botto
 .wxp-toast { animation: wxp-toast-in 180ms ease-out; }
 @keyframes wxp-toast-in { from { transform: translateY(6px); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .wxp-toast { animation: none; } }
+
+/* v6.2 Business: printing an invoice / receipt shows only the paper sheet */
+@media print {
+  body.wxp-bizprinting > *:not(.wxp-bizprint) { display: none !important; }
+  body.wxp-bizprinting .wxp-bizprint { position: static !important; background: white !important; overflow: visible !important; }
+  body.wxp-bizprinting .wxp-bizpaper { margin: 0 !important; box-shadow: none !important; max-width: none !important; padding: 0 !important; }
+}

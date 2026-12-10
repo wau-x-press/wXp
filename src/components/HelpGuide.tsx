@@ -41,6 +41,7 @@ export const HELP_TOPICS: { title: string; keywords: string }[] = [
   { title: 'Estimated Materials (Auto-calculated)', keywords: 'estimate missing size supplier auto calculated wand scale carton piece margin stale recalculate accept dismiss real quote flash' },
   { title: 'Prices → Attention Tab', keywords: 'unlinked incomplete unmatched similar recycle bin' },
   { title: 'Timber Tab', keywords: 'timber lengths cubic lineal' },
+  { title: 'Business (jobs, clients, invoices)', keywords: 'business job client quote signed variation payment stage deposit invoice receipt payment owed overdue cost profit supplier gst numbering prefix csv accountant dashboard' },
   { title: 'Invoices', keywords: 'tax rent gst signature pdf' },
   { title: 'Drawings', keywords: 'register upload preview title block pdf' },
   { title: 'Print & PDF', keywords: 'print paper size sheets cover transmittal' },
@@ -138,6 +139,9 @@ const Sub = ({ children }: { children: React.ReactNode }) => (
 
 /* What's New — newest first. One short line each. Add a line with every update. */
 const WHATS_NEW: { v: string; items: string[] }[] = [
+  { v: '6.3.0', items: [
+    'New Business page (More ▾ ▸ Business; phone: Publish ▸ Business): clients and suppliers, a job for each project from enquiry to closed, numbered rough estimates, quotes, variations, invoices and receipts (prefix + year + 001), payment stages that raise their own invoices, payments with receipts, costs against the BOQ trades with profit, GST (off by default), and a dashboard of jobs by stage, quotes awaiting reply, money owed and bills due out. CSV export for your accountant. Kept on this device and in your save file only.',
+  ] },
   { v: '6.2.0', items: [
     'Take-Off ▸ Update from SketchUp: brings in everything measured in your SketchUp model (wXp Building Library ▸ Take-off ▸ Export to wXp) as one "From SketchUp" element. Updating again changes only what came from SketchUp: rows you added are never removed and a quantity you changed keeps your figure. An amber dot on the button means the project folder has a newer file.',
     'Price missing: new BOQ rows with no price get an entry under Prices ▸ Price missing. Type the rate once and every row that uses it follows.',
@@ -536,6 +540,22 @@ export default function HelpGuide({ open, onOpenChange, onOpenShortcuts, initial
             <Section icon={<TreePine className="w-4 h-4" />} title="Timber Tab">
               <R l="Timber list" d="Tracks timber and lumber items with their lengths and volumes." />
               <R l="Running total" d="Cubic-metre and lineal-metre totals are calculated automatically." />
+            </Section>
+
+            {/* ── Business (v6.2) ── */}
+            <Section icon={<Receipt className="w-4 h-4" />} title="Business (jobs, clients, invoices)">
+              <R l="Where" d="More ▾ ▸ Business (phone: Publish ▸ Business). Six tabs: Dashboard, Jobs, Invoices, Clients, Suppliers, Settings. It covers the whole company, not just the open project." />
+              <R l="Jobs" d="New job takes the open project's name, client and BOQ total. A job moves Enquiry → Concept → Quoted → Signed → In progress → Invoiced → Closed (or Lost); numbering a quote, signing it and raising invoices move it forward for you." />
+              <R l="Numbers" d="Rough estimates, quotes, variations, invoices and receipts each get the next number: optional company prefix, type, year, 001 (e.g. Q-2026-001). Numbers start at 001 each year and are never reused." />
+              <R l="Quote and signing" d="Press # to number the quote, the calculator button to copy the BOQ total, and Mark quote signed when the client signs. Your usual payment stages are added then." />
+              <R l="Payment stages" d="Deposit, milestones and completion as % of the contract (signed quote + signed variations). Invoice makes that stage's numbered invoice." />
+              <R l="Variations" d="Extra or changed work during the job, each numbered. Only signed variations count in the contract." />
+              <R l="Invoices and payments" d="Edit lines, tick GST, set the due date. Record payment fills in the balance and gives a receipt number. Print / PDF and Receipt open a paper sheet; choose Save as PDF in the print window." />
+              <R l="Costs" d="Log each purchase or labour payment against a BOQ trade. The bars show spending against what the BOQ allowed per trade. Untick Paid for bills you still owe (Due out on the dashboard)." />
+              <R l="Dashboard" d="Live jobs, quotes awaiting reply, money owed to you (and overdue), bills due out, money in this month, jobs by stage and a follow-up list." />
+              <R l="Settings" d="Company details and bank lines for invoices, number prefix, GST (off by default) and rate, payment days, and your usual payment stages." />
+              <R l="CSV" d="Every invoice, payment and cost in one spreadsheet file for your accountant. No payroll or full accounts in the app." />
+              <Tip>Clients, company details and invoices are kept on this device and in your save file only. Restoring a save file adds its business records to yours; nothing is removed unless you deleted it.</Tip>
             </Section>
 
             {/* ── Invoices ── */}

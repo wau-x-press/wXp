@@ -74,3 +74,10 @@ workspaceInfo().missing), quote stages in src/takeoff/quote.ts + QuotePanel.tsx 
 - FL Studio-style panels: `FoldPanel` (src/components/ui/fold-panel.tsx) and `usePanelFold(id)`
   (src/lib/panelFold.ts, kv wxp_panel_fold_v1). Fold state is per device and never goes in a save file.
 - Fewer button rows: a page may take the Calc / Split / Print tools onto its own row (see TakeoffPage `toolbar`).
+
+## Business admin (v6.2)
+src/business/model.ts (pure: clients, suppliers, jobs + stages/variations/costs, invoices, payments, numbering
+PREFIX-TYPE-YEAR-001 with counters that never go down, dashboard, mergeBusiness rollover, CSV) + src/business/store.ts
+(kv wxp_business_v1, useBusiness, nextDocNumber/getJob/ensureJob/setJobStage for other features). App-wide, not in AppState;
+travels in save files as top-level `business`, merged in restoreFromBackup. UI: src/components/business/ (page id 'business',
+tour marks biz-*, reveals biz:tab:<tab>, biz:job, biz:invoice). No payroll / full accounts (CSV for the accountant).

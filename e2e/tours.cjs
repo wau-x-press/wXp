@@ -29,7 +29,7 @@ const LAYOUTS = [
   { name: 'laptop-zoom85', width: 1366, height: 768, zoom: 0.85 }, // View ▸ zoom (CSS zoom on <html>)
   { name: 'phone', width: 360, height: 740 },
 ].filter(l => !process.env.TOUR_LAYOUTS || process.env.TOUR_LAYOUTS.split(',').includes(l.name));
-const PAGES = ['boq', 'takeoff', 'timber', 'compare', 'dashboard', 'cover', 'drawings', '3dDraft', 'invoice', 'rentInvoice', 'poster', 'photoId']
+const PAGES = ['boq', 'takeoff', 'timber', 'compare', 'dashboard', 'cover', 'drawings', '3dDraft', 'business', 'invoice', 'rentInvoice', 'poster', 'photoId']
   .filter(p => !process.env.TOUR_ONLY || process.env.TOUR_ONLY.split(',').includes(p));
 // Optional steps that may stay hidden even with demo data, and why.
 const ALLOW_SKIP = {
@@ -49,6 +49,9 @@ const ALLOW_SKIP = {
     'Element list': 'may have no take-off', 'Fold the list away': 'may have no take-off', 'Measurements': 'may have no take-off', 'Workings (dimension paper)': 'may have no take-off',
     'Add to BOQ': 'may have no take-off', 'Cut list': 'may have no timber rows',
     'Consumables': 'may have no take-off', 'One row per item': 'may have no take-off', 'Show or hide consumables': 'may have no take-off',
+    'Client and stage': 'may have no business job', 'The money on this job': 'may have no business job', 'Rough estimate and quote': 'may have no business job',
+    'Payment stages': 'may have no business job', 'Variations': 'may have no business job', 'Costs': 'may have no business job',
+    'Invoice lines and GST': 'may have no business invoice', 'Payments received': 'may have no business invoice', 'Print the invoice': 'may have no business invoice',
   },
 };
 // A 1×1 PNG for the demo drawing and sketch
@@ -188,6 +191,13 @@ async function addDemoData(page) {
   await goPage(page, '3dDraft');
   await page.locator('input[type=file][accept="image/*"]').first().setInputFiles({ name: 'demo-sketch.png', mimeType: 'image/png', buffer: PNG }); await sleep(1500);
   await closeOverlays(page);
+  // Business: a job and an invoice
+  await goPage(page, 'business');
+  await page.locator('[data-tour="biz-tab-jobs"]').first().click(); await sleep(300);
+  await page.locator('[data-tour="biz-new-job"]').first().click(); await sleep(500);
+  await page.locator('[data-tour="biz-tab-invoices"]').first().click(); await sleep(300);
+  await page.locator('[data-tour="biz-new-invoice"]').first().click(); await sleep(500);
+  await page.locator('[data-tour="biz-tab-dash"]').first().click(); await sleep(300);
 }
 
 async function importBackup(page, file) {

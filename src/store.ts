@@ -11,6 +11,8 @@ import { AppState, SavedProject, InvoiceData, RentInvoiceData, CoverPageData, Po
 import { getDefaultCategories } from './data/defaults';
 import { applyNoteRemovals, applyRemovals, getTombstones, idsOf, mergeDatabase, mergeTombstones, newNotes, saveTombstones, takeIgnoreDeletions, peekIgnoreDeletions, type IdSnapshot, type MergeReport } from './platform/rollover';
 import { toSaveFile } from './platform/saveFile';
+import { getBusiness, saveBusiness } from './business/store';
+import { mergeBusiness } from './business/model';
 import { capChangeLog } from './lib/changeLog';
 
 const STORAGE_KEY = 'wxp_session_v3a';
@@ -617,6 +619,8 @@ export function restoreFromBackup(data: any, local: AppState): { state: AppState
   (state as any).codeMappings = union((local as any).codeMappings, (state as any).codeMappings);
 
   const notes = newNotes(getNotes(), Array.isArray(data.notes) ? data.notes : [], getTombstones().note, !ignore);
+  // v6.2 business admin (clients, jobs, invoices…): added up like the database, never replaced
+  if (data.business && typeof data.business === 'object') { try { saveBusiness(mergeBusiness(getBusiness(), data.business, !ignore)); } catch (e) { console.error('Business restore failed', e); } }
   return { state, merged, categoriesFallback, notes };
 }
 
@@ -874,6 +878,7 @@ export function exportAllData(
     calculator: getCalcData(),
     confirmedLinks: getConfirmedLinks(),
     tombstones: getTombstones(),
+    business: getBusiness(),
   }));
 }
 

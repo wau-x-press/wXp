@@ -1258,7 +1258,7 @@ function previewSheetFor(activeCategoryId: string): PrintSheet {
 
 /** Title of the Work window: the page you are on. */
 const PAGE_TITLES: Record<string, string> = {
-  takeoff: 'Take-Off', timber: 'Timber', compare: 'Compare', dashboard: 'Dashboard', cover: 'Cover Page',
+  business: 'Business', takeoff: 'Take-Off', timber: 'Timber', compare: 'Compare', dashboard: 'Dashboard', cover: 'Cover Page',
   drawings: 'Drawing Register', '3dDraft': '3D Draft', invoice: 'Invoice', rentInvoice: 'Rent Invoice', poster: 'Poster', photoId: 'Photo ID',
 };
 
@@ -1276,7 +1276,7 @@ const DOCK_PAGES: { id: string; label: string; icon: ReactNode }[] = [
   { id: 'drawings', label: 'Drawings', icon: <Layers /> },
   { id: '3dDraft', label: '3D Draft', icon: <Box /> },
 ];
-const SPECIAL_PAGES = ['takeoff', 'timber', 'compare', 'dashboard', 'cover', 'drawings', '3dDraft', 'invoice', 'rentInvoice', 'poster', 'photoId'];
+const SPECIAL_PAGES = ['business', 'takeoff', 'timber', 'compare', 'dashboard', 'cover', 'drawings', '3dDraft', 'invoice', 'rentInvoice', 'poster', 'photoId'];
 function pageKind(state: AppState, page: string): string {
   return state.categories.some(c => c.id === page) ? 'boq' : page;
 }

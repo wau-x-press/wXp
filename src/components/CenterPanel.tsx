@@ -9,7 +9,7 @@ import { getCategorySubtotal, getGrandTotal, getVersionGrandTotal, getVersionIte
 import BuildPricingDialog from './BuildPricingDialog';
 import FinalListDialog from './FinalListDialog';
 import { computeFinalList } from '../lib/finalList';
-import { Trophy, Ruler } from 'lucide-react';
+import { Trophy, Ruler, Briefcase } from 'lucide-react';
 import BuildRateCell, { type BuildRateLink } from './BuildRateCell';
 import { EditableCell } from './EditableCell';
 import SearchableDropdown from './SearchableDropdown';
@@ -56,6 +56,7 @@ import { toast } from 'sonner';
 import { notify } from '../notificationStore';
 import TemplatesDialog from './TemplatesDialog';
 const DashboardView = lazy(() => import('./DashboardView'));
+const BusinessPage = lazy(() => import('./business/BusinessPage'));
 const TakeoffPage = lazy(() => import('./TakeoffPage'));
 import DraftSketchEditor from './DraftSketchEditor';
 import { useViewport } from '../lib/useViewport';
@@ -114,6 +115,7 @@ export default function CenterPanel({ state, onChange, highlightedItemId, onPrin
   const isCompare = state.activeCategoryId === 'compare';
   const isDashboard = state.activeCategoryId === 'dashboard';
   const isTakeoff = state.activeCategoryId === 'takeoff';
+  const isBusiness = state.activeCategoryId === 'business';
   const activeCat = state.categories.find(c => c.id === state.activeCategoryId) || state.categories[0];
   const activeCatIndex = state.categories.findIndex(c => c.id === state.activeCategoryId);
   const activeCatColor = CHART_COLORS[Math.max(0, activeCatIndex) % CHART_COLORS.length];
@@ -760,7 +762,7 @@ export default function CenterPanel({ state, onChange, highlightedItemId, onPrin
     return 'full'; // BOQ categories default to full estimate
   };
 
-  const isBoqView = !isInvoice && !isRentInvoice && !isTimber && !isCover && !isDrawings && !is3dDraft && !isPoster && !isPhotoId && !isCompare && !isDashboard && !isTakeoff;
+  const isBoqView = !isInvoice && !isRentInvoice && !isTimber && !isCover && !isDrawings && !is3dDraft && !isPoster && !isPhotoId && !isCompare && !isDashboard && !isTakeoff && !isBusiness;
   const jumpToItem = (id: string) => {
     document.querySelector(`[data-item-id="${id}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   };
@@ -792,7 +794,7 @@ export default function CenterPanel({ state, onChange, highlightedItemId, onPrin
               </DropdownMenuContent>
             </DropdownMenu>
             {/* View | Edit — always in reach */}
-            {!isCompare && !isDashboard && (
+            {!isCompare && !isDashboard && !isBusiness && (
               <div role="group" aria-label="View or edit" data-tour="phone-mode" className="flex shrink-0 rounded-lg bg-muted/60 p-0.5">
                 <button onClick={() => setPhoneMode('view')} aria-pressed={phoneMode === 'view'} aria-label="View"
                   className={`h-8 px-2 rounded-md flex items-center gap-1 text-xs font-semibold ${phoneMode === 'view' ? 'bg-card text-primary shadow-sm' : 'text-muted-foreground'}`}><Eye className="w-4 h-4" /><span className="hidden min-[380px]:inline">View</span></button>
@@ -807,7 +809,7 @@ export default function CenterPanel({ state, onChange, highlightedItemId, onPrin
 
       {/* Preview & Print bar — computer only (the phone has it under ⋯). v5.6: the Take-Off puts these
           tools on its own step row instead, so it has one row of buttons fewer. */}
-      {onPrintSheet && !isMobile && !isTakeoff && (
+      {onPrintSheet && !isMobile && !isTakeoff && !isBusiness && (
         <div data-tour="page-tools" className="relative flex items-center gap-0.5 px-2.5 py-1 tier-4 shrink-0 overflow-x-auto scrollbar-none [&>*]:shrink-0 [&_button]:whitespace-nowrap">
           <Button variant="ghost" size="sm"
             onClick={() => {
@@ -866,6 +868,7 @@ export default function CenterPanel({ state, onChange, highlightedItemId, onPrin
       {isMobile && phoneMode === 'view' && PHONE_PREVIEW_PAGES.includes(state.activeCategoryId) ? (
         <div className="flex-1 min-h-0 overflow-hidden bg-muted/20"><SplitPackagePreview state={state} onChange={onChange} sheet={getPreviewSheet() || 'full'} onClose={() => setPhoneMode('edit')} /></div>
       ) : isDashboard ? <PageSuspense><DashboardView state={state} /></PageSuspense>
+       : isBusiness ? <PageSuspense><BusinessPage state={state} onChange={onChange} /></PageSuspense>
        : isTakeoff ? <PageSuspense><TakeoffPage state={state} onChange={onChange} toolbar={!isMobile && onPrintSheet ? (
           <>
             {onOpenCalc && <Button variant="ghost" size="sm" onClick={onOpenCalc} data-tour="calc" className="text-xs h-7 gap-1.5 px-2 text-muted-foreground hover:text-foreground" title="Material Calculation"><Database className="w-3.5 h-3.5" /> Calc</Button>}
@@ -2232,7 +2235,7 @@ type TopGroup = 'estimate' | 'drawings' | 'publish' | 'marketing';
 
 function deriveTopGroup(activeCategoryId: string): TopGroup {
   if (activeCategoryId === 'cover' || activeCategoryId === 'drawings' || activeCategoryId === '3dDraft') return 'drawings';
-  if (activeCategoryId === 'invoice' || activeCategoryId === 'rentInvoice') return 'publish';
+  if (activeCategoryId === 'invoice' || activeCategoryId === 'rentInvoice' || activeCategoryId === 'business') return 'publish';
   if (activeCategoryId === 'poster' || activeCategoryId === 'photoId') return 'marketing';
   return 'estimate'; // BOQ categories + take-off + timber + compare
 }
@@ -2304,7 +2307,7 @@ function CategoryTabs({ state, onChange, onMoveCategory, onDuplicateCategory, me
     const SUB: Record<TopGroup, { id: string; label: string; icon: typeof ClipboardList }[]> = {
       estimate: [{ id: 'takeoff', label: 'Take-Off', icon: Ruler }, { id: 'timber', label: 'Timber', icon: TreePine }, { id: 'compare', label: 'Compare', icon: Eye }, { id: 'dashboard', label: 'Dashboard', icon: LayoutGrid }],
       drawings: [{ id: 'cover', label: 'Cover Page', icon: FileImage }, { id: 'drawings', label: 'Drawing Register', icon: Layers }, { id: '3dDraft', label: '3D Draft', icon: Eye }],
-      publish: [{ id: 'invoice', label: 'Invoice', icon: Receipt }, { id: 'rentInvoice', label: 'Rent Invoice', icon: Home }],
+      publish: [{ id: 'business', label: 'Business', icon: Briefcase }, { id: 'invoice', label: 'Invoice', icon: Receipt }, { id: 'rentInvoice', label: 'Rent Invoice', icon: Home }],
       marketing: [{ id: 'poster', label: 'Poster', icon: Newspaper }, { id: 'photoId', label: 'Photo ID', icon: FileImage }],
     };
     const top = TOP_TABS.find(t => t.id === topGroup)!;
@@ -2394,6 +2397,7 @@ function CategoryTabs({ state, onChange, onMoveCategory, onDuplicateCategory, me
     { id: 'timber', label: 'Timber', icon: TreePine, group: 'Estimate' },
     { id: 'compare', label: 'Supplier Compare', icon: Eye, group: 'Estimate' },
     { id: 'dashboard', label: 'Dashboard', icon: LayoutGrid, group: 'Estimate' },
+    { id: 'business', label: 'Business', icon: Briefcase, group: 'Business' },
     { id: 'invoice', label: 'Invoice', icon: Receipt, group: 'Publish' },
     { id: 'rentInvoice', label: 'Rent Invoice', icon: Home, group: 'Publish' },
     { id: 'poster', label: 'Poster', icon: Newspaper, group: 'Marketing' },
@@ -2478,13 +2482,13 @@ function CategoryTabs({ state, onChange, onMoveCategory, onDuplicateCategory, me
       {/* More ▾ — the pages you need less often */}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <button data-tour="sections" className={pageBtn(!!moreHit)} title="More pages: cover, timber, compare, dashboard, invoices, poster, photo ID">
+          <button data-tour="sections" className={pageBtn(!!moreHit)} title="More pages: business (jobs, clients, invoices), cover, timber, compare, dashboard, invoices, poster, photo ID">
             {moreHit ? <><moreHit.icon /> {moreHit.label}</> : <><MoreHorizontal /> More</>}
             <ChevronDown className="!w-3 !h-3 opacity-60" />
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start" className="text-xs min-w-[210px]">
-          {['Estimate', 'Drawings', 'Publish', 'Marketing'].map((g, gi) => (
+          {['Business', 'Estimate', 'Drawings', 'Publish', 'Marketing'].map((g, gi) => (
             <Fragment key={g}>
               {gi > 0 && <DropdownMenuSeparator />}
               <p className="px-2 pt-1.5 pb-0.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">{g}</p>
