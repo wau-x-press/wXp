@@ -141,6 +141,7 @@ const Sub = ({ children }: { children: React.ReactNode }) => (
 const WHATS_NEW: { v: string; items: string[] }[] = [
   { v: '6.3.0', items: [
     'New Business page (More ▾ ▸ Business; phone: Publish ▸ Business): clients and suppliers, a job for each project from enquiry to closed, numbered rough estimates, quotes, variations, invoices and receipts (prefix + year + 001), payment stages that raise their own invoices, payments with receipts, costs against the BOQ trades with profit, GST (off by default), and a dashboard of jobs by stage, quotes awaiting reply, money owed and bills due out. CSV export for your accountant. Kept on this device and in your save file only.',
+    'Take-Off ▸ Client & quote: Next no. gives the quote the next Business number and moves the job to Quoted; ticking Signed marks the job signed with the quoted price and adds your payment stages.',
   ] },
   { v: '6.2.0', items: [
     'Take-Off ▸ Update from SketchUp: brings in everything measured in your SketchUp model (wXp Building Library ▸ Take-off ▸ Export to wXp) as one "From SketchUp" element. Updating again changes only what came from SketchUp: rows you added are never removed and a quantity you changed keeps your figure. An amber dot on the button means the project folder has a newer file.',

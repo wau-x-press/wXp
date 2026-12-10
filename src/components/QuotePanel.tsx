@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { FileDown, FolderOpen, ImagePlus, Plus, Trash2, X } from 'lucide-react';
 import { TakeoffState } from '@/takeoff/model';
 import { roughPrice } from '@/takeoff/rough';
+import { nextDocNumber, syncJobQuote } from '@/business/store';
 import { boqTotals, estimateHtml, IssuedDoc, nextRev, QuoteDocs, quoteDocsOf, quoteHtml, signedVariations, tradeTotals, Variation, variationHtml, VIEW_SLOTS } from '@/takeoff/quote';
 import { saveFile, resolveFileUrl, isLocalFileUrl } from '@/platform/files';
 import { createProjectFolder, projectViews, workspaceInfo, writeProjectFile } from '@/platform/workspace';
@@ -99,7 +100,7 @@ export default function QuotePanel({ state, t, onChange, sub: subIn, setSub: set
       <div className="grid gap-4 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
         <div className="space-y-3">
           {sub === 'estimate' && <EstimateEditor state={state} q={q} set={set} rough={rough} name={name} />}
-          {sub === 'quote' && <QuoteEditor q={q} set={set} grand={boq.grand} />}
+          {sub === 'quote' && <QuoteEditor q={q} set={set} grand={boq.grand} name={state.project?.name || ''} />}
           {sub === 'variations' && <VariationsEditor q={q} set={set} sel={varSel} setSel={setVarSel} />}
           <div className="flex flex-wrap items-center gap-2">
             <Button className="gap-1.5" onClick={issue} disabled={!html || !!busy} data-tour="quote-pdf"><FileDown className="w-4 h-4" />{busy || 'Make PDF'}</Button>
@@ -180,13 +181,15 @@ function Thumb({ url, label, onPick, onClear }: { url?: string; label: string; o
   );
 }
 
-function QuoteEditor({ q, set, grand }: { q: QuoteDocs; set: (p: Partial<QuoteDocs>) => void; grand: number }) {
+function QuoteEditor({ q, set, grand, name }: { q: QuoteDocs; set: (p: Partial<QuoteDocs>) => void; grand: number; name: string }) {
   const pct = q.payStages.reduce((a, x) => a + (+x.pct || 0), 0);
   return (
     <div className="space-y-2" data-tour="quote-form">
       <div className="rounded-lg border border-primary/40 bg-primary/5 p-3"><div className="text-xs text-muted-foreground">Quoted price (from the BOQ)</div><div className="text-2xl font-bold tabular-nums">{kina(grand)}</div></div>
       <div className="grid grid-cols-2 gap-2">
-        <label className="text-xs"><span className="text-muted-foreground">Quote number</span><input className={inCls} value={q.quoteNo} onChange={e => set({ quoteNo: e.target.value })} /></label>
+        <label className="text-xs"><span className="text-muted-foreground">Quote number</span><span className="flex gap-1"><input className={inCls} value={q.quoteNo} onChange={e => set({ quoteNo: e.target.value })} />
+          {/* v6.3: the next number from Business (prefix-Q-year-001), and the job moves to Quoted */}
+          {!q.quoteNo.trim() && <button type="button" data-tour="quote-next-no" className="shrink-0 rounded-md border border-border/60 px-2 text-xs hover:bg-muted/60" title="Give it the next quote number (Business ▸ Settings sets the prefix)" onClick={() => { const no = nextDocNumber('quote', name, name); set({ quoteNo: no }); syncJobQuote(name, { quoteNo: no, quoteAmount: grand }); }}>Next no.</button>}</span></label>
         <label className="text-xs"><span className="text-muted-foreground">Valid for (days)</span><input className={inCls} type="number" min={1} value={q.validityDays} onChange={e => set({ validityDays: Math.max(1, +e.target.value || 30) })} /></label>
       </div>
       <label className="block text-xs"><span className="text-muted-foreground">Scope of work</span><textarea className={inCls} rows={3} value={q.scope} onChange={e => set({ scope: e.target.value })} /></label>
@@ -204,7 +207,7 @@ function QuoteEditor({ q, set, grand }: { q: QuoteDocs; set: (p: Partial<QuoteDo
         <Button size="sm" variant="ghost" className="gap-1 h-7" onClick={() => set({ payStages: [...q.payStages, { label: '', pct: 0 }] })}><Plus className="w-3.5 h-3.5" />Add stage</Button>
       </section>
       <section className="rounded-lg border border-border/60 p-2 grid grid-cols-2 gap-2" data-tour="quote-signed">
-        <label className="text-xs col-span-2 flex items-center gap-2"><input type="checkbox" checked={q.stage === 'signed'} onChange={e => set({ stage: e.target.checked ? 'signed' : 'quote', signedDate: e.target.checked ? q.signedDate || today() : q.signedDate })} />Client signed the quote (work can start)</label>
+        <label className="text-xs col-span-2 flex items-center gap-2"><input type="checkbox" checked={q.stage === 'signed'} onChange={e => { set({ stage: e.target.checked ? 'signed' : 'quote', signedDate: e.target.checked ? q.signedDate || today() : q.signedDate }); if (e.target.checked) syncJobQuote(name, { quoteNo: q.quoteNo, quoteAmount: grand, signedAt: q.signedDate || today() }); }} />Client signed the quote (work can start)</label>
         {q.stage === 'signed' && <>
           <label className="text-xs"><span className="text-muted-foreground">Signed by</span><input className={inCls} value={q.signedBy} onChange={e => set({ signedBy: e.target.value })} /></label>
           <label className="text-xs"><span className="text-muted-foreground">Date</span><input className={inCls} type="date" value={q.signedDate} onChange={e => set({ signedDate: e.target.value })} /></label>

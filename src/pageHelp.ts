@@ -165,6 +165,7 @@ export const PAGE_HELP: Record<string, PageHelp> = {
       { target: 'quote-pdf', reveal: ['quote:estimate'], title: 'Make PDF', body: 'Makes the document and saves it in the project folder ▸ packages (or downloads it). Each issue gets the next revision letter.' },
       { target: 'quote-preview', reveal: ['quote:estimate'], title: 'Preview', body: 'Exactly what goes into the PDF.' },
       { target: 'quote-form', reveal: ['quote:quote'], title: 'Formal quote', body: 'Priced from the final BOQ. Add the scope, what is and is not included, and how long the price holds.' },
+      { target: 'quote-next-no', reveal: ['quote:quote'], needs: 'no quote number yet', title: 'Next quote number', body: 'Gives the quote the next number from Business (your prefix, Q, the year, 001) and moves the job to Quoted. Ticking Signed below also marks the job signed and adds your payment stages.' },
       { target: 'quote-paystages', reveal: ['quote:quote'], title: 'Payment stages', body: 'Deposit and progress payments as % of the quoted price. They should add up to 100 %.' },
       { target: 'quote-signed', reveal: ['quote:quote'], title: 'Signed', body: 'Tick when the client signs. Work can start, and variations count on top of the quoted price.' },
       { target: 'quote-variations', reveal: ['quote:variations'], title: 'Variations', body: 'Numbered changes to the work. Each one shows the new contract price and is signed before the work is done.' },

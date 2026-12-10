@@ -6,7 +6,7 @@
  */
 import { useCallback, useEffect, useState } from 'react';
 import { kv } from '@/platform/kv';
-import { BusinessData, DocKind, Job, JobStage, advanceStage, jobForProject, newJob, normalizeBusiness, takeDocNo, upsert } from './model';
+import { BusinessData, DocKind, Job, JobStage, advanceStage, jobForProject, newJob, normalizeBusiness, stagesFrom, takeDocNo, upsert } from './model';
 
 export const BUSINESS_KEY = 'wxp_business_v1';
 export const BUSINESS_CHANGED_EVENT = 'wxp:business-changed';
@@ -67,4 +67,18 @@ export function nextDocNumber(kind: DocKind, projectName = '', title = ''): stri
   const r = takeDocNo(getBusiness(), kind, jobId, title);
   saveBusiness(r.data);
   return r.no;
+}
+
+/** Copies a quote's number / amount / signing from the Take-Off quote into the project's job (fills only what is given). */
+export function syncJobQuote(projectName: string, p: { quoteNo?: string; quoteAmount?: number; signedAt?: string }) {
+  if (!projectName.trim()) return;
+  const j = ensureJob(projectName);
+  let next: Job = { ...j };
+  if (p.quoteNo) { next.quoteNo = p.quoteNo; next.quoteDate = next.quoteDate || p.signedAt || new Date(Date.now() + 36e6).toISOString().slice(0, 10); next = advanceStage(next, 'quoted'); }
+  if (p.quoteAmount != null && p.quoteAmount > 0) next.quoteAmount = Math.round(p.quoteAmount * 100) / 100;
+  if (p.signedAt) {
+    next.signedAt = p.signedAt; next = advanceStage(next, 'signed');
+    if (!next.stages.length) next.stages = stagesFrom(getBusiness().settings);
+  }
+  saveBusiness(upsert(getBusiness(), 'jobs', next));
 }

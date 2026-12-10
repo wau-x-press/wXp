@@ -51,7 +51,7 @@ const ALLOW_SKIP = {
     'Consumables': 'may have no take-off', 'One row per item': 'may have no take-off', 'Show or hide consumables': 'may have no take-off',
     'Client and stage': 'may have no business job', 'The money on this job': 'may have no business job', 'Rough estimate and quote': 'may have no business job',
     'Payment stages': 'may have no business job', 'Variations': 'may have no business job', 'Costs': 'may have no business job',
-    'Invoice lines and GST': 'may have no business invoice', 'Payments received': 'may have no business invoice', 'Print the invoice': 'may have no business invoice',
+    'Invoice lines and GST': 'may have no business invoice', 'Payments received': 'may have no business invoice', 'Print the invoice': 'may have no business invoice', 'Next quote number': 'the quote may already have a number',
   },
 };
 // A 1×1 PNG for the demo drawing and sketch
