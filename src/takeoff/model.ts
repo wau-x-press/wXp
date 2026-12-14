@@ -105,6 +105,8 @@ export interface TakeoffState {
   sketchup?: {
     fileName: string; exportedAt: string; importedAt: string; lastModified?: number; checks?: string[];
     views?: { id: string; file: string }[]; cad?: { id: string; file: string }[]; levels?: { ngl?: number; floor?: number };
+    /** v6.4: the SketchUp model the last file came from (warns before a different model is brought in). */
+    model?: string;
   };
   /** v6.1: review notes (Project Check → Paste review notes). */
   reviewNotes?: ReviewNote[];
@@ -226,7 +228,13 @@ export interface TOLine {
   cons?: boolean;
   elementId?: string;
   elementName?: string;
+  /** v6.4: the "By element" group (Floor, Walls, Roof…). */
+  element?: string;
+  /** v6.4: extra facts shown under the row (ceiling thickness, sheets, batten grid, not in model). */
+  detail?: LineDetail;
 }
+
+export interface LineDetail { thickness?: string; sheets?: number; grid?: string; missing?: boolean }
 
 export interface SumRow {
   key: string;
@@ -247,4 +255,7 @@ export interface SumRow {
   info: boolean;
   cons?: boolean;
   sources: { elementId: string; name: string; net: number }[];
+  /** v6.4: measured quantity per "By element" group. */
+  groups?: { name: string; net: number }[];
+  detail?: { thickness: string[]; sheets: number; grid: string[]; missing: boolean };
 }

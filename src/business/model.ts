@@ -33,6 +33,8 @@ export interface Cost { id: string; date: string; trade: string; supplier: strin
 export interface Job extends Rec {
   /** Name of the wXp project this job belongs to (matched case-insensitively). */
   projectName: string;
+  /** v6.4: folder in wXp ▸ Projects, when it is not named like the project. */
+  folder?: string;
   clientId: string;
   stage: JobStage;
   estimateNo: string;

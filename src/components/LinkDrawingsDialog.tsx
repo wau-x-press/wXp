@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { matchDrawingFiles } from '@/platform/drawingFiles';
 import { fsSupported, listProjectFiles, pickFilesFromFolder, workspaceInfo, writeProjectFile } from '@/platform/workspace';
+import { withSpinner } from '@/lib/busy';
 import type { DrawingEntry } from '@/types';
 
 const ok = (f: { name: string; type?: string }) => /\.(pdf|png|jpe?g|webp)$/i.test(f.name);
@@ -50,10 +51,12 @@ export default function LinkDrawingsDialog({ open, onOpenChange, drawings, proje
   const apply = async () => {
     setBusy(true);
     try {
+      await withSpinner('Bringing in the drawings…', async () => {
       const links: { id: string | null; file: File }[] = Object.entries(pick).map(([id, i]) => ({ id, file: files[i] }));
       if (addRest) rest.forEach(x => links.push({ id: null, file: x.f }));
       if (copy && ws.ready) for (const l of links) await writeProjectFile(projectName, 'Drawings', l.file.name, l.file, false).catch(() => null);
       await onApply(links);
+      });
       onOpenChange(false);
     } finally { setBusy(false); }
   };

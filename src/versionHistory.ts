@@ -7,6 +7,15 @@ import type { VersionEntry } from './types';
 export function getDefaultVersionHistory(): VersionEntry[] {
   return [
     {
+      "id": "vh_640",
+      "version": "6.4.0",
+      "timestamp": "2026-12-14T15:00:00+10:00",
+      "title": "Safer Update from SketchUp, By element view, one job folder, pictures into the client pack and import spinners",
+      "description": "Update from SketchUp now follows a part through a size change, so your typed quantity stays on the row; you choose between your figure and the model's. Typed rows that leave the model are kept and marked Not in model. You see Added, Updated, Not in model and Removed before anything changes, a file from another model must be confirmed, and an old rate is carried to a new size only if you tick it. Summary & BOQ can be grouped By ASMM trade or By element. Ceiling thickness, sheet count and batten grid show on imported ceiling rows. Each Business job can be bound to a folder in Projects and has its own Update from SketchUp button. New SketchUp pictures go into the client pack on update. Imports show a spinner.",
+      "conversationLog": "Stage 2 of the SketchUp, app and CAD build, with the owner's safe-update rules (identity before size, keep manual overrides, confirm another model, never auto-copy a rate to a new size).",
+      "continuationPrompt": "# Prompt for the next chat (paste this; work on github.com/wau-x-press/wXp)\n\nRead CLAUDE.md first. The app is at v6.4.0 on main (beta). Test on a real project, then release. SketchUp rows are matched in src/takeoff/sketchup.ts (diffImport: key, then part + line, then room + material; only one-to-one pairs). By element groups are in src/takeoff/elements.ts. Job folder binding is Job.folder, resolved in src/platform/workspace.ts (Drawings stay under the project name). Next round: drawing set work in the SketchUp extension."
+    },
+    {
       "id": "vh_630",
       "version": "6.3.0",
       "timestamp": "2026-12-11T11:00:00+10:00",

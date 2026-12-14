@@ -2,8 +2,10 @@
  * One job, start to finish: client, stage, rough estimate and quote numbers, signing, payment stages
  * (each raises a numbered invoice), numbered variations, costs logged against BOQ trades, and the money.
  */
-import { useMemo } from 'react';
-import { FileSignature, Plus, Receipt, Hash, Calculator, Trash2, ExternalLink } from 'lucide-react';
+import { lazy, Suspense, useMemo, useState } from 'react';
+import { FileSignature, Plus, Receipt, Hash, Calculator, Trash2, ExternalLink, Box } from 'lucide-react';
+import JobFolderPicker from '@/components/JobFolderPicker';
+import { upgradeTakeoff } from '@/takeoff/engine';
 import { AppState } from '@/types';
 import { getCategorySubtotal, getGrandTotal } from '@/engine';
 import {
@@ -12,16 +14,20 @@ import {
 } from '@/business/model';
 import { Btn, Card, Chip, DeleteBtn, Field, K, Num, Stat, Text, inputCls } from './ui';
 
+const SketchupImport = lazy(() => import('@/components/SketchupImport'));
+
 interface Props {
   job: Job;
   b: BusinessData;
   update: (next: BusinessData | ((b: BusinessData) => BusinessData)) => void;
   state: AppState;
+  onChange: (p: Partial<AppState>) => void;
   onOpenInvoice: (id: string) => void;
   onDeleted: () => void;
 }
 
-export default function JobPanel({ job, b, update, state, onOpenInvoice, onDeleted }: Props) {
+export default function JobPanel({ job, b, update, state, onChange, onOpenInvoice, onDeleted }: Props) {
+  const [suOpen, setSuOpen] = useState(false);
   const setJob = (p: Partial<Job>) => update(cur => upsert(cur, 'jobs', { ...(cur.jobs.find(j => j.id === job.id) || job), ...p }));
   const isOpenProject = !!job.projectName && projectKey(job.projectName) === projectKey(state.project?.name || '');
   const boqTotal = isOpenProject ? getGrandTotal(state) : 0;
@@ -93,6 +99,12 @@ export default function JobPanel({ job, b, update, state, onOpenInvoice, onDelet
             </div>
           </Field>
         </div>
+        <div className="grid gap-2 mt-2 items-end grid-cols-[repeat(auto-fit,minmax(180px,1fr))]">
+          {job.projectName.trim() ? <JobFolderPicker projectName={job.projectName} />
+            : <div className="text-[11px] text-muted-foreground" data-tour="job-folder">Job folder: give the job a project name first.</div>}
+          <Btn tour="biz-sketchup" title={isOpenProject ? 'Bring the SketchUp model into this job’s take-off' : 'Open this job’s project first'} disabled={!isOpenProject} onClick={() => setSuOpen(true)}><Box /> Update from SketchUp</Btn>
+        </div>
+        {suOpen && <Suspense fallback={null}><SketchupImport open={suOpen} onOpenChange={setSuOpen} state={state} t={upgradeTakeoff(state.takeoff)} onChange={onChange} /></Suspense>}
         {client && (client.phone || client.email) && <div className="text-[11px] text-muted-foreground mt-1">{[client.phone, client.email].filter(Boolean).join(' · ')}</div>}
         <div data-tour="biz-stages" className="flex flex-wrap gap-1 mt-2">
           {STAGES.map(s => (

@@ -40,6 +40,8 @@ export default function TourOverlay({ steps, startIndex = 0, phone, onClose }: {
     st.needs && !st.reveal?.length && n !== startIndex && findTourTarget(asMarks(st.target)).state === 'missing' ? [n] : []));
   const [i, setI] = useState(Math.min(Math.max(0, startIndex), steps.length - 1));
   const dir = useRef<1 | -1>(1);
+  // v6.4: once one optional part behind a reveal is absent (no job yet…), its neighbours are given a short wait
+  const absent = useRef(new Set<string>());
   const [found, setFound] = useState<Found | null>(null);
   const [phase, setPhase] = useState<'pending' | 'ready'>('pending');
   const step = steps[i];
@@ -64,7 +66,9 @@ export default function TourOverlay({ steps, startIndex = 0, phone, onClose }: {
       if (!marks.length) { setFound(null); setPhase('ready'); return; }
       await frame(); await frame();
       let f = findTourTarget(marks);
-      for (const t0 = Date.now(); !cancelled && f.state !== 'ok' && f.state !== 'offscreen' && Date.now() - t0 < 1800;) { await sleep(100); f = findTourTarget(marks); }
+      const gate = step.needs && step.reveal?.length ? `${step.needs}|${asMarks(step.reveal as any).join()}` : '';
+      const wait = gate && absent.current.has(gate) ? 300 : 1800;
+      for (const t0 = Date.now(); !cancelled && f.state !== 'ok' && f.state !== 'offscreen' && Date.now() - t0 < wait;) { await sleep(100); f = findTourTarget(marks); }
       if (cancelled) return;
       if (f.el && (f.state === 'ok' || f.state === 'offscreen')) {
         f.el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'smooth' });
@@ -87,6 +91,7 @@ export default function TourOverlay({ steps, startIndex = 0, phone, onClose }: {
       if (cancelled) return;
       if (f.state !== 'ok' && f.state !== 'offscreen' && step.needs) {
         // Optional part that isn't there (e.g. no rows yet): skip it in the direction we were going.
+        if (gate) absent.current.add(gate);
         setSkipped(s => (s.includes(i) ? s : [...s, i]));
         const next = i + dir.current;
         if (next >= 0 && next < steps.length) { setI(next); return; }

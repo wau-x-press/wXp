@@ -14,7 +14,9 @@ import { roughPrice } from '@/takeoff/rough';
 import { nextDocNumber, syncJobQuote } from '@/business/store';
 import { boqTotals, estimateHtml, IssuedDoc, nextRev, QuoteDocs, quoteDocsOf, quoteHtml, signedVariations, tradeTotals, Variation, variationHtml, VIEW_SLOTS } from '@/takeoff/quote';
 import { saveFile, resolveFileUrl, isLocalFileUrl } from '@/platform/files';
-import { createProjectFolder, projectViews, workspaceInfo, writeProjectFile } from '@/platform/workspace';
+import { createProjectFolder, projectFolderName, workspaceInfo, writeProjectFile } from '@/platform/workspace';
+import { loadProjectPictures } from '@/takeoff/projectPictures';
+import { withSpinner } from '@/lib/busy';
 
 export type QuoteSub = 'estimate' | 'quote' | 'variations';
 type Sub = QuoteSub;
@@ -126,16 +128,10 @@ function EstimateEditor({ q, set, rough, name }: { state: AppState; q: QuoteDocs
     setNote('');
     const ws = await workspaceInfo();
     if (!ws.ready) { setNote(ws.missing ? 'Your wXp folder was moved or renamed: pick it again in File ▸ wXp folder.' : 'Choose your wXp folder first (File ▸ wXp folder).'); return; }
-    const files = await projectViews(name, true);
-    if (!files.length) { setNote(`No pictures in Projects ▸ ${name} ▸ views yet. In SketchUp: wXp panel ▸ Take-off ▸ Export views.`); return; }
-    const views = { ...q.views };
-    let n = 0;
-    for (const s of VIEW_SLOTS) {
-      const f = files.find(f => f.name.toLowerCase().startsWith(s.id)) || files.find(f => s.match.test(f.name));
-      if (f) { views[s.id] = (await saveFile(f, f.name)).url; n++; }
-    }
-    set({ views });
-    setNote(`${n} of ${VIEW_SLOTS.length} pictures loaded from the project folder.`);
+    const p = await withSpinner('Loading the pictures…', () => loadProjectPictures(name, q.views, q.viewSource || {}, false));
+    if (!p.found) { setNote(`No pictures in Projects ▸ ${projectFolderName(name)} ▸ views yet. In SketchUp: wXp panel ▸ Take-off ▸ Export views.`); return; }
+    set({ views: p.views, viewSource: p.viewSource });
+    setNote(`${p.loaded} of ${VIEW_SLOTS.length} pictures loaded from the project folder.`);
   };
   const tt = rough ? tradeTotals(rough) : null;
   return (

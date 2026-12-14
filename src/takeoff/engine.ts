@@ -1,7 +1,8 @@
 /** Runs every element through its kind, then adds the lines into the summary (waste + stock rounding). */
 import { kindById, Ctx, Geo, r3 } from './kinds';
-import { SumRow, TakeoffState, TOElement, TOLine, normalizeTakeoff, tradeIndex } from './model';
+import { SumRow, TakeoffState, TOElement, TOLine, normalizeTakeoff, tradeIndex, tradeLabel } from './model';
 import { consumableLines } from './consumables';
+import { elementForKind } from './elements';
 
 /**
  * v6.1: bring one element's inputs up to date. Older saves keep opening: the kind's own upgrade runs
@@ -43,7 +44,7 @@ export function computeTakeoff(input: TakeoffState | undefined): TakeoffResult {
       if (!k || !!k.late !== late) continue;
       try {
         const own = k.compute(el.params || {}, ctx, el);
-        byElement[el.id] = [...own, ...consumableLines(el, own, t.settings)].map(l => ({ ...l, elementId: el.id, elementName: el.name }));
+        byElement[el.id] = [...own, ...consumableLines(el, own, t.settings)].map(l => ({ ...l, elementId: el.id, elementName: el.name, element: l.element || elementForKind(el.kind) || tradeLabel(l.trade) }));
       } catch (e) {
         byElement[el.id] = [];
         errors.push({ elementId: el.id, message: e instanceof Error ? e.message : String(e) });
@@ -77,6 +78,16 @@ export function summarize(lines: TOLine[], t: TakeoffState): SumRow[] {
         const lengths = L <= l.per + 1e-9 ? d.t / Math.max(1, Math.floor(l.per / L + 1e-9)) : d.t * Math.ceil(L / l.per - 1e-9);
         r.pieceLengths = r3((r.pieceLengths || 0) + lengths);
       }
+    }
+    const group = l.element || tradeLabel(l.trade);
+    const g = (r.groups ||= []).find(x => x.name === group);
+    if (g) g.net = r3(g.net + l.net); else r.groups.push({ name: group, net: l.net });
+    if (l.detail) {
+      const d = (r.detail ||= { thickness: [], sheets: 0, grid: [], missing: false });
+      if (l.detail.thickness && !d.thickness.includes(l.detail.thickness)) d.thickness.push(l.detail.thickness);
+      if (l.detail.grid && !d.grid.includes(l.detail.grid)) d.grid.push(l.detail.grid);
+      d.sheets += l.detail.sheets || 0;
+      if (l.detail.missing) d.missing = true;
     }
     const s = r.sources.find(x => x.elementId === l.elementId);
     if (s) s.net = r3(s.net + l.net); else r.sources.push({ elementId: l.elementId || '', name: l.elementName || '', net: l.net });

@@ -24,7 +24,7 @@ const TABS: { id: Tab; label: string; icon: typeof Briefcase }[] = [
   { id: 'clients', label: 'Clients', icon: Users }, { id: 'suppliers', label: 'Suppliers', icon: Truck }, { id: 'settings', label: 'Settings', icon: Settings2 },
 ];
 
-export default function BusinessPage({ state }: { state: AppState; onChange?: (p: Partial<AppState>) => void }) {
+export default function BusinessPage({ state, onChange = () => {} }: { state: AppState; onChange?: (p: Partial<AppState>) => void }) {
   const [b, update] = useBusiness();
   const [tab, setTab] = useState<Tab>('dash');
   const [openId, setOpenId] = useState<string | null>(null);
@@ -88,7 +88,7 @@ export default function BusinessPage({ state }: { state: AppState; onChange?: (p
               </div>
               <JobList b={b} filter={stageFilter} openId={openId} onOpen={id => setOpenId(id)} />
             </>}
-            detail={(() => { const j = b.jobs.find(x => x.id === openId); return j ? <JobPanel key={j.id} job={j} b={b} update={update} state={state} onOpenInvoice={id => go('invoices', id)} onDeleted={() => setOpenId(null)} /> : null; })()}
+            detail={(() => { const j = b.jobs.find(x => x.id === openId); return j ? <JobPanel key={j.id} job={j} b={b} update={update} state={state} onChange={onChange} onOpenInvoice={id => go('invoices', id)} onDeleted={() => setOpenId(null)} /> : null; })()}
           />
         )}
         {tab === 'invoices' && (

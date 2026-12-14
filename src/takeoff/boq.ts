@@ -2,6 +2,7 @@
 import { AppState, Category, EstimateItem, PriceEntry } from '../types';
 import { priceTakeoffItems } from './match';
 import { SumRow, TRADES, TradeId } from './model';
+import { suKey, SuRow } from './sketchup';
 
 export function linkedItems(state: AppState): Map<string, { item: EstimateItem; cat: Category }> {
   const m = new Map<string, { item: EstimateItem; cat: Category }>();
@@ -57,6 +58,37 @@ export function addRowsToBoq(state: AppState, rows: SumRow[]): { categories: Cat
     cats = cats.map(c => ({ ...c, items: c.items.map(it => byId.get(it.id) ?? it) }));
   }
   return { categories: cats, added };
+}
+
+/** v6.4: a BOQ row that changed size in SketchUp, with the rate its old row had. */
+export interface RateOffer { key: string; desc: string; oldSize: string; size: string; rate: number; unit: string }
+
+/** Old rates worth offering: the new size has no BOQ row yet and the old one has a rate. Never applied by itself. */
+export function rateOffers(state: AppState, moved: { from: SuRow; to: SuRow }[], summary: SumRow[]): RateOffer[] {
+  const links = linkedItems(state);
+  const now = new Map(summary.map(r => [r.key, r]));
+  const out = new Map<string, RateOffer>();
+  for (const { from, to } of moved) {
+    const key = suKey(to), row = now.get(key), old = links.get(suKey(from))?.item;
+    const rate = old ? (old.overrides?.rate ?? old.rate) : 0;
+    if (!row || links.has(key) || out.has(key) || !(rate > 0)) continue;
+    out.set(key, { key, desc: to.desc, oldSize: from.size, size: to.size, rate, unit: row.orderUnit });
+  }
+  return [...out.values()];
+}
+
+/** Put the accepted old rates on the new rows (as a typed rate, so the price database does not replace it). */
+export function applyOldRates(categories: Category[], offers: RateOffer[]): Category[] {
+  if (!offers.length) return categories;
+  const by = new Map(offers.map(o => [o.key, o.rate]));
+  return categories.map(c => ({
+    ...c,
+    items: c.items.map(it => {
+      const rate = it.takeoffKey ? by.get(it.takeoffKey) : undefined;
+      if (rate === undefined) return it;
+      return { ...it, rate, rateSource: undefined, overrides: { ...it.overrides, rate, rateOverridden: true, rateSource: undefined } };
+    }),
+  }));
 }
 
 /** Link an existing BOQ row to a summary key (or unlink with key = undefined). */

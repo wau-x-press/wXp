@@ -67,7 +67,7 @@ export const kv = {
 /** Called when a write could not be persisted (disk full, private mode…). Returns an unsubscribe. */
 export function onStorageError(fn: (e: unknown) => void) { errorListeners.add(fn); return () => { errorListeners.delete(fn); }; }
 
-if (typeof window !== 'undefined') {
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
   // Don't lose the last edit when the tab closes / the app is backgrounded (Android, installed PWA).
   window.addEventListener('pagehide', () => { void flushNow(); });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') void flushNow(); });

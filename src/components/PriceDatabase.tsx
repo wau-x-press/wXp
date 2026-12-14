@@ -1,3 +1,4 @@
+import { withSpinner } from '@/lib/busy';
 import { useState, useRef, useCallback, useMemo } from 'react';
 import { Plus, Trash2, Search, X, FileDown, Pencil, Check, ChevronDown, ChevronRight, FileUp, Copy, AlertTriangle, Layers, ClipboardPaste, RotateCcw, Archive, Wand2 } from 'lucide-react';
 import { openEstimateFor } from '../lib/autoEstimate';
@@ -757,16 +758,19 @@ function AddQuoteView({ state, onChange, onBack }: { state: AppState; onChange: 
 
   const importFromFile = useCallback((file: File) => {
     const reader = new FileReader();
-    reader.onload = (ev) => {
-      const text = ev.target?.result as string;
-      const result = parseGeminiJson(text);
-      if (!result || result.items.length === 0) {
-        toast.error('Could not parse file — check the JSON format');
-        return;
-      }
-      applyGeminiResult(result, file.name);
-    };
-    reader.readAsText(file);
+    void withSpinner('Importing the price file…', () => new Promise<void>(done => {
+      reader.onload = (ev) => {
+        const text = ev.target?.result as string;
+        const result = parseGeminiJson(text);
+        if (!result || result.items.length === 0) {
+          toast.error('Could not parse file — check the JSON format');
+          return;
+        }
+        applyGeminiResult(result, file.name);
+      };
+      reader.onloadend = () => done();
+      reader.readAsText(file);
+    }));
   }, [applyGeminiResult]);
 
   const handleImportJsonFile = (e: React.ChangeEvent<HTMLInputElement>) => {

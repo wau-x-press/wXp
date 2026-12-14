@@ -12,6 +12,7 @@
 import { idbGet, idbPut, idbDelete } from './idb';
 import { getDesktop } from './electron';
 import { NodeDirHandle } from './nodeFs';
+import { getJob } from '@/business/store';
 
 const KEY = 'workspace-folder';
 type Dir = any; // FileSystemDirectoryHandle (the DOM typings for the iteration helpers are incomplete)
@@ -99,8 +100,21 @@ export async function dir(path: string, create = true, request = false): Promise
     return d;
   } catch { return null; }
 }
+/** v6.4: the project's job folder. The job can point at a folder whose name differs from the project's. */
+export const projectFolderName = (projectName: string): string => safeFolderName(getJob(projectName)?.folder || projectName);
+/** Original drawing files stay under the project's own name, so binding a job folder never loses sight of them. */
+const folderFor = (projectName: string, sub: string) => (sub.startsWith('Drawings') ? safeFolderName(projectName) : projectFolderName(projectName));
 export const projectDir = (projectName: string, sub: string, create = true, request = false) =>
-  dir(`Projects/${safeFolderName(projectName)}${sub ? '/' + sub : ''}`, create, request);
+  dir(`Projects/${folderFor(projectName, sub)}${sub ? '/' + sub : ''}`, create, request);
+
+/** Folders already in wXp ▸ Projects. */
+export async function listProjectFolders(): Promise<string[]> {
+  const d = await dir('Projects', false);
+  if (!d) return [];
+  const out: string[] = [];
+  for await (const [name, h] of d.entries()) if (h.kind === 'directory') out.push(name);
+  return out.sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+}
 
 export async function writeIn(path: string, fileName: string, blob: Blob, request = false): Promise<boolean> {
   const d = await dir(path, true, request);
@@ -136,7 +150,7 @@ export async function writeProjectFile(projectName: string, sub: string, fileNam
   const fh = await d.getFileHandle(fileName, { create: true });
   const w = await fh.createWritable();
   await w.write(blob); await w.close();
-  return `Projects/${safeFolderName(projectName)}/${sub}/${fileName}`;
+  return `Projects/${folderFor(projectName, sub)}/${sub}/${fileName}`;
 }
 
 /** Call right after a click. Re-asks the browser for access to the linked folder; false = nothing linked / refused. */
@@ -166,7 +180,7 @@ export async function createProjectFolder(projectName: string, record: Record<st
   await w.write(new Blob([JSON.stringify(rec, null, 2)], { type: 'application/json' })); await w.close();
   const root = await getWorkspace();
   const base = workspacePath(root);
-  return base ? `${base}\\Projects\\${safeFolderName(projectName)}` : `Projects/${safeFolderName(projectName)}`;
+  return base ? `${base}\\Projects\\${projectFolderName(projectName)}` : `Projects/${projectFolderName(projectName)}`;
 }
 /** Does the project's folder exist yet (never creates or prompts)? */
 export async function projectFolderExists(projectName: string): Promise<boolean> {

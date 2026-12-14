@@ -1,3 +1,4 @@
+import { withSpinner } from '@/lib/busy';
 import { getViewChoice, setViewChoice, resolveViewMode, type ViewChoice } from './platform/viewMode';
 import { useState, useEffect, useCallback, useRef, lazy, Suspense, MouseEvent as ReactMouseEvent, type ReactNode } from 'react';
 import { FloatingDesk, type DeskItem } from '@/components/ui/window-frame';
@@ -551,8 +552,11 @@ function AppMain() {
     setRestoreConfirm({ type: 'json', file });
   };
 
-  const handleImport = (file: File) => {
+  // v6.4: a spinner shows while the save file is read and merged
+  const handleImport = (file: File) => { void withSpinner('Importing the save file…', () => new Promise<void>(done => readImport(file, done))); };
+  const readImport = (file: File, done: () => void) => {
     const reader = new FileReader();
+    reader.onloadend = () => done();
     reader.onload = (e) => {
       try {
         // Any wXp backup (Zite-era files have no schemaVersion = schema 1) is upgraded to the current data schema first.

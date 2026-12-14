@@ -44,6 +44,13 @@ export function useBusiness(): [BusinessData, (next: BusinessData | ((b: Busines
 
 export const getJob = (projectName: string): Job | undefined => jobForProject(getBusiness(), projectName);
 
+/** v6.4: bind the project's job to a folder in wXp ▸ Projects ('' = named like the project). */
+export function setJobFolder(projectName: string, folder: string) {
+  if (!projectName.trim()) return;
+  const j = ensureJob(projectName);
+  saveBusiness(upsert(getBusiness(), 'jobs', { ...j, folder }));
+}
+
 /** The project's job, made if it does not exist yet. */
 export function ensureJob(projectName: string): Job {
   const b = getBusiness();

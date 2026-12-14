@@ -24,6 +24,7 @@ export interface IssuedDoc { kind: 'estimate' | 'quote' | 'variation'; rev: stri
 export interface QuoteDocs {
   stage: 'estimate' | 'quote' | 'signed';
   views: Record<string, string>;            // slot id → wxp-files/… image url
+  viewSource?: Record<string, string>;      // v6.4: slot id → which folder picture it came from
   estimateNotes: string;                     // assumptions / provisional sums shown on the client pack
   quoteNo: string;
   scope: string; inclusions: string; exclusions: string;
