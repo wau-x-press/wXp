@@ -282,6 +282,14 @@
         <span class="sm:hidden">Export</span>
       </button>
 
+      <button id="importJsonBtn" type="button" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-orange-300 font-bold text-xs sm:text-sm transition-all min-h-[48px]" title="Import JSON notes or new fixes">
+        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
+        </svg>
+        <span>Import JSON</span>
+      </button>
+      <input id="importJsonInput" type="file" accept=".json,application/json" class="hidden" />
+
       <button id="openResetModalBtn" type="button" class="inline-flex items-center justify-center px-3 py-3 rounded-xl bg-slate-900 hover:bg-red-950/60 border border-slate-800 hover:border-red-500/40 text-slate-400 hover:text-red-300 font-semibold text-xs transition-all min-h-[48px]" title="Reset checklist">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
@@ -1206,6 +1214,21 @@
       const md = generateClaudeMarkdown();
       const timestamp = new Date().toISOString().slice(0, 10);
 
+      // Build clean, independent JSON payload of finished notes, checks, and fixes
+      const jsonPayload = {
+        app: 'wXp Notes',
+        schemaVersion: 1,
+        exportedAt: new Date().toISOString(),
+        checked: { ...state.checked },
+        notes: { ...state.notes },
+        fixEntries: state.fixEntries.map(f => ({
+          id: f.id,
+          step: f.step,
+          happened: f.happened || '',
+          expected: f.expected || ''
+        }))
+      };
+
       // Download Markdown/TXT report
       const mdBlob = new Blob([md], { type: 'text/plain;charset=utf-8' });
       const mdUrl = URL.createObjectURL(mdBlob);
@@ -1217,7 +1240,103 @@
       document.body.removeChild(a);
       URL.revokeObjectURL(mdUrl);
 
-      showToast('Exported wXp-Test-Log.txt for Claude!');
+      // Download JSON snapshot of notes & fixes
+      setTimeout(() => {
+        const jsonBlob = new Blob([JSON.stringify(jsonPayload, null, 2)], { type: 'application/json;charset=utf-8' });
+        const jsonUrl = URL.createObjectURL(jsonBlob);
+        const ja = document.createElement('a');
+        ja.href = jsonUrl;
+        ja.download = `wXp-Notes-${timestamp}.json`;
+        document.body.appendChild(ja);
+        ja.click();
+        document.body.removeChild(ja);
+        URL.revokeObjectURL(jsonUrl);
+      }, 150);
+
+      showToast('Exported TXT log & JSON notes snapshot (your current data stays intact).');
+    }
+
+    function mergeImportedJsonData(rawText) {
+      let parsed;
+      try {
+        parsed = JSON.parse(rawText);
+      } catch (_) {
+        showToast('Invalid JSON file — nothing was changed.', 'error');
+        return;
+      }
+
+      if (!parsed || typeof parsed !== 'object') {
+        showToast('Unrecognized JSON format — nothing was changed.', 'error');
+        return;
+      }
+
+      let addedOrUpdatedNotes = 0;
+      let addedChecks = 0;
+      let addedFixes = 0;
+
+      // Merge step notes non-destructively (append or fill without wiping existing notes)
+      if (parsed.notes && typeof parsed.notes === 'object') {
+        Object.entries(parsed.notes).forEach(([stepId, incomingNote]) => {
+          const cleanIncoming = String(incomingNote || '').trim();
+          if (!cleanIncoming) return;
+          const currentNote = String(state.notes[stepId] || '').trim();
+          if (!currentNote) {
+            state.notes[stepId] = cleanIncoming;
+            addedOrUpdatedNotes++;
+          } else if (currentNote !== cleanIncoming && !currentNote.includes(cleanIncoming)) {
+            state.notes[stepId] = `${currentNote}\n${cleanIncoming}`;
+            addedOrUpdatedNotes++;
+          }
+        });
+      }
+
+      // Merge checked flags non-destructively
+      if (parsed.checked && typeof parsed.checked === 'object') {
+        Object.entries(parsed.checked).forEach(([stepId, isDone]) => {
+          if (Boolean(isDone) && !state.checked[stepId]) {
+            state.checked[stepId] = true;
+            addedChecks++;
+          }
+        });
+      }
+
+      // Support importing either a full snapshot (`fixEntries`) or a list of new fixes (`fixes` / `newFixes` / array)
+      const incomingFixList = Array.isArray(parsed)
+        ? parsed
+        : (Array.isArray(parsed.fixEntries) ? parsed.fixEntries : (Array.isArray(parsed.fixes) ? parsed.fixes : []));
+
+      incomingFixList.forEach((entry, idx) => {
+        if (!entry || typeof entry !== 'object') return;
+        const step = String(entry.step || 'General').trim() || 'General';
+        const happened = String(entry.happened || entry.whatHappened || '').trim();
+        const expected = String(entry.expected || entry.whatExpected || '').trim();
+        if (!happened && !expected) return;
+
+        // Avoid duplicating exact identical fix entries already in the log
+        const duplicate = state.fixEntries.some(existing =>
+          (existing.step || 'General') === step &&
+          (existing.happened || '').trim() === happened &&
+          (existing.expected || '').trim() === expected
+        );
+        if (duplicate) return;
+
+        state.fixEntries.push({
+          id: Date.now() + idx + Math.floor(Math.random() * 1000),
+          step,
+          happened,
+          expected
+        });
+        addedFixes++;
+      });
+
+      saveState();
+      renderChecklist();
+      renderFixEntries();
+      updateStatsAndCounts();
+
+      showToast(
+        `Imported JSON safely: +${addedFixes} fixes, +${addedOrUpdatedNotes} notes, +${addedChecks} checks.`
+      );
     }
 
     function escapeHtml(str) {
@@ -1361,6 +1480,25 @@
       // Bottom Action Bar Buttons
       document.getElementById('copyBatchBtn').addEventListener('click', handleCopyBatchLog);
       document.getElementById('exportBtn').addEventListener('click', handleExportFiles);
+
+      const importJsonBtn = document.getElementById('importJsonBtn');
+      const importJsonInput = document.getElementById('importJsonInput');
+      importJsonBtn.addEventListener('click', () => {
+        importJsonInput.value = '';
+        importJsonInput.click();
+      });
+      importJsonInput.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          mergeImportedJsonData(ev.target.result || '');
+        };
+        reader.onerror = () => {
+          showToast('Could not read the selected JSON file.', 'error');
+        };
+        reader.readAsText(file);
+      });
 
       // Reset Confirmation Modal
       const resetModal = document.getElementById('resetModal');
