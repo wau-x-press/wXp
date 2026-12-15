@@ -74,18 +74,11 @@
     .note-box-mobile {
       font-size: 16px;
       line-height: 1.5;
-      min-height: 86px;
+      min-height: 48px;
+      transition: height .12s ease;
     }
     @media (min-width: 640px) {
-      .note-box-mobile {
-        font-size: 15px;
-        min-height: 70px;
-      }
-    }
-    .note-box-expanded {
-      min-height: 152px !important;
-      font-size: 17px !important;
-      line-height: 1.55 !important;
+      .note-box-mobile { font-size: 15px; }
     }
   </style>
 </head>
@@ -573,6 +566,7 @@
         clearRestartTimer(targetToStop);
       }
       activeVoiceTarget = null;
+      if (targetToStop && targetToStop.inputEl) setTimeout(() => autoResizeTextarea(targetToStop.inputEl), 0);
 
       if (recognition) {
         try {
@@ -700,8 +694,6 @@
 
       stopActiveVoice(true);
       if (targetSpec.inputEl) {
-        targetSpec.inputEl.classList.add('note-box-expanded');
-        autoResizeTextarea(targetSpec.inputEl, true);
       }
 
       if (!SpeechRecognition) {
@@ -719,17 +711,20 @@
       };
 
       activeVoiceTarget = target;
+      autoResizeTextarea(target.inputEl);
       setMicButtonState(target.btnEl, true);
       renderLiveTranscriptBanner(target, '');
       showToast('Recording active — stays on until you tap Stop.', 'mic');
       startRecognitionInstance(target);
     }
 
-    function autoResizeTextarea(el, isExpanded = false) {
+    // Empty and idle: one line. Focused or recording: roomy. Has text: grows to fit it all.
+    function autoResizeTextarea(el) {
       if (!el) return;
-      const minH = isExpanded || el.classList.contains('note-box-expanded') ? 152 : 86;
+      const live = document.activeElement === el || (activeVoiceTarget && activeVoiceTarget.inputEl === el);
       el.style.height = 'auto';
-      el.style.height = Math.max(minH, el.scrollHeight + 4) + 'px';
+      const fit = el.scrollHeight + 2;
+      el.style.height = ((!live && !el.value.trim()) ? 48 : Math.max(live ? 96 : 48, fit)) + 'px';
     }
 
     // =========================================================================
@@ -847,10 +842,10 @@
                 <div class="mt-3 flex flex-col sm:flex-row items-stretch sm:items-start gap-2.5">
                   <div class="flex-1 min-w-0 space-y-1.5">
                     <textarea
-                      rows="3"
+                      rows="1"
                       data-note-id="${item.id}"
                       placeholder="Speak or type field notes for ${item.id}..."
-                      class="note-box-mobile ${noteVal.length > 110 ? 'note-box-expanded' : ''} w-full bg-slate-950/90 border border-slate-700/90 focus:border-teal-400 rounded-xl px-3.5 py-3 text-slate-100 placeholder-slate-500 outline-none resize-none"
+                      class="note-box-mobile w-full bg-slate-950/90 border border-slate-700/90 focus:border-teal-400 rounded-xl px-3.5 py-3 text-slate-100 placeholder-slate-500 outline-none resize-none"
                     >${escapeHtml(noteVal)}</textarea>
                     <div data-live-preview-item="${item.id}" class="hidden rounded-xl bg-red-950/35 border border-red-500/40 px-3.5 py-2.5"></div>
                   </div>
@@ -864,7 +859,6 @@
                     </button>
 
                     <div class="flex items-center gap-1.5">
-                      <button type="button" data-expand-item="${item.id}" class="px-2.5 py-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 border border-slate-700 text-slate-300 font-semibold text-xs min-h-[40px]">Expand</button>
                       <button type="button" data-send-to-log="${item.id}" class="px-2.5 py-2 rounded-xl bg-orange-500/15 hover:bg-orange-500/25 border border-orange-500/40 text-orange-300 font-bold text-xs min-h-[40px]">+ Queue</button>
                     </div>
                   </div>
@@ -906,25 +900,13 @@
 
       container.querySelectorAll('textarea[data-note-id]').forEach(ta => {
         autoResizeTextarea(ta);
-        ta.addEventListener('focus', e => {
-          e.target.classList.add('note-box-expanded');
-          autoResizeTextarea(e.target, true);
-        });
+        ta.addEventListener('focus', e => autoResizeTextarea(e.target));
+        ta.addEventListener('blur', e => autoResizeTextarea(e.target));
         ta.addEventListener('input', e => {
           state.notes[e.target.dataset.noteId] = e.target.value;
           saveState();
           autoResizeTextarea(e.target);
           updateStatsAndCounts();
-        });
-      });
-
-      container.querySelectorAll('button[data-expand-item]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const ta = container.querySelector(`textarea[data-note-id="${btn.dataset.expandItem}"]`);
-          if (!ta) return;
-          const exp = ta.classList.toggle('note-box-expanded');
-          btn.textContent = exp ? 'Compact' : 'Expand';
-          autoResizeTextarea(ta, exp);
         });
       });
 
@@ -1021,7 +1003,7 @@
                 <span>Voice Note</span>
               </button>
             </div>
-            <textarea rows="3" data-fix-input="${entry.id}" data-fix-field="happened" placeholder="What did you see?" class="note-box-mobile w-full bg-slate-950 border border-slate-700 focus:border-orange-400 rounded-xl px-3.5 py-3 text-slate-100 placeholder-slate-500 outline-none resize-none">${escapeHtml(entry.happened)}</textarea>
+            <textarea rows="1" data-fix-input="${entry.id}" data-fix-field="happened" placeholder="What did you see?" class="note-box-mobile w-full bg-slate-950 border border-slate-700 focus:border-orange-400 rounded-xl px-3.5 py-3 text-slate-100 placeholder-slate-500 outline-none resize-none">${escapeHtml(entry.happened)}</textarea>
             <div data-live-preview-fix="${entry.id}-happened" class="hidden rounded-xl bg-red-950/35 border border-red-500/40 px-3.5 py-2.5"></div>
           </div>
 
@@ -1032,7 +1014,7 @@
                 <span>Voice Note</span>
               </button>
             </div>
-            <textarea rows="2" data-fix-input="${entry.id}" data-fix-field="expected" placeholder="Expected result after fix..." class="note-box-mobile w-full bg-slate-950 border border-slate-700 focus:border-teal-400 rounded-xl px-3.5 py-3 text-slate-100 placeholder-slate-500 outline-none resize-none">${escapeHtml(entry.expected)}</textarea>
+            <textarea rows="1" data-fix-input="${entry.id}" data-fix-field="expected" placeholder="Expected result after fix..." class="note-box-mobile w-full bg-slate-950 border border-slate-700 focus:border-teal-400 rounded-xl px-3.5 py-3 text-slate-100 placeholder-slate-500 outline-none resize-none">${escapeHtml(entry.expected)}</textarea>
             <div data-live-preview-fix="${entry.id}-expected" class="hidden rounded-xl bg-red-950/35 border border-red-500/40 px-3.5 py-2.5"></div>
           </div>
         `;
@@ -1067,7 +1049,8 @@
 
       container.querySelectorAll('textarea[data-fix-input]').forEach(ta => {
         autoResizeTextarea(ta);
-        ta.addEventListener('focus', e => { e.target.classList.add('note-box-expanded'); autoResizeTextarea(e.target, true); });
+        ta.addEventListener('focus', e => autoResizeTextarea(e.target));
+        ta.addEventListener('blur', e => autoResizeTextarea(e.target));
         ta.addEventListener('input', e => {
           const item = state.fixEntries.find(x => x.id === Number(e.target.dataset.fixInput));
           if (item) { item[e.target.dataset.fixField] = e.target.value; saveState(); autoResizeTextarea(e.target); updateStatsAndCounts(); }
