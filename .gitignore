@@ -10,3 +10,6 @@ node_modules/
 # private tests that contain real client numbers - keep out of the public repo
 *.golden.test.ts
 wxp-beta-app.json.gz
+
+# local test project, never commit
+TEST KIT HOUSE FOLDER/

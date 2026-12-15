@@ -1,0 +1,1395 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>wXp Test Checklist: Stage 2 & Stage 3 Verification</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            wxp: {
+              bg: '#0b1120',
+              card: '#131c31',
+              cardHover: '#19243e',
+              border: '#24324d',
+              teal: '#14b8a6',
+              tealDark: '#0f766e',
+              orange: '#f97316',
+              orangeDark: '#c2410c',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #0b1120;
+      color: #f1f5f9;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Smooth custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0b1120;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #24324d;
+      border-radius: 9999px;
+    }
+
+    /* Pulsing ring animation when microphone is active */
+    @keyframes micPulse {
+      0% {
+        box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7);
+      }
+      70% {
+        box-shadow: 0 0 0 10px rgba(239, 68, 68, 0);
+      }
+      100% {
+        box-shadow: 0 0 0 0 rgba(239, 68, 68, 0);
+      }
+    }
+    .mic-recording {
+      animation: micPulse 1.4s infinite;
+    }
+
+    /* Hide scrollbar on horizontal filter pills */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Larger, non-zooming mobile dictation field & live transcript panel */
+    .note-box-mobile {
+      font-size: 16px;
+      line-height: 1.5;
+      min-height: 84px;
+    }
+    @media (min-width: 640px) {
+      .note-box-mobile {
+        font-size: 15px;
+        min-height: 68px;
+      }
+    }
+    .note-box-expanded {
+      min-height: 148px !important;
+      font-size: 17px !important;
+      line-height: 1.55 !important;
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-32 selection:bg-teal-500/30 selection:text-teal-200">
+
+  <!-- Toast Notification Banner -->
+  <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 transform -translate-y-2 w-[92%] max-w-md">
+    <div id="toastInner" class="bg-slate-800/95 backdrop-blur-md border border-teal-500/50 text-white px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-3 text-sm font-medium">
+      <span id="toastIcon" class="text-teal-400 shrink-0"></span>
+      <span id="toastText" class="leading-snug"></span>
+    </div>
+  </div>
+
+  <!-- Custom Reset Confirmation Modal (No native confirm/alert) -->
+  <div id="resetModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="bg-wxp-card border border-wxp-border rounded-2xl max-w-sm w-full p-6 shadow-2xl">
+      <div class="flex items-center gap-3 text-orange-400 mb-3">
+        <svg class="w-6 h-6 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
+        </svg>
+        <h3 class="text-lg font-bold text-white">Reset Entire Checklist?</h3>
+      </div>
+      <p class="text-sm text-slate-300 leading-relaxed mb-6">
+        This will clear all checked boxes, voice/typed notes, and Batch Fix Log entries saved on this device.
+      </p>
+      <div class="flex items-center justify-end gap-3">
+        <button id="cancelResetBtn" type="button" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-sm min-h-[44px]">
+          Cancel
+        </button>
+        <button id="confirmResetBtn" type="button" class="px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white font-semibold text-sm min-h-[44px]">
+          Yes, Reset All
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sticky Top Header & Progress -->
+  <header class="sticky top-0 z-30 bg-wxp-bg/95 backdrop-blur-md border-b border-wxp-border">
+    <div class="max-w-3xl mx-auto px-4 pt-3.5 pb-3">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-2 mb-1">
+            <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold tracking-wider uppercase bg-teal-500/15 text-teal-300 border border-teal-500/30">
+              wXp Verification
+            </span>
+            <span id="speechSupportBadge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-800 text-slate-300 border border-slate-700">
+              Checking Mic...
+            </span>
+          </div>
+          <h1 class="text-lg sm:text-xl font-extrabold text-white tracking-tight leading-snug">
+            wXp Test Checklist: Stage 2 &amp; Stage 3 Verification
+          </h1>
+        </div>
+        <div class="text-right shrink-0">
+          <div id="progressCount" class="text-sm sm:text-base font-extrabold text-teal-400">0 / 36</div>
+          <div id="progressPercent" class="text-[11px] font-medium text-slate-400">0% done</div>
+        </div>
+      </div>
+
+      <!-- Progress Bar -->
+      <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden mt-2.5 border border-slate-700/70">
+        <div id="progressBar" class="h-full bg-gradient-to-r from-teal-500 to-emerald-400 transition-all duration-300 rounded-full" style="width: 0%;"></div>
+      </div>
+
+      <!-- Filter Pills + Quick Search -->
+      <div class="flex items-center justify-between gap-2 mt-3 overflow-x-auto no-scrollbar pb-0.5">
+        <div class="flex items-center gap-1.5 shrink-0" role="tablist" aria-label="Checklist filters">
+          <button type="button" data-filter="all" class="filter-pill px-3.5 py-2 rounded-xl text-xs font-bold transition-colors min-h-[38px] bg-teal-500 text-slate-950">
+            All (<span id="countAll">36</span>)
+          </button>
+          <button type="button" data-filter="pending" class="filter-pill px-3.5 py-2 rounded-xl text-xs font-semibold transition-colors min-h-[38px] bg-slate-800/90 text-slate-300 hover:bg-slate-700">
+            Pending (<span id="countPending">36</span>)
+          </button>
+          <button type="button" data-filter="checked" class="filter-pill px-3.5 py-2 rounded-xl text-xs font-semibold transition-colors min-h-[38px] bg-slate-800/90 text-slate-300 hover:bg-slate-700">
+            Checked (<span id="countChecked">0</span>)
+          </button>
+          <button type="button" data-filter="notes" class="filter-pill px-3.5 py-2 rounded-xl text-xs font-semibold transition-colors min-h-[38px] bg-slate-800/90 text-slate-300 hover:bg-slate-700">
+            Has Notes (<span id="countNotes">0</span>)
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="max-w-3xl mx-auto px-4 pt-4 space-y-5">
+
+    <!-- Collapsible Session Details Card -->
+    <section class="bg-wxp-card border border-wxp-border rounded-2xl overflow-hidden shadow-lg">
+      <button id="toggleSessionBtn" type="button" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-wxp-cardHover transition-colors min-h-[48px]" aria-expanded="false">
+        <div class="flex items-center gap-2.5">
+          <span class="w-8 h-8 rounded-xl bg-orange-500/15 border border-orange-500/30 text-orange-400 flex items-center justify-center shrink-0">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M11.25 11.25l.041-.02a.75.75 0 011.063.852l-.708 2.836a.75.75 0 001.063.853l.041-.021M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9-3.75h.008v.008H12V8.25z" />
+            </svg>
+          </span>
+          <div>
+            <div class="text-sm font-bold text-white">Session Details &amp; Safety Rule</div>
+            <div class="text-xs text-orange-300 font-medium">Use the test copy of the house first, not a client job.</div>
+          </div>
+        </div>
+        <svg id="sessionChevron" class="w-5 h-5 text-slate-400 transition-transform duration-200 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+        </svg>
+      </button>
+
+      <div id="sessionDetailsBody" class="hidden px-4 pb-4 pt-1 border-t border-wxp-border/70">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mt-2 text-xs">
+          <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-3">
+            <span class="text-slate-400 block uppercase tracking-wider text-[10px] font-bold">Test Date</span>
+            <span class="text-slate-100 font-semibold text-sm">14 December 2026</span>
+          </div>
+          <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-3">
+            <span class="text-slate-400 block uppercase tracking-wider text-[10px] font-bold">Estimated Time</span>
+            <span class="text-slate-100 font-semibold text-sm">~25 minutes</span>
+          </div>
+          <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-3">
+            <span class="text-slate-400 block uppercase tracking-wider text-[10px] font-bold">Test Project</span>
+            <span class="text-teal-300 font-bold text-sm">Test house (Copy)</span>
+          </div>
+          <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-3">
+            <span class="text-slate-400 block uppercase tracking-wider text-[10px] font-bold">Tester</span>
+            <span class="text-slate-100 font-semibold text-sm">wXp tester</span>
+          </div>
+          <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-3">
+            <span class="text-slate-400 block uppercase tracking-wider text-[10px] font-bold">App Version</span>
+            <span class="text-slate-100 font-semibold text-sm">wXp v6.4.0 Beta</span>
+          </div>
+          <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-3">
+            <span class="text-slate-400 block uppercase tracking-wider text-[10px] font-bold">Extension Version</span>
+            <span class="text-slate-100 font-semibold text-sm">wXp Ruby v3.5.1 (Stage 3)</span>
+          </div>
+          <div class="sm:col-span-2 bg-orange-950/35 border border-orange-500/30 rounded-xl p-3">
+            <span class="text-orange-400 block uppercase tracking-wider text-[10px] font-bold">Mandatory Rule</span>
+            <span class="text-orange-100 font-semibold text-sm">Use the test copy of the house first, not a client job.</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Checklist Sections Container -->
+    <div id="checklistContainer" class="space-y-6"></div>
+
+    <!-- Dedicated Batch Fix Log for Claude -->
+    <section id="batchFixSection" class="bg-wxp-card border-2 border-orange-500/40 rounded-2xl p-4 sm:p-5 shadow-xl space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="px-2.5 py-0.5 rounded-lg text-xs font-extrabold uppercase tracking-wider bg-orange-500/20 text-orange-300 border border-orange-500/30">
+              Claude Code Input
+            </span>
+          </div>
+          <h2 class="text-lg font-extrabold text-white mt-1">Batch Fix Log for Claude</h2>
+          <p class="text-xs text-slate-300 mt-0.5">
+            Dictate or log mismatches and Ruby Console <code class="text-teal-300 bg-slate-900 px-1.5 py-0.5 rounded">wXp</code> lines here to paste into Claude in one shot.
+          </p>
+        </div>
+        <button id="addFixEntryBtn" type="button" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-400 active:scale-[0.99] text-slate-950 font-extrabold text-xs sm:text-sm shadow-md transition-all min-h-[44px]">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+          </svg>
+          Add Fix Entry
+        </button>
+      </div>
+
+      <div id="fixEntriesContainer" class="space-y-3.5"></div>
+    </section>
+
+  </main>
+
+  <!-- Sticky Bottom Action Bar -->
+  <footer class="fixed bottom-0 inset-x-0 z-30 bg-wxp-bg/95 backdrop-blur-md border-t border-wxp-border">
+    <div class="max-w-3xl mx-auto px-3 sm:px-4 py-2.5 flex items-center gap-2">
+      <button id="copyBatchBtn" type="button" class="flex-1 inline-flex items-center justify-center gap-2 px-3.5 py-3 rounded-xl bg-teal-500 hover:bg-teal-400 active:scale-[0.99] text-slate-950 font-extrabold text-xs sm:text-sm shadow-lg shadow-teal-500/20 transition-all min-h-[48px]">
+        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15.666 3.888A2.25 2.25 0 0013.5 2.25h-3c-1.03 0-1.9.693-2.166 1.638m7.332 0c.055.194.084.4.084.612v0a.75.75 0 01-.75.75H9a.75.75 0 01-.75-.75v0c0-.212.03-.418.084-.612m7.332 0c.646.049 1.288.11 1.927.184 1.1.128 1.907 1.077 1.907 2.185V19.5a2.25 2.25 0 01-2.25 2.25H6.75A2.25 2.25 0 014.5 19.5V6.257c0-1.108.806-2.057 1.907-2.185a48.208 48.208 0 011.927-.184" />
+        </svg>
+        <span>Copy Batch Log for Claude</span>
+      </button>
+
+      <button id="exportBtn" type="button" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 font-bold text-xs sm:text-sm transition-all min-h-[48px]" title="Download TXT & JSON backup">
+        <svg class="w-4 h-4 text-teal-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+        </svg>
+        <span class="hidden sm:inline">Export TXT / JSON</span>
+        <span class="sm:hidden">Export</span>
+      </button>
+
+      <button id="openResetModalBtn" type="button" class="inline-flex items-center justify-center px-3 py-3 rounded-xl bg-slate-900 hover:bg-red-950/60 border border-slate-800 hover:border-red-500/40 text-slate-400 hover:text-red-300 font-semibold text-xs transition-all min-h-[48px]" title="Reset checklist">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
+        </svg>
+      </button>
+    </div>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // 1. CHECKLIST DATA (STAGE 2 & STAGE 3 VERIFICATION)
+    // =========================================================================
+    const CHECKLIST_SECTIONS = [
+      {
+        title: 'Section A. Get ready',
+        badge: 'Setup',
+        items: [
+          { id: 'A1', text: 'Close AutoCAD and any open PDF.' },
+          { id: 'A2', text: 'SketchUp: wXp panel, Tools, Reload. Open Window > Ruby Console. It should say "wXp reloaded" with no red error.' },
+          { id: 'A3', text: 'Take-off tab, press All. Wait for "Done". If the Ruby Console shows a line starting with "wXp", copy it into your notes.' },
+          { id: 'A4', text: 'Open the project\'s cad folder. New files: roof-plan, roof-framing-plan, door-schedule, window-schedule, details (all .pdf).' }
+        ]
+      },
+      {
+        title: 'Section B. Stage 3: schedules',
+        badge: 'Stage 3',
+        items: [
+          { id: 'B1', text: 'door-schedule.pdf: one row per door type (D1, D2...), with width, height, frame, leaf, hinge side and count. Elevations under the table.' },
+          { id: 'B2', text: 'window-schedule.pdf: W1, W2... with head, sill, frame, glass and count. Each elevation stands on a floor line at its sill height.' },
+          { id: 'B3', text: 'floor-plan.pdf: a tag beside each door (circle) and window (hexagon). The marks match the schedules.' },
+          { id: 'B4', text: 'Counts in the schedules match the doors and windows in the model.' }
+        ]
+      },
+      {
+        title: 'Section C. Stage 3: roof',
+        badge: 'Stage 3',
+        items: [
+          { id: 'C1', text: 'roof-plan.pdf: roof outline, ridge and hips, fall arrows with the pitch, gutters, DP (suggested downpipes), walls dashed below, eave dimensions.' },
+          { id: 'C2', text: 'roof-framing-plan.pdf: every truss or rafter, marks T1 / R1 / H1, purlins dashed in one strip, x at each tie-down, spacing dimensions, member schedule.' },
+          { id: 'C3', text: 'Truss count in the schedule matches the take-off.' },
+          { id: 'C4', text: 'North arrow on the floor, footing and roof plans. Check it points the right way (it comes from SketchUp\'s North setting).' }
+        ]
+      },
+      {
+        title: 'Section D. Stage 3: details and sections',
+        badge: 'Stage 3',
+        items: [
+          { id: 'D1', text: 'details.pdf: details 1-2 (wall/eave, floor/footing, from Section A), then stump and footing (2x), stair (first flight), truss.' },
+          { id: 'D2', text: 'Stump detail: pad, stump, stirrup or cap plate, bearer, joist, flooring, NGL and FFL. Sizes match the floor settings.' },
+          { id: 'D3', text: 'Stair detail: risers and goings dimensioned, stringer, treads, handrail height, concrete landing. Numbers match the stair settings.' },
+          { id: 'D4', text: 'Truss detail: span, pitch, eaves, member size, wall plates under the heels.' },
+          { id: 'D5', text: 'section-a.pdf / section-b.pdf: the cut now goes through a window or door where it can. Notes with leaders name the roof, ceiling, wall and floor.' },
+          { id: 'D6', text: 'Floor plan: chain lines A-A and B-B with arrow markers where the sections cut.' },
+          { id: 'D7', text: 'Elevations and sections: a small level triangle on each NGL / FFL / CEILING line.' }
+        ]
+      },
+      {
+        title: 'Section E. Stage 3: AutoCAD',
+        badge: 'AutoCAD',
+        items: [
+          { id: 'E1', text: 'Start AutoCAD first, then Ctrl+O floor-plan.dxf. It opens with no error.' },
+          { id: 'E2', text: 'New sheets: ROOF PLAN, ROOF FRAMING PLAN, DOOR SCHEDULE, WINDOW SCHEDULE, DETAILS.' },
+          { id: 'E3', text: 'New layers: wXp-TAG, wXp-SCHED, wXp-TRUSS, wXp-PURLIN, wXp-SYM.' },
+          { id: 'E4', text: 'Blocks (type INSERT, or BEDIT): wXp_TAG_DOOR, wXp_TAG_WINDOW, wXp_SECMARK, wXp_LEVEL, wXp_NORTH, wXp_TRUSSMARK, wXp_FALL, wXp_TIEDOWN.' }
+        ]
+      },
+      {
+        title: 'Section F. Stage 2: the app (v6.4.0 beta)',
+        badge: 'App v6.4.0',
+        items: [
+          { id: 'F1', text: 'Open the beta app. Open the test project. Check Business and Take-Off load.' },
+          { id: 'F2', text: 'Bind the job folder to Projects > your project name (the same folder SketchUp writes to).' },
+          { id: 'F3', text: 'Press Update from SketchUp on Take-Off. A spinner shows while it reads.' },
+          { id: 'F4', text: 'Changes show first: Added, Updated, Not in model, Removed.' },
+          { id: 'F5', text: 'Type your own quantity on one row, change that part in SketchUp, export, update again. The app asks: keep mine, or take the model\'s.' },
+          { id: 'F6', text: 'Add a row by hand, update again. It stays, marked "Not in model".' },
+          { id: 'F7', text: 'Change a member size in SketchUp. The row follows the new size. The old rate is offered, not copied by itself.' },
+          { id: 'F8', text: 'Toggle By element / By ASMM trade. Both show the same totals.' },
+          { id: 'F9', text: 'Ceiling rows show thickness, sheets and the 600x600 grid.' },
+          { id: 'F10', text: 'Business page: Update from SketchUp works there too.' },
+          { id: 'F11', text: 'Client pack: the pictures from the views folder load by themselves.' },
+          { id: 'F12', text: 'Pick a take-off file from a different model. The app warns and asks before it uses it.' },
+          { id: 'F13', text: 'Page tours run and skip parts you don\'t have.' }
+        ]
+      }
+    ];
+
+    const ALL_STEP_IDS = CHECKLIST_SECTIONS.flatMap(sec => sec.items.map(i => i.id));
+    const STORAGE_KEY = 'wxp_checklist_stage2_3_v1';
+
+    // =========================================================================
+    // 2. STATE MANAGEMENT & LOCALSTORAGE
+    // =========================================================================
+    function getDefaultState() {
+      return {
+        checked: { A1: true }, // A1 pre-checked per initial guide
+        notes: {},
+        fixEntries: [
+          { id: Date.now(), step: 'A3', happened: '', expected: '' }
+        ],
+        filter: 'all',
+        sessionOpen: false
+      };
+    }
+
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return getDefaultState();
+        const parsed = JSON.parse(raw);
+        return {
+          checked: parsed.checked || {},
+          notes: parsed.notes || {},
+          fixEntries: Array.isArray(parsed.fixEntries) && parsed.fixEntries.length
+            ? parsed.fixEntries
+            : [{ id: Date.now(), step: 'A3', happened: '', expected: '' }],
+          filter: parsed.filter || 'all',
+          sessionOpen: Boolean(parsed.sessionOpen)
+        };
+      } catch (err) {
+        console.error('Failed to load checklist state:', err);
+        return getDefaultState();
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (err) {
+        console.error('Failed to save checklist state:', err);
+      }
+    }
+
+    // =========================================================================
+    // 3. TOAST NOTIFICATIONS
+    // =========================================================================
+    let toastTimer = null;
+    function showToast(message, type = 'info') {
+      const toast = document.getElementById('toast');
+      const inner = document.getElementById('toastInner');
+      const icon = document.getElementById('toastIcon');
+      const text = document.getElementById('toastText');
+
+      text.textContent = message;
+
+      if (type === 'error') {
+        inner.className = 'bg-red-950/95 backdrop-blur-md border border-red-500/60 text-red-100 px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-3 text-sm font-medium';
+        icon.innerHTML = `<svg class="w-5 h-5 text-red-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z"/></svg>`;
+      } else if (type === 'mic') {
+        inner.className = 'bg-red-950/95 backdrop-blur-md border border-red-500/70 text-white px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-3 text-sm font-semibold';
+        icon.innerHTML = `<span class="w-3 h-3 rounded-full bg-red-500 animate-ping inline-block"></span>`;
+      } else {
+        inner.className = 'bg-slate-900/95 backdrop-blur-md border border-teal-500/60 text-white px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-3 text-sm font-medium';
+        icon.innerHTML = `<svg class="w-5 h-5 text-teal-400" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>`;
+      }
+
+      toast.classList.remove('opacity-0', '-translate-y-2');
+      toast.classList.add('opacity-100', 'translate-y-0');
+
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('opacity-100', 'translate-y-0');
+        toast.classList.add('opacity-0', '-translate-y-2');
+      }, 3200);
+    }
+
+    // =========================================================================
+    // 4. WEB SPEECH API VOICE-TO-TEXT ENGINE (PERSISTENT UNTIL MANUAL STOP)
+    // =========================================================================
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let recognition = null;
+    let activeVoiceTarget = null; // { type: 'item' | 'fix', id: string|number, field?: 'happened'|'expected', btnEl: HTMLElement, inputEl: HTMLTextAreaElement, previewEl?: HTMLElement, manualStopRequested: boolean, baseText: string, committedText: string, restartTimer: number|null }
+
+    function initSpeechSupportBadge() {
+      const badge = document.getElementById('speechSupportBadge');
+      if (SpeechRecognition) {
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span> Voice Ready`;
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+      } else {
+        badge.innerHTML = `Keyboard Dictation Mode`;
+        badge.className = 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[11px] font-medium bg-slate-800 text-slate-300 border border-slate-700';
+      }
+    }
+
+    function clearRestartTimer(target) {
+      if (target && target.restartTimer) {
+        clearTimeout(target.restartTimer);
+        target.restartTimer = null;
+      }
+    }
+
+    function renderLiveTranscriptBanner(target, interimText = '') {
+      if (!target || !target.previewEl) return;
+      const isActive = activeVoiceTarget === target && !target.manualStopRequested;
+      if (!isActive && !interimText) {
+        target.previewEl.classList.add('hidden');
+        target.previewEl.innerHTML = '';
+        return;
+      }
+      target.previewEl.classList.remove('hidden');
+      const liveSnippet = interimText
+        ? `<span class="text-teal-200 font-medium">${escapeHtml(interimText)}</span>`
+        : `<span class="text-slate-400 italic">Speak naturally — stays open through pauses until you tap Stop...</span>`;
+      target.previewEl.innerHTML = `
+        <div class="flex items-center justify-between gap-2 text-[11px] font-bold uppercase tracking-wider text-red-300 mb-1">
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-red-500 animate-ping"></span>
+            Live Voice Capture (Tap Stop to end)
+          </span>
+        </div>
+        <div class="text-sm sm:text-base text-slate-100 leading-relaxed break-words">${liveSnippet}</div>
+      `;
+    }
+
+    function stopActiveVoice(resetUI = true, statusMessage = '') {
+      const targetToStop = activeVoiceTarget;
+      if (targetToStop) {
+        targetToStop.manualStopRequested = true;
+        clearRestartTimer(targetToStop);
+      }
+      activeVoiceTarget = null;
+
+      if (recognition) {
+        try {
+          recognition.onresult = null;
+          recognition.onerror = null;
+          recognition.onspeechend = null;
+          recognition.onend = null;
+          recognition.stop();
+        } catch (_) {}
+        recognition = null;
+      }
+
+      if (resetUI && targetToStop) {
+        if (targetToStop.btnEl) {
+          setMicButtonState(targetToStop.btnEl, false);
+        }
+        renderLiveTranscriptBanner(targetToStop, '');
+      }
+
+      if (statusMessage) {
+        showToast(statusMessage);
+      }
+    }
+
+    function setMicButtonState(btn, isRecording) {
+      if (!btn) return;
+      if (isRecording) {
+        btn.classList.remove('bg-slate-800', 'hover:bg-slate-700', 'text-teal-300', 'border-slate-700');
+        btn.classList.add('bg-red-600', 'hover:bg-red-500', 'text-white', 'border-red-400', 'mic-recording');
+        btn.setAttribute('aria-pressed', 'true');
+        btn.innerHTML = `
+          <span class="w-2.5 h-2.5 rounded-full bg-white animate-pulse shrink-0"></span>
+          <span>Stop</span>
+        `;
+      } else {
+        btn.classList.remove('bg-red-600', 'hover:bg-red-500', 'text-white', 'border-red-400', 'mic-recording');
+        btn.classList.add('bg-slate-800', 'hover:bg-slate-700', 'text-teal-300', 'border-slate-700');
+        btn.setAttribute('aria-pressed', 'false');
+        btn.innerHTML = `
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z" />
+          </svg>
+          <span>Voice Note</span>
+        `;
+      }
+    }
+
+    function startRecognitionInstance(target) {
+      if (!SpeechRecognition || !target || target.manualStopRequested || activeVoiceTarget !== target) {
+        return;
+      }
+
+      try {
+        const rec = new SpeechRecognition();
+        rec.lang = 'en-AU';
+        rec.interimResults = true;
+        rec.continuous = true;
+        rec.maxAlternatives = 1;
+
+        rec.onresult = (event) => {
+          if (!target || target.manualStopRequested || activeVoiceTarget !== target) return;
+
+          let finalChunk = '';
+          let interimChunk = '';
+
+          for (let i = event.resultIndex; i < event.results.length; i++) {
+            const transcriptPiece = event.results[i][0]?.transcript || '';
+            if (event.results[i].isFinal) {
+              finalChunk += transcriptPiece;
+            } else {
+              interimChunk += transcriptPiece;
+            }
+          }
+
+          if (finalChunk.trim()) {
+            const cleanFinal = finalChunk.trim();
+            target.committedText = target.committedText
+              ? `${target.committedText} ${cleanFinal}`
+              : cleanFinal;
+          }
+
+          if (target.inputEl) {
+            const combinedText = [target.baseText, target.committedText]
+              .filter(Boolean)
+              .join(' ')
+              .trim();
+            target.inputEl.value = combinedText;
+            target.inputEl.dispatchEvent(new Event('input', { bubbles: true }));
+            autoResizeTextarea(target.inputEl, true);
+          }
+
+          renderLiveTranscriptBanner(target, interimChunk.trim());
+        };
+
+        // Ignore brief pause/speech-end signals; restart automatically unless user tapped Stop
+        rec.onspeechend = () => {
+          if (target && !target.manualStopRequested && activeVoiceTarget === target) {
+            try {
+              rec.stop();
+            } catch (_) {}
+          }
+        };
+
+        rec.onerror = (event) => {
+          if (!target || target.manualStopRequested || activeVoiceTarget !== target) return;
+
+          if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+            showToast('Mic permission blocked. Allow microphone access or use your phone keyboard mic.', 'error');
+            stopActiveVoice(true);
+            return;
+          }
+
+          // For transient errors like no-speech, aborted, or network hiccups during pauses, stay armed and restart
+          if (event.error !== 'audio-capture') {
+            renderLiveTranscriptBanner(target, '');
+          } else {
+            showToast('Microphone unavailable — use your phone keyboard mic button to dictate.', 'info');
+            stopActiveVoice(true);
+          }
+        };
+
+        rec.onend = () => {
+          if (recognition === rec) {
+            recognition = null;
+          }
+          if (!target || target.manualStopRequested || activeVoiceTarget !== target) {
+            return;
+          }
+          // Persistent restart loop until manualStopRequested becomes true
+          clearRestartTimer(target);
+          target.restartTimer = setTimeout(() => {
+            if (target && !target.manualStopRequested && activeVoiceTarget === target) {
+              startRecognitionInstance(target);
+            }
+          }, 120);
+        };
+
+        recognition = rec;
+        rec.start();
+      } catch (err) {
+        if (target && !target.manualStopRequested && activeVoiceTarget === target) {
+          clearRestartTimer(target);
+          target.restartTimer = setTimeout(() => {
+            if (target && !target.manualStopRequested && activeVoiceTarget === target) {
+              startRecognitionInstance(target);
+            }
+          }, 300);
+        } else {
+          stopActiveVoice(true);
+          if (target && target.inputEl) target.inputEl.focus();
+          showToast('Could not start mic — use your phone keyboard mic button to dictate.', 'info');
+        }
+      }
+    }
+
+    function toggleVoiceInput(targetSpec) {
+      // If clicking the same button while active, stop manually
+      if (
+        activeVoiceTarget &&
+        !activeVoiceTarget.manualStopRequested &&
+        activeVoiceTarget.type === targetSpec.type &&
+        activeVoiceTarget.id === targetSpec.id &&
+        activeVoiceTarget.field === targetSpec.field
+      ) {
+        stopActiveVoice(true, 'Recording stopped.');
+        return;
+      }
+
+      // Stop any other active recording first
+      stopActiveVoice(true);
+
+      if (targetSpec.inputEl) {
+        targetSpec.inputEl.classList.add('note-box-expanded');
+        autoResizeTextarea(targetSpec.inputEl, true);
+      }
+
+      // Graceful fallback if Web Speech API is unsupported in this browser
+      if (!SpeechRecognition) {
+        if (targetSpec.inputEl) {
+          targetSpec.inputEl.focus();
+        }
+        showToast('Direct mic API unavailable here — tap the mic key on your phone keyboard to dictate!', 'info');
+        return;
+      }
+
+      const initialVal = (targetSpec.inputEl ? targetSpec.inputEl.value : '').trim();
+      const target = {
+        ...targetSpec,
+        manualStopRequested: false,
+        baseText: initialVal,
+        committedText: '',
+        restartTimer: null
+      };
+
+      activeVoiceTarget = target;
+      setMicButtonState(target.btnEl, true);
+      renderLiveTranscriptBanner(target, '');
+      showToast('Recording started — stays on through pauses until you tap Stop.', 'mic');
+      startRecognitionInstance(target);
+    }
+
+    function autoResizeTextarea(el, isExpanded = false) {
+      if (!el) return;
+      const minHeight = isExpanded ? 148 : (el.classList.contains('note-box-expanded') ? 148 : 84);
+      el.style.height = 'auto';
+      el.style.height = Math.max(minHeight, el.scrollHeight + 4) + 'px';
+    }
+
+    // =========================================================================
+    // 5. RENDER CHECKLIST & STATS
+    // =========================================================================
+    function updateStatsAndCounts() {
+      const total = ALL_STEP_IDS.length;
+      let checkedCount = 0;
+      let notesCount = 0;
+
+      ALL_STEP_IDS.forEach(id => {
+        if (state.checked[id]) checkedCount++;
+        if ((state.notes[id] || '').trim().length > 0) notesCount++;
+      });
+
+      const pendingCount = total - checkedCount;
+      const pct = Math.round((checkedCount / total) * 100);
+
+      document.getElementById('progressCount').textContent = `${checkedCount} / ${total}`;
+      document.getElementById('progressPercent').textContent = `${pct}% done`;
+      document.getElementById('progressBar').style.width = `${pct}%`;
+
+      document.getElementById('countAll').textContent = total;
+      document.getElementById('countPending').textContent = pendingCount;
+      document.getElementById('countChecked').textContent = checkedCount;
+      document.getElementById('countNotes').textContent = notesCount;
+
+      // Update active filter pill styling
+      document.querySelectorAll('.filter-pill').forEach(pill => {
+        const isActive = pill.dataset.filter === state.filter;
+        if (isActive) {
+          pill.className = 'filter-pill px-3.5 py-2 rounded-xl text-xs font-extrabold transition-colors min-h-[38px] bg-teal-500 text-slate-950 shadow-sm';
+        } else {
+          pill.className = 'filter-pill px-3.5 py-2 rounded-xl text-xs font-semibold transition-colors min-h-[38px] bg-slate-800/90 text-slate-300 hover:bg-slate-700';
+        }
+      });
+    }
+
+    function itemMatchesFilter(id) {
+      const isChecked = Boolean(state.checked[id]);
+      const hasNote = (state.notes[id] || '').trim().length > 0;
+      if (state.filter === 'pending') return !isChecked;
+      if (state.filter === 'checked') return isChecked;
+      if (state.filter === 'notes') return hasNote;
+      return true;
+    }
+
+    function renderChecklist() {
+      const container = document.getElementById('checklistContainer');
+      container.innerHTML = '';
+
+      let visibleTotal = 0;
+
+      CHECKLIST_SECTIONS.forEach(section => {
+        const filteredItems = section.items.filter(item => itemMatchesFilter(item.id));
+        if (filteredItems.length === 0) return;
+        visibleTotal += filteredItems.length;
+
+        const sectionCheckedCount = section.items.filter(i => state.checked[i.id]).length;
+
+        const sectionEl = document.createElement('section');
+        sectionEl.className = 'space-y-2.5';
+
+        // Section Header
+        const headerEl = document.createElement('div');
+        headerEl.className = 'flex items-center justify-between px-1';
+        headerEl.innerHTML = `
+          <div class="flex items-center gap-2">
+            <h2 class="text-base sm:text-lg font-extrabold text-white tracking-tight">${section.title}</h2>
+            <span class="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-slate-800 text-slate-300 border border-slate-700">
+              ${section.badge}
+            </span>
+          </div>
+          <span class="text-xs font-bold ${sectionCheckedCount === section.items.length ? 'text-emerald-400' : 'text-slate-400'}">
+            ${sectionCheckedCount}/${section.items.length}
+          </span>
+        `;
+        sectionEl.appendChild(headerEl);
+
+        // Cards List
+        const listEl = document.createElement('div');
+        listEl.className = 'space-y-2.5';
+
+        filteredItems.forEach(item => {
+          const isChecked = Boolean(state.checked[item.id]);
+          const noteVal = state.notes[item.id] || '';
+
+          const card = document.createElement('div');
+          card.className = `rounded-2xl border p-3.5 sm:p-4 transition-all ${
+            isChecked
+              ? 'bg-slate-900/65 border-teal-500/35'
+              : 'bg-wxp-card border-wxp-border hover:border-slate-600'
+          }`;
+
+          card.innerHTML = `
+            <div class="flex items-start gap-3">
+              <!-- Large Tap Checkbox -->
+              <label class="relative flex items-center justify-center w-11 h-11 -m-1.5 rounded-xl cursor-pointer shrink-0 select-none">
+                <input type="checkbox" data-check-id="${item.id}" ${isChecked ? 'checked' : ''} class="peer sr-only" />
+                <span class="w-7 h-7 rounded-lg border-2 flex items-center justify-center transition-all ${
+                  isChecked
+                    ? 'bg-teal-500 border-teal-400 text-slate-950 shadow-sm shadow-teal-500/30'
+                    : 'bg-slate-900 border-slate-600 text-transparent peer-focus:ring-2 peer-focus:ring-teal-500'
+                }">
+                  <svg class="w-4 h-4 stroke-[3]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+                  </svg>
+                </span>
+              </label>
+
+              <!-- Step Description & Note Area -->
+              <div class="flex-1 min-w-0">
+                <div class="flex flex-wrap items-start justify-between gap-2">
+                  <p class="text-sm sm:text-[15px] leading-snug ${isChecked ? 'text-slate-400 line-through decoration-slate-600' : 'text-slate-100'}">
+                    <span class="inline-block font-extrabold text-teal-400 mr-1.5 no-underline">${item.id}</span>
+                    <span>${formatEmphasisHtml(item.text)}</span>
+                  </p>
+                </div>
+
+                <!-- Side-by-side / Responsive Expanded Note Dropdown + Big Voice/Stop Button -->
+                <div class="mt-3 space-y-2">
+                  <div class="flex flex-col sm:flex-row items-stretch sm:items-start gap-2.5">
+                    <div class="flex-1 min-w-0 space-y-1.5">
+                      <textarea
+                        rows="3"
+                        data-note-id="${item.id}"
+                        placeholder="Speak or type notes here (stays open through pauses until you tap Stop)..."
+                        class="note-box-mobile ${noteVal.length > 110 ? 'note-box-expanded' : ''} w-full bg-slate-950/90 border border-slate-700/90 focus:border-teal-400 focus:ring-1 focus:ring-teal-400 rounded-xl px-3.5 py-3 text-slate-100 placeholder-slate-500 outline-none resize-none"
+                      >${escapeHtml(noteVal)}</textarea>
+                      <div data-live-preview-item="${item.id}" class="hidden rounded-xl bg-red-950/35 border border-red-500/40 px-3.5 py-2.5"></div>
+                    </div>
+
+                    <div class="flex sm:flex-col items-stretch sm:items-end gap-2 shrink-0">
+                      <button
+                        type="button"
+                        data-mic-item="${item.id}"
+                        aria-pressed="false"
+                        class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-teal-300 font-bold text-xs sm:text-sm transition-all min-h-[46px] min-w-[116px]"
+                      >
+                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z" />
+                        </svg>
+                        <span>Voice Note</span>
+                      </button>
+
+                      <div class="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          data-expand-item="${item.id}"
+                          class="px-2.5 py-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 border border-slate-700 text-slate-300 font-semibold text-xs min-h-[40px]"
+                          title="Expand or compact note box"
+                        >
+                          Expand
+                        </button>
+                        ${
+                          item.id === 'A3'
+                            ? `<button type="button" data-send-to-log="A3" class="px-3 py-2 rounded-xl bg-orange-500/15 hover:bg-orange-500/25 border border-orange-500/40 text-orange-300 font-bold text-xs min-h-[40px]" title="Copy note to Batch Fix Log">+ Fix Log</button>`
+                            : `<button type="button" data-send-to-log="${item.id}" class="px-2.5 py-2 rounded-xl bg-slate-800/80 hover:bg-orange-500/20 border border-slate-700 hover:border-orange-500/40 text-slate-400 hover:text-orange-300 font-semibold text-xs min-h-[40px]" title="Log an issue for ${item.id}">! Bug</button>`
+                        }
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+
+          listEl.appendChild(card);
+        });
+
+        sectionEl.appendChild(listEl);
+        container.appendChild(sectionEl);
+      });
+
+      if (visibleTotal === 0) {
+        container.innerHTML = `
+          <div class="bg-wxp-card border border-wxp-border rounded-2xl p-8 text-center">
+            <p class="text-slate-300 font-semibold text-sm">No checklist items match the "${state.filter}" filter.</p>
+            <button type="button" id="resetFilterEmptyBtn" class="mt-3 px-4 py-2 rounded-xl bg-teal-500 text-slate-950 font-bold text-xs min-h-[40px]">
+              Show All Items
+            </button>
+          </div>
+        `;
+        const btn = document.getElementById('resetFilterEmptyBtn');
+        if (btn) {
+          btn.addEventListener('click', () => {
+            state.filter = 'all';
+            saveState();
+            renderChecklist();
+            updateStatsAndCounts();
+          });
+        }
+      }
+
+      // Bind events inside newly rendered checklist
+      container.querySelectorAll('input[data-check-id]').forEach(cb => {
+        cb.addEventListener('change', (e) => {
+          const id = e.target.dataset.checkId;
+          state.checked[id] = e.target.checked;
+          saveState();
+          updateStatsAndCounts();
+          renderChecklist();
+        });
+      });
+
+      container.querySelectorAll('textarea[data-note-id]').forEach(ta => {
+        autoResizeTextarea(ta);
+        ta.addEventListener('focus', (e) => {
+          e.target.classList.add('note-box-expanded');
+          autoResizeTextarea(e.target, true);
+        });
+        ta.addEventListener('input', (e) => {
+          const id = e.target.dataset.noteId;
+          state.notes[id] = e.target.value;
+          saveState();
+          autoResizeTextarea(e.target);
+          updateStatsAndCounts();
+        });
+      });
+
+      container.querySelectorAll('button[data-expand-item]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.expandItem;
+          const ta = container.querySelector(`textarea[data-note-id="${id}"]`);
+          if (!ta) return;
+          const expanded = ta.classList.toggle('note-box-expanded');
+          btn.textContent = expanded ? 'Compact' : 'Expand';
+          autoResizeTextarea(ta, expanded);
+        });
+      });
+
+      container.querySelectorAll('button[data-mic-item]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.micItem;
+          const inputEl = container.querySelector(`textarea[data-note-id="${id}"]`);
+          const previewEl = container.querySelector(`[data-live-preview-item="${id}"]`);
+          toggleVoiceInput({
+            type: 'item',
+            id,
+            field: 'note',
+            btnEl: btn,
+            inputEl,
+            previewEl
+          });
+        });
+      });
+
+      container.querySelectorAll('button[data-send-to-log]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const stepId = btn.dataset.sendToLog;
+          const existingNote = (state.notes[stepId] || '').trim();
+          state.fixEntries.push({
+            id: Date.now() + Math.floor(Math.random() * 1000),
+            step: stepId,
+            happened: existingNote,
+            expected: ''
+          });
+          saveState();
+          renderFixEntries();
+          document.getElementById('batchFixSection').scrollIntoView({ behavior: 'smooth', block: 'center' });
+          showToast(`Added ${stepId} to Batch Fix Log below.`);
+        });
+      });
+    }
+
+    // =========================================================================
+    // 6. BATCH FIX LOG RENDERING & INTERACTIONS
+    // =========================================================================
+    function buildStepOptions(selectedStep) {
+      const options = [`<option value="General" ${selectedStep === 'General' ? 'selected' : ''}>General / Ruby Console</option>`];
+      ALL_STEP_IDS.forEach(id => {
+        options.push(`<option value="${id}" ${selectedStep === id ? 'selected' : ''}>Step ${id}</option>`);
+      });
+      return options.join('');
+    }
+
+    function renderFixEntries() {
+      const container = document.getElementById('fixEntriesContainer');
+      container.innerHTML = '';
+
+      if (state.fixEntries.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-6 px-4 rounded-xl bg-slate-900/60 border border-dashed border-slate-700">
+            <p class="text-xs text-slate-400">No batch fix entries yet. Tap <strong class="text-orange-300">+ Add Fix Entry</strong> whenever you find a bug.</p>
+          </div>
+        `;
+        return;
+      }
+
+      state.fixEntries.forEach((entry, idx) => {
+        const card = document.createElement('div');
+        card.className = 'bg-slate-900/85 border border-slate-700/90 rounded-2xl p-3.5 sm:p-4 space-y-3';
+
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 flex-1">
+              <span class="text-xs font-extrabold uppercase tracking-wider text-orange-400">Fix #${idx + 1}</span>
+              <select data-fix-step="${entry.id}" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs sm:text-sm font-bold text-teal-300 outline-none focus:border-teal-400 min-h-[42px]">
+                ${buildStepOptions(entry.step)}
+              </select>
+            </div>
+            <button type="button" data-remove-fix="${entry.id}" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-red-950/70 text-slate-400 hover:text-red-300 text-xs font-semibold min-h-[42px]" title="Remove entry">
+              Remove
+            </button>
+          </div>
+
+          <!-- What happened + Mic -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <label class="text-[11px] font-bold uppercase tracking-wider text-slate-400">What happened (or Ruby Console "wXp" line)</label>
+              <button type="button" data-fix-mic="${entry.id}" data-fix-field="happened" aria-pressed="false" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-teal-300 font-bold text-xs min-h-[42px] min-w-[108px] justify-center">
+                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z" />
+                </svg>
+                <span>Voice Note</span>
+              </button>
+            </div>
+            <textarea
+              rows="3"
+              data-fix-input="${entry.id}"
+              data-fix-field="happened"
+              placeholder="Describe what went wrong or paste Ruby Console line..."
+              class="note-box-mobile w-full bg-slate-950 border border-slate-700 focus:border-orange-400 rounded-xl px-3.5 py-3 text-slate-100 placeholder-slate-500 outline-none resize-none"
+            >${escapeHtml(entry.happened)}</textarea>
+            <div data-live-preview-fix="${entry.id}-happened" class="hidden rounded-xl bg-red-950/35 border border-red-500/40 px-3.5 py-2.5"></div>
+          </div>
+
+          <!-- What I expected + Mic -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <label class="text-[11px] font-bold uppercase tracking-wider text-slate-400">What I expected</label>
+              <button type="button" data-fix-mic="${entry.id}" data-fix-field="expected" aria-pressed="false" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-teal-300 font-bold text-xs min-h-[42px] min-w-[108px] justify-center">
+                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z" />
+                </svg>
+                <span>Voice Note</span>
+              </button>
+            </div>
+            <textarea
+              rows="2"
+              data-fix-input="${entry.id}"
+              data-fix-field="expected"
+              placeholder="Expected drawing, count, or app behavior..."
+              class="note-box-mobile w-full bg-slate-950 border border-slate-700 focus:border-teal-400 rounded-xl px-3.5 py-3 text-slate-100 placeholder-slate-500 outline-none resize-none"
+            >${escapeHtml(entry.expected)}</textarea>
+            <div data-live-preview-fix="${entry.id}-expected" class="hidden rounded-xl bg-red-950/35 border border-red-500/40 px-3.5 py-2.5"></div>
+          </div>
+        `;
+
+        container.appendChild(card);
+      });
+
+      // Bind fix entry events
+      container.querySelectorAll('select[data-fix-step]').forEach(sel => {
+        sel.addEventListener('change', (e) => {
+          const id = Number(e.target.dataset.fixStep);
+          const item = state.fixEntries.find(x => x.id === id);
+          if (item) {
+            item.step = e.target.value;
+            saveState();
+          }
+        });
+      });
+
+      container.querySelectorAll('textarea[data-fix-input]').forEach(ta => {
+        autoResizeTextarea(ta);
+        ta.addEventListener('focus', (e) => {
+          e.target.classList.add('note-box-expanded');
+          autoResizeTextarea(e.target, true);
+        });
+        ta.addEventListener('input', (e) => {
+          const id = Number(e.target.dataset.fixInput);
+          const field = e.target.dataset.fixField;
+          const item = state.fixEntries.find(x => x.id === id);
+          if (item) {
+            item[field] = e.target.value;
+            saveState();
+            autoResizeTextarea(e.target);
+          }
+        });
+      });
+
+      container.querySelectorAll('button[data-fix-mic]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = Number(btn.dataset.fixMic);
+          const field = btn.dataset.fixField;
+          const inputEl = container.querySelector(`textarea[data-fix-input="${id}"][data-fix-field="${field}"]`);
+          const previewEl = container.querySelector(`[data-live-preview-fix="${id}-${field}"]`);
+          toggleVoiceInput({
+            type: 'fix',
+            id,
+            field,
+            btnEl: btn,
+            inputEl,
+            previewEl
+          });
+        });
+      });
+
+      container.querySelectorAll('button[data-remove-fix]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = Number(btn.dataset.removeFix);
+          state.fixEntries = state.fixEntries.filter(x => x.id !== id);
+          saveState();
+          renderFixEntries();
+          showToast('Fix entry removed.');
+        });
+      });
+    }
+
+    // =========================================================================
+    // 7. MARKDOWN & FILE EXPORT FOR CLAUDE CODE
+    // =========================================================================
+    function generateClaudeMarkdown() {
+      const checkedCount = ALL_STEP_IDS.filter(id => state.checked[id]).length;
+      const lines = [];
+      lines.push('# wXp Test Results: Stage 2 (App v6.4.0 Beta) & Stage 3 (Ruby v3.5.1)');
+      lines.push(`- **Project:** Test house (Copy)`);
+      lines.push(`- **Tester:** wXp tester | **Date:** 14 December 2026`);
+      lines.push(`- **Progress:** ${checkedCount} / ${ALL_STEP_IDS.length} checks passed`);
+      lines.push('');
+
+      // Batch Fix Log first (highest priority for Claude)
+      const populatedFixes = state.fixEntries.filter(
+        f => (f.happened || '').trim().length > 0 || (f.expected || '').trim().length > 0
+      );
+      lines.push('## Batch Fix Log (Action Items for Claude)');
+      if (populatedFixes.length > 0) {
+        lines.push('| Step | What happened | What I expected |');
+        lines.push('| :--- | :--- | :--- |');
+        populatedFixes.forEach(f => {
+          const h = (f.happened || '-').replace(/\n+/g, ' ').replace(/\|/g, '/');
+          const e = (f.expected || '-').replace(/\n+/g, ' ').replace(/\|/g, '/');
+          lines.push(`| **${f.step}** | ${h} | ${e} |`);
+        });
+      } else {
+        lines.push('_No batch fix entries logged yet._');
+      }
+      lines.push('');
+
+      // Checklist items that have notes or are unchecked/checked summary
+      lines.push('## Step-by-Step Checklist Notes');
+      CHECKLIST_SECTIONS.forEach(sec => {
+        lines.push(`### ${sec.title}`);
+        sec.items.forEach(item => {
+          const mark = state.checked[item.id] ? '[x]' : '[ ]';
+          const note = (state.notes[item.id] || '').trim();
+          lines.push(`- ${mark} **${item.id}**: ${item.text}`);
+          if (note) {
+            lines.push(`  - **Note:** ${note.replace(/\n+/g, ' ')}`);
+          }
+        });
+        lines.push('');
+      });
+
+      return lines.join('\n');
+    }
+
+    function copyTextFallback(text) {
+      const temp = document.createElement('textarea');
+      temp.value = text;
+      temp.setAttribute('readonly', '');
+      temp.style.position = 'fixed';
+      temp.style.top = '-9999px';
+      document.body.appendChild(temp);
+      temp.select();
+      temp.setSelectionRange(0, 99999);
+      let ok = false;
+      try {
+        ok = document.execCommand('copy');
+      } catch (_) {
+        ok = false;
+      }
+      document.body.removeChild(temp);
+      return ok;
+    }
+
+    function handleCopyBatchLog() {
+      const md = generateClaudeMarkdown();
+      const copied = copyTextFallback(md);
+      if (copied) {
+        showToast('Batch Log copied! Ready to paste straight into Claude.');
+      } else if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(md)
+          .then(() => showToast('Batch Log copied! Ready to paste straight into Claude.'))
+          .catch(() => showToast('Could not auto-copy. Use Export to download the file.', 'error'));
+      } else {
+        showToast('Use Export to download your test log.', 'info');
+      }
+    }
+
+    function handleExportFiles() {
+      const md = generateClaudeMarkdown();
+      const timestamp = new Date().toISOString().slice(0, 10);
+
+      // Download Markdown/TXT report
+      const mdBlob = new Blob([md], { type: 'text/plain;charset=utf-8' });
+      const mdUrl = URL.createObjectURL(mdBlob);
+      const a = document.createElement('a');
+      a.href = mdUrl;
+      a.download = `wXp-Test-Log-${timestamp}.txt`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(mdUrl);
+
+      showToast('Exported wXp-Test-Log.txt for Claude!');
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // Highlights key wXp commands, filenames, markers, layers/blocks, and app states in bold
+    function formatEmphasisHtml(rawText) {
+      let html = escapeHtml(rawText);
+
+      const boldPhrases = [
+        'TEST-GUIDE stage 2\\+3\\.pdf',
+        'wXp panel',
+        'Ruby Console',
+        '&quot;wXp reloaded&quot;',
+        '&quot;Done&quot;',
+        '&quot;wXp&quot;',
+        'roof-plan',
+        'roof-framing-plan',
+        'door-schedule',
+        'window-schedule',
+        'details',
+        'floor-plan\\.pdf',
+        'section-a\\.pdf',
+        'section-b\\.pdf',
+        'floor-plan\\.dxf',
+        '\\.pdf',
+        'ROOF PLAN',
+        'ROOF FRAMING PLAN',
+        'DOOR SCHEDULE',
+        'WINDOW SCHEDULE',
+        'DETAILS',
+        'wXp-TAG',
+        'wXp-SCHED',
+        'wXp-TRUSS',
+        'wXp-PURLIN',
+        'wXp-SYM',
+        'wXp_TAG_DOOR',
+        'wXp_TAG_WINDOW',
+        'wXp_SECMARK',
+        'wXp_LEVEL',
+        'wXp_NORTH',
+        'wXp_TRUSSMARK',
+        'wXp_FALL',
+        'wXp_TIEDOWN',
+        'v6\\.4\\.0 beta',
+        'Update from SketchUp',
+        'Not in model',
+        'By element',
+        'By ASMM trade',
+        '600x600',
+        'A-A',
+        'B-B',
+        'CEILING',
+        'Added',
+        'Updated',
+        'Removed',
+        'INSERT',
+        'BEDIT',
+        'Ctrl\\+O',
+        'Reload',
+        'Take-off',
+        'Business',
+        'Client pack',
+        'Page tours',
+        'cad',
+        'NGL',
+        'FFL',
+        'DP',
+        'wXp'
+      ];
+
+      const phraseRegex = new RegExp(`(?<![A-Za-z0-9_\\-])(${boldPhrases.join('|')})(?![A-Za-z0-9_\\-])`, 'g');
+      html = html.replace(phraseRegex, '<strong class="font-bold text-white">$1</strong>');
+
+      // Bold standalone architectural/framing marks such as D1, D2, W1, W2, T1, R1, H1
+      html = html.replace(/(?<![A-Za-z0-9_])([DWT RH][1-9])(?![A-Za-z0-9_])/g, '<strong class="font-bold text-teal-200">$1</strong>');
+
+      // Bold standalone All when referring to the Take-off All button
+      html = html.replace(/\b(All)\b/g, '<strong class="font-bold text-white">$1</strong>');
+
+      return html;
+    }
+
+    // =========================================================================
+    // 8. INITIALIZATION & GLOBAL EVENT WIRING
+    // =========================================================================
+    document.addEventListener('DOMContentLoaded', () => {
+      initSpeechSupportBadge();
+
+      // Session Details Collapse Toggle
+      const toggleSessionBtn = document.getElementById('toggleSessionBtn');
+      const sessionBody = document.getElementById('sessionDetailsBody');
+      const sessionChevron = document.getElementById('sessionChevron');
+
+      function applySessionOpenState() {
+        if (state.sessionOpen) {
+          sessionBody.classList.remove('hidden');
+          sessionChevron.classList.add('rotate-180');
+          toggleSessionBtn.setAttribute('aria-expanded', 'true');
+        } else {
+          sessionBody.classList.add('hidden');
+          sessionChevron.classList.remove('rotate-180');
+          toggleSessionBtn.setAttribute('aria-expanded', 'false');
+        }
+      }
+      applySessionOpenState();
+
+      toggleSessionBtn.addEventListener('click', () => {
+        state.sessionOpen = !state.sessionOpen;
+        saveState();
+        applySessionOpenState();
+      });
+
+      // Filter Pills
+      document.querySelectorAll('.filter-pill').forEach(pill => {
+        pill.addEventListener('click', () => {
+          state.filter = pill.dataset.filter;
+          saveState();
+          renderChecklist();
+          updateStatsAndCounts();
+        });
+      });
+
+      // Add Fix Entry Button
+      document.getElementById('addFixEntryBtn').addEventListener('click', () => {
+        state.fixEntries.push({
+          id: Date.now() + Math.floor(Math.random() * 1000),
+          step: 'General',
+          happened: '',
+          expected: ''
+        });
+        saveState();
+        renderFixEntries();
+      });
+
+      // Bottom Action Bar Buttons
+      document.getElementById('copyBatchBtn').addEventListener('click', handleCopyBatchLog);
+      document.getElementById('exportBtn').addEventListener('click', handleExportFiles);
+
+      // Reset Confirmation Modal
+      const resetModal = document.getElementById('resetModal');
+      document.getElementById('openResetModalBtn').addEventListener('click', () => {
+        resetModal.classList.remove('hidden');
+        resetModal.classList.add('flex');
+      });
+      document.getElementById('cancelResetBtn').addEventListener('click', () => {
+        resetModal.classList.add('hidden');
+        resetModal.classList.remove('flex');
+      });
+      document.getElementById('confirmResetBtn').addEventListener('click', () => {
+        stopActiveVoice(true);
+        state = getDefaultState();
+        saveState();
+        applySessionOpenState();
+        renderChecklist();
+        renderFixEntries();
+        updateStatsAndCounts();
+        resetModal.classList.add('hidden');
+        resetModal.classList.remove('flex');
+        showToast('Checklist reset to default.');
+      });
+
+      // Initial render
+      renderChecklist();
+      renderFixEntries();
+      updateStatsAndCounts();
+    });
+  </script>
+</body>
+</html>
