@@ -7,18 +7,12 @@
   <link rel="apple-touch-icon" href="icons/icon-192.png" />
   <meta name="theme-color" content="#0e1b33" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>DELTA BLADE — Field Notes, Claude Prompt & Fix JSON App</title>
+  <title>DELTA BLADE</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <!-- Optional PDF.js for extracting text from Claude fix PDFs in-browser -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script>
-    if (window.pdfjsLib && window.pdfjsLib.GlobalWorkerOptions) {
-      window.pdfjsLib.GlobalWorkerOptions.workerSrc =
-        'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-    }
     tailwind.config = {
       darkMode: 'class',
       theme: {
@@ -115,7 +109,7 @@
         <h3 class="text-lg font-bold text-white">Reset DELTA BLADE Data?</h3>
       </div>
       <p class="text-sm text-slate-300 leading-relaxed mb-6">
-        This clears local checks, notes, and fix tasks on this device. Export JSON first if you want a backup.
+        This clears this round, all past rounds, notes and fixes on this device. Press Backup first if you want to keep them.
       </p>
       <div class="flex items-center justify-end gap-3">
         <button id="cancelResetBtn" type="button" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-sm min-h-[44px]">
@@ -138,14 +132,14 @@
               DELTA BLADE
             </span>
             <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-teal-500/15 text-teal-300 border border-teal-500/30">
-              Standalone Field App
+              v2.0
             </span>
             <span id="speechSupportBadge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-800 text-slate-300 border border-slate-700">
               Checking Mic...
             </span>
           </div>
           <h1 class="text-lg sm:text-xl font-extrabold text-white tracking-tight leading-snug">
-            DELTA BLADE — Notes, Claude Loop &amp; Fix JSON
+            <span id="roundTitle"></span>
           </h1>
         </div>
         <div class="text-right shrink-0">
@@ -160,16 +154,16 @@
       </div>
 
       <!-- Mode Tabs + Filter Pills -->
-      <div class="flex items-center justify-between gap-2 mt-3 overflow-x-auto no-scrollbar pb-0.5">
+      <div class="flex flex-wrap items-center justify-between gap-2 mt-3">
         <div class="flex items-center gap-1.5 shrink-0" role="tablist" aria-label="App views">
           <button type="button" data-view="field" class="view-tab px-3.5 py-2 rounded-xl text-xs font-extrabold transition-colors min-h-[38px] bg-teal-500 text-slate-950">
-            Field Notes
+            Test
           </button>
           <button type="button" data-view="fixes" class="view-tab px-3.5 py-2 rounded-xl text-xs font-semibold transition-colors min-h-[38px] bg-slate-800 text-slate-300 hover:bg-slate-700">
             Fix Queue (<span id="fixQueueBadge">0</span>)
           </button>
-          <button type="button" data-view="pdf2json" class="view-tab px-3.5 py-2 rounded-xl text-xs font-semibold transition-colors min-h-[38px] bg-slate-800 text-slate-300 hover:bg-slate-700">
-            PDF → JSON
+          <button type="button" data-view="round" class="view-tab px-3.5 py-2 rounded-xl text-xs font-semibold transition-colors min-h-[38px] bg-slate-800 text-slate-300 hover:bg-slate-700">
+            Load / Send
           </button>
         </div>
 
@@ -191,45 +185,14 @@
   <!-- Main Content -->
   <main class="max-w-3xl mx-auto px-4 pt-4 space-y-5">
 
-    <!-- Loop Guide Banner -->
-    <section class="bg-blade-card border border-blade-border rounded-2xl p-3.5 sm:p-4 shadow-lg">
-      <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-        <span class="text-xs font-extrabold uppercase tracking-wider text-orange-400">
-          Delta Blade Workflow Loop
-        </span>
-        <button id="toggleSessionBtn" type="button" class="text-xs font-bold text-teal-300 hover:text-teal-200 underline underline-offset-2 min-h-[32px]">
-          Session Info
-        </button>
-      </div>
+    <section class="bg-blade-card border border-blade-border rounded-2xl p-3.5 shadow-lg">
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
-        <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-2.5">
-          <div class="font-extrabold text-teal-300">1. Record &amp; Export</div>
-          <div class="text-slate-400 mt-0.5">Voice notes on phone → Export JSON</div>
-        </div>
-        <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-2.5">
-          <div class="font-extrabold text-orange-300">2. Prompt Polish</div>
-          <div class="text-slate-400 mt-0.5">Send JSON to chat → Get Claude prompt</div>
-        </div>
-        <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-2.5">
-          <div class="font-extrabold text-amber-300">3. Claude Fix PDF</div>
-          <div class="text-slate-400 mt-0.5">Claude sends fix PDF → Convert to JSON</div>
-        </div>
-        <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-2.5">
-          <div class="font-extrabold text-emerald-300">4. Work Fixes</div>
-          <div class="text-slate-400 mt-0.5">Load JSON into Blade → Verify &amp; clear</div>
-        </div>
+        <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-2.5"><div class="font-extrabold text-teal-300">1. Load</div><div class="text-slate-400 mt-0.5">Load the test pack. Read the PDF.</div></div>
+        <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-2.5"><div class="font-extrabold text-orange-300">2. Test</div><div class="text-slate-400 mt-0.5">Tick what passes. Note what fails.</div></div>
+        <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-2.5"><div class="font-extrabold text-amber-300">3. Gemini</div><div class="text-slate-400 mt-0.5">Copy for Gemini. It writes the prompt.</div></div>
+        <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-2.5"><div class="font-extrabold text-emerald-300">4. Claude</div><div class="text-slate-400 mt-0.5">Paste the prompt. Get the next pack.</div></div>
       </div>
-
-      <div id="sessionDetailsBody" class="hidden mt-3 pt-3 border-t border-blade-border/70 grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-        <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-2.5">
-          <span class="text-slate-400 block text-[10px] font-bold uppercase">Rule</span>
-          <span class="text-orange-200 font-semibold">Use test copy of the house first, not a client job.</span>
-        </div>
-        <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-2.5">
-          <span class="text-slate-400 block text-[10px] font-bold uppercase">Versions</span>
-          <span class="text-slate-200 font-semibold">wXp v6.4.0 Beta · Ruby v3.5.1</span>
-        </div>
-      </div>
+      <p id="packInfo" class="mt-2.5 text-xs text-orange-200"></p>
     </section>
 
     <!-- VIEW 1: FIELD NOTES CHECKLIST -->
@@ -245,9 +208,9 @@
             <span class="px-2.5 py-0.5 rounded-lg text-[11px] font-extrabold uppercase tracking-wider bg-orange-500/20 text-orange-300 border border-orange-500/30">
               Actionable Fix Tasks
             </span>
-            <h2 class="text-lg font-extrabold text-white mt-1">Fix Queue (Work on Fixes from JSON)</h2>
+            <h2 class="text-lg font-extrabold text-white mt-1">Fix Queue</h2>
             <p class="text-xs text-slate-300 mt-0.5">
-              Import fix JSON generated from Claude's PDF or add field bugs directly. Mark each fix as <strong>Open / Testing / Fixed</strong>.
+              Anything you find that is not on the test list goes here. Mark each fix as <strong>Open / Testing / Fixed</strong>.
             </p>
           </div>
           <div class="flex items-center gap-2">
@@ -261,64 +224,25 @@
       </section>
     </div>
 
-    <!-- VIEW 3: CLAUDE FIX PDF -> JSON CONVERTER -->
-    <div id="view-pdf2json" class="hidden space-y-4">
-      <section class="bg-blade-card border-2 border-teal-500/40 rounded-2xl p-4 sm:p-5 shadow-xl space-y-4">
-        <div>
-          <span class="px-2.5 py-0.5 rounded-lg text-[11px] font-extrabold uppercase tracking-wider bg-teal-500/20 text-teal-300 border border-teal-500/30">
-            Claude PDF → Fix JSON
-          </span>
-          <h2 class="text-lg font-extrabold text-white mt-1">Turn Claude's Fix PDF into JSON</h2>
-          <p class="text-xs text-slate-300 mt-0.5">
-            Upload Claude's fix <strong>.pdf</strong> (or paste text from the PDF below) to parse fix items into structured JSON, download the <strong>.json</strong> file, or load them straight into your <strong>Fix Queue</strong>.
-          </p>
+    <div id="view-round" class="hidden space-y-4">
+      <section class="bg-blade-card border-2 border-teal-500/40 rounded-2xl p-4 space-y-3">
+        <h2 class="text-lg font-extrabold text-white">Load a test pack</h2>
+        <p class="text-xs text-slate-300">Choose the .json file, or paste the text and press Load text. Your current results are kept under Past rounds.</p>
+        <button id="pickPackBtn" type="button" class="px-4 py-3 rounded-xl font-extrabold text-xs sm:text-sm min-h-[46px] bg-teal-500 text-slate-950">Choose .json file</button>
+        <textarea id="packTextArea" rows="4" placeholder="Or paste the pack text from Gemini or Claude here..." class="note-box-mobile w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-3 text-slate-100 outline-none resize-y"></textarea>
+        <button id="loadPackTextBtn" type="button" class="px-4 py-3 rounded-xl font-extrabold text-xs sm:text-sm min-h-[46px] bg-slate-800 border border-slate-700 text-orange-300">Load text</button>
+      </section>
+      <section class="bg-blade-card border-2 border-orange-500/40 rounded-2xl p-4 space-y-3">
+        <h2 class="text-lg font-extrabold text-white">Send</h2>
+        <div class="flex flex-wrap gap-2.5">
+          <button id="copyMakePackBtn" type="button" class="px-4 py-3 rounded-xl font-extrabold text-xs sm:text-sm min-h-[46px] bg-slate-800 border border-slate-700 text-teal-300">Copy "make a pack" request for Gemini</button>
+          <button id="checkUpdateBtn" type="button" class="px-4 py-3 rounded-xl font-extrabold text-xs sm:text-sm min-h-[46px] bg-slate-800 border border-slate-700 text-slate-200">Update the app</button>
         </div>
-
-        <div class="flex flex-wrap items-center gap-2.5">
-          <button id="pickPdfBtn" type="button" class="inline-flex items-center gap-2 px-4 py-3 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-extrabold text-xs sm:text-sm min-h-[46px]">
-            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
-            </svg>
-            <span>Select Fix PDF</span>
-          </button>
-          <input id="fixPdfInput" type="file" accept=".pdf,application/pdf" class="hidden" />
-
-          <button id="parsePdfTextBtn" type="button" class="inline-flex items-center gap-2 px-4 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-orange-300 font-extrabold text-xs sm:text-sm min-h-[46px]">
-            <span>Convert Text → JSON</span>
-          </button>
-
-          <button id="loadParsedToQueueBtn" type="button" class="inline-flex items-center gap-2 px-4 py-3 rounded-xl bg-orange-500 hover:bg-orange-400 text-slate-950 font-extrabold text-xs sm:text-sm min-h-[46px]">
-            <span>Load Fixes into Queue</span>
-          </button>
-
-          <button id="downloadParsedJsonBtn" type="button" class="inline-flex items-center gap-2 px-4 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-teal-300 font-bold text-xs sm:text-sm min-h-[46px]">
-            <span>Download Fix JSON</span>
-          </button>
-        </div>
-
-        <div class="space-y-1.5">
-          <label class="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-            Extracted / Pasted Fix PDF Text
-          </label>
-          <textarea
-            id="pdfRawTextArea"
-            rows="5"
-            placeholder="Select a fix PDF above, or paste lines from Claude's fix PDF (e.g., 'Fix 1 (A3): Ruby console wXp line...' or 'B2 - window schedule sill line...')."
-            class="note-box-mobile w-full bg-slate-950 border border-slate-700 focus:border-teal-400 rounded-xl px-3.5 py-3 text-slate-100 placeholder-slate-500 outline-none resize-y"
-          ></textarea>
-        </div>
-
-        <div class="space-y-1.5">
-          <div class="flex items-center justify-between gap-2">
-            <label class="text-[11px] font-bold uppercase tracking-wider text-teal-300">
-              Generated Fix JSON Output
-            </label>
-            <button id="copyParsedJsonBtn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200">
-              Copy JSON
-            </button>
-          </div>
-          <pre id="parsedJsonPreview" class="bg-slate-950 border border-slate-800 rounded-xl p-3.5 text-xs text-teal-200 overflow-x-auto max-h-72 leading-relaxed">[]</pre>
-        </div>
+        <pre id="reportPreview" class="bg-slate-950 border border-slate-800 rounded-xl p-3.5 text-xs text-teal-200 whitespace-pre-wrap max-h-72 overflow-y-auto"></pre>
+      </section>
+      <section class="bg-blade-card border border-blade-border rounded-2xl p-4 space-y-2">
+        <h2 class="text-base font-extrabold text-white">Past rounds</h2>
+        <div id="historyContainer" class="space-y-2"></div>
       </section>
     </div>
 
@@ -328,15 +252,15 @@
   <footer class="fixed bottom-0 inset-x-0 z-30 bg-blade-bg/95 backdrop-blur-md border-t border-blade-border">
     <div class="max-w-3xl mx-auto px-3 sm:px-4 py-2.5 flex items-center gap-2">
       <button id="copyPromptPackBtn" type="button" class="flex-1 inline-flex items-center justify-center gap-2 px-3.5 py-3 rounded-xl bg-teal-500 hover:bg-teal-400 active:scale-[0.99] text-slate-950 font-extrabold text-xs sm:text-sm shadow-lg shadow-teal-500/20 transition-all min-h-[48px]">
-        <span>Copy Notes + Prompt</span>
+        <span>Copy for Gemini</span>
       </button>
 
       <button id="exportJsonBtn" type="button" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-teal-300 font-bold text-xs sm:text-sm transition-all min-h-[48px]">
-        <span>Export JSON</span>
+        <span>Backup</span>
       </button>
 
       <button id="importJsonBtn" type="button" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-orange-300 font-bold text-xs sm:text-sm transition-all min-h-[48px]">
-        <span>Import JSON</span>
+        <span>Load</span>
       </button>
       <input id="importJsonInput" type="file" accept=".json,application/json" class="hidden" />
 
@@ -352,7 +276,7 @@
     // =========================================================================
     // 1. CHECKLIST DATA (STAGE 2 & STAGE 3 VERIFICATION)
     // =========================================================================
-    const CHECKLIST_SECTIONS = [
+    const BUILT_IN_SECTIONS = [
       {
         title: 'Section A. Get ready',
         badge: 'Setup',
@@ -427,49 +351,77 @@
       }
     ];
 
-    const ALL_STEP_IDS = CHECKLIST_SECTIONS.flatMap(sec => sec.items.map(i => i.id));
+    const BUILT_IN_PACK = {
+      round: 'STAGE-2-3',
+      title: 'Stage 2 + 3 test',
+      versions: 'wXp v6.4.0 beta, extension 3.5.1',
+      rule: 'Use the test copy of the house, not a client job.',
+      sections: BUILT_IN_SECTIONS
+    };
     const STORAGE_KEY = 'delta_blade_wxp_v1';
+    const TYPES = { bug: 'Bug', fix: 'Fix', improve: 'Improvement' };
+    let CHECKLIST_SECTIONS = [];
+    let ALL_STEP_IDS = [];
 
-    // =========================================================================
-    // 2. INDEPENDENT LOCAL STATE
-    // =========================================================================
+    function blankResults() {
+      return { checked: {}, notes: {}, types: {}, fixEntries: [] };
+    }
+
     function getDefaultState() {
+      return { view: 'field', filter: 'all', pack: BUILT_IN_PACK, history: [], ...blankResults() };
+    }
+
+    // Accepts a pack object from Claude or Gemini and returns a safe copy, or null.
+    function cleanPack(raw) {
+      if (!raw || typeof raw !== 'object') return null;
+      const list = Array.isArray(raw.sections) ? raw.sections
+        : Array.isArray(raw.folders) ? raw.folders
+        : Array.isArray(raw.items) ? [{ title: raw.title || 'Tests', items: raw.items }] : null;
+      if (!list) return null;
+      const used = new Set();
+      const sections = list.map((sec, i) => ({
+        title: String((sec && (sec.title || sec.name)) || 'Folder ' + (i + 1)),
+        badge: String((sec && sec.badge) || ''),
+        items: ((sec && (sec.items || sec.tests)) || []).map((item, j) => {
+          const text = String(typeof item === 'string' ? item : (item && (item.text || item.question)) || '').trim();
+          let id = String((item && item.id) || (i + 1) + '.' + (j + 1)).replace(/[^A-Za-z0-9_.-]/g, '') || 'T';
+          while (used.has(id)) id += '_';
+          used.add(id);
+          return { id, text };
+        }).filter(item => item.text)
+      })).filter(sec => sec.items.length);
+      if (!sections.length) return null;
       return {
-        view: 'field', // 'field' | 'fixes' | 'pdf2json'
-        filter: 'all', // 'all' | 'pending' | 'notes'
-        sessionOpen: false,
-        checked: { A1: true },
-        notes: {},
-        fixEntries: [
-          { id: Date.now(), step: 'A3', status: 'open', happened: '', expected: '' }
-        ],
-        parsedFixesJson: []
+        round: String(raw.round || raw.title || 'ROUND-' + new Date().toISOString().slice(0, 16)),
+        title: String(raw.title || raw.round || 'Test round'),
+        versions: String(raw.versions || ''),
+        rule: String(raw.rule || ''),
+        sections
       };
     }
 
+    function usePack(pack) {
+      CHECKLIST_SECTIONS = pack.sections;
+      ALL_STEP_IDS = CHECKLIST_SECTIONS.flatMap(sec => sec.items.map(i => i.id));
+    }
+
     let state = loadState();
+    usePack(state.pack);
 
     function loadState() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return getDefaultState();
-        const parsed = JSON.parse(raw);
+        const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+        if (!parsed) return getDefaultState();
         return {
-          view: parsed.view || 'field',
+          view: ['field', 'fixes', 'round'].includes(parsed.view) ? parsed.view : 'field',
           filter: parsed.filter || 'all',
-          sessionOpen: Boolean(parsed.sessionOpen),
+          pack: cleanPack(parsed.pack) || BUILT_IN_PACK,
+          history: Array.isArray(parsed.history) ? parsed.history : [],
           checked: parsed.checked || {},
           notes: parsed.notes || {},
-          fixEntries: Array.isArray(parsed.fixEntries)
-            ? parsed.fixEntries.map((f, idx) => ({
-                id: f.id || (Date.now() + idx),
-                step: f.step || 'General',
-                status: f.status || 'open',
-                happened: f.happened || '',
-                expected: f.expected || ''
-              }))
-            : [{ id: Date.now(), step: 'A3', status: 'open', happened: '', expected: '' }],
-          parsedFixesJson: Array.isArray(parsed.parsedFixesJson) ? parsed.parsedFixesJson : []
+          types: parsed.types || {},
+          fixEntries: (Array.isArray(parsed.fixEntries) ? parsed.fixEntries : [])
+            .filter(f => (f.happened || '').trim() || (f.expected || '').trim())
         };
       } catch (err) {
         console.error('Failed to load DELTA BLADE state:', err);
@@ -482,7 +434,58 @@
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       } catch (err) {
         console.error('Failed to save DELTA BLADE state:', err);
+        showToast('Phone storage is full. Press Backup now.', 'error');
       }
+    }
+
+    // Files the current round, then opens another one (with its old results if it has been used before).
+    function switchPack(pack) {
+      stopActiveVoice(true);
+      if (pack.round === state.pack.round) {
+        state.pack = pack;
+      } else {
+        const earlier = state.history.find(h => h.pack.round === pack.round);
+        state.history = state.history.filter(h => h.pack.round !== pack.round);
+        state.history.unshift({
+          pack: state.pack, checked: state.checked, notes: state.notes,
+          types: state.types, fixEntries: state.fixEntries
+        });
+        const results = earlier || blankResults();
+        state.pack = pack;
+        state.checked = results.checked;
+        state.notes = results.notes;
+        state.types = results.types;
+        state.fixEntries = results.fixEntries;
+      }
+      usePack(pack);
+      state.view = 'field';
+      state.filter = 'all';
+      saveState();
+      refreshAll();
+    }
+
+    function refreshAll() {
+      document.getElementById('roundTitle').textContent = state.pack.title;
+      document.getElementById('packInfo').textContent =
+        [state.pack.versions, state.pack.rule].filter(Boolean).join(' · ');
+      applyActiveView();
+      renderChecklist();
+      renderFixEntries();
+      renderHistory();
+      updateStatsAndCounts();
+    }
+
+    function renderHistory() {
+      const box = document.getElementById('historyContainer');
+      box.innerHTML = state.history.length ? '' : '<p class="text-xs text-slate-400">None yet.</p>';
+      state.history.forEach(h => {
+        const row = document.createElement('button');
+        row.type = 'button';
+        row.className = 'w-full text-left rounded-xl bg-slate-900 border border-slate-700 px-3.5 py-3 text-sm text-slate-200 min-h-[46px]';
+        row.textContent = 'Reopen: ' + h.pack.title;
+        row.addEventListener('click', () => switchPack(h.pack));
+        box.appendChild(row);
+      });
     }
 
     // =========================================================================
@@ -738,12 +741,12 @@
       let notesCount = 0;
       ALL_STEP_IDS.forEach(id => {
         if (state.checked[id]) checkedCount++;
-        if ((state.notes[id] || '').trim().length > 0) notesCount++;
+        if (hasFinding(id)) notesCount++;
       });
 
-      const pct = Math.round((checkedCount / total) * 100);
+      const pct = total ? Math.round((checkedCount / total) * 100) : 0;
       document.getElementById('progressCount').textContent = `${checkedCount} / ${total}`;
-      document.getElementById('progressPercent').textContent = `${pct}% verified`;
+      document.getElementById('progressPercent').textContent = `${pct}% passed`;
       document.getElementById('progressBar').style.width = `${pct}%`;
 
       document.getElementById('countAll').textContent = total;
@@ -752,6 +755,7 @@
 
       const openFixes = state.fixEntries.filter(f => (f.status || 'open') !== 'fixed').length;
       document.getElementById('fixQueueBadge').textContent = openFixes;
+      document.getElementById('reportPreview').textContent = buildReport();
 
       document.querySelectorAll('.filter-pill').forEach(pill => {
         const active = pill.dataset.filter === state.filter;
@@ -771,13 +775,17 @@
 
       document.getElementById('view-field').classList.toggle('hidden', state.view !== 'field');
       document.getElementById('view-fixes').classList.toggle('hidden', state.view !== 'fixes');
-      document.getElementById('view-pdf2json').classList.toggle('hidden', state.view !== 'pdf2json');
+      document.getElementById('view-round').classList.toggle('hidden', state.view !== 'round');
       document.getElementById('fieldFilterGroup').classList.toggle('hidden', state.view !== 'field');
+    }
+
+    function hasFinding(id) {
+      return Boolean(state.types[id] || (state.notes[id] || '').trim());
     }
 
     function itemMatchesFilter(id) {
       if (state.filter === 'pending') return !state.checked[id];
-      if (state.filter === 'notes') return (state.notes[id] || '').trim().length > 0;
+      if (state.filter === 'notes') return hasFinding(id);
       return true;
     }
 
@@ -796,8 +804,8 @@
         secEl.innerHTML = `
           <div class="flex items-center justify-between px-1">
             <div class="flex items-center gap-2">
-              <h2 class="text-base sm:text-lg font-extrabold text-white">${section.title}</h2>
-              <span class="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase bg-slate-800 text-slate-300 border border-slate-700">${section.badge}</span>
+              <h2 class="text-base sm:text-lg font-extrabold text-white">${escapeHtml(section.title)}</h2>
+              <span class="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase bg-slate-800 text-slate-300 border border-slate-700">${escapeHtml(section.badge || section.items.length + ' tests')}</span>
             </div>
           </div>
         `;
@@ -832,6 +840,10 @@
                   <span>${formatEmphasisHtml(item.text)}</span>
                 </p>
 
+                <div class="mt-2.5 flex flex-wrap gap-1.5">
+                  ${Object.entries(TYPES).map(([key, label]) => `<button type="button" data-type-item="${item.id}" data-type="${key}" class="px-3 py-2 rounded-xl border text-xs font-bold min-h-[40px] ${state.types[item.id] === key ? 'bg-orange-500 border-orange-400 text-slate-950' : 'bg-slate-900 border-slate-700 text-slate-300'}">${label}</button>`).join('')}
+                </div>
+
                 <div class="mt-3 flex flex-col sm:flex-row items-stretch sm:items-start gap-2.5">
                   <div class="flex-1 min-w-0 space-y-1.5">
                     <textarea
@@ -853,7 +865,7 @@
 
                     <div class="flex items-center gap-1.5">
                       <button type="button" data-expand-item="${item.id}" class="px-2.5 py-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 border border-slate-700 text-slate-300 font-semibold text-xs min-h-[40px]">Expand</button>
-                      <button type="button" data-send-to-log="${item.id}" class="px-2.5 py-2 rounded-xl bg-orange-500/15 hover:bg-orange-500/25 border border-orange-500/40 text-orange-300 font-bold text-xs min-h-[40px]">+ Fix</button>
+                      <button type="button" data-send-to-log="${item.id}" class="px-2.5 py-2 rounded-xl bg-orange-500/15 hover:bg-orange-500/25 border border-orange-500/40 text-orange-300 font-bold text-xs min-h-[40px]">+ Queue</button>
                     </div>
                   </div>
                 </div>
@@ -874,6 +886,18 @@
       container.querySelectorAll('input[data-check-id]').forEach(cb => {
         cb.addEventListener('change', e => {
           state.checked[e.target.dataset.checkId] = e.target.checked;
+          if (e.target.checked) delete state.types[e.target.dataset.checkId];
+          saveState();
+          updateStatsAndCounts();
+          renderChecklist();
+        });
+      });
+
+      container.querySelectorAll('button[data-type-item]').forEach(b => {
+        b.addEventListener('click', () => {
+          const id = b.dataset.typeItem;
+          if (state.types[id] === b.dataset.type) delete state.types[id];
+          else { state.types[id] = b.dataset.type; state.checked[id] = false; }
           saveState();
           updateStatsAndCounts();
           renderChecklist();
@@ -925,6 +949,7 @@
             id: Date.now() + Math.floor(Math.random() * 1000),
             step: stepId,
             status: 'open',
+            type: state.types[stepId] || 'bug',
             happened: (state.notes[stepId] || '').trim(),
             expected: ''
           });
@@ -946,6 +971,9 @@
       ALL_STEP_IDS.forEach(id => {
         opts.push(`<option value="${id}" ${selectedStep === id ? 'selected' : ''}>Step ${id}</option>`);
       });
+      if (selectedStep !== 'General' && !ALL_STEP_IDS.includes(selectedStep)) {
+        opts.push(`<option value="${escapeHtml(selectedStep)}" selected>${escapeHtml(selectedStep)}</option>`);
+      }
       return opts.join('');
     }
 
@@ -954,7 +982,7 @@
       container.innerHTML = '';
 
       if (!state.fixEntries.length) {
-        container.innerHTML = `<div class="text-center py-6 px-4 rounded-xl bg-slate-900/60 border border-dashed border-slate-700 text-xs text-slate-400">No fixes in queue. Import Claude's fix JSON or tap <strong>+ Add Fix</strong>.</div>`;
+        container.innerHTML = `<div class="text-center py-6 px-4 rounded-xl bg-slate-900/60 border border-dashed border-slate-700 text-xs text-slate-400">No extra fixes. Tap <strong>+ Add Fix</strong>.</div>`;
         return;
       }
 
@@ -967,10 +995,13 @@
 
         card.innerHTML = `
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
               <span class="text-xs font-extrabold uppercase text-orange-400">Fix #${idx + 1}</span>
               <select data-fix-step="${entry.id}" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs sm:text-sm font-bold text-teal-300 outline-none min-h-[42px]">
                 ${buildStepOptions(entry.step)}
+              </select>
+              <select data-fix-type="${entry.id}" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-slate-200 outline-none min-h-[42px]">
+                ${Object.entries(TYPES).map(([key, label]) => `<option value="${key}" ${(entry.type || 'bug') === key ? 'selected' : ''}>${label}</option>`).join('')}
               </select>
               <select data-fix-status="${entry.id}" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs font-extrabold outline-none min-h-[42px] ${
                 status === 'fixed' ? 'text-emerald-300' : (status === 'testing' ? 'text-amber-300' : 'text-orange-300')
@@ -990,7 +1021,7 @@
                 <span>Voice Note</span>
               </button>
             </div>
-            <textarea rows="3" data-fix-input="${entry.id}" data-fix-field="happened" placeholder="Fix instructions from Claude JSON or issue observed..." class="note-box-mobile w-full bg-slate-950 border border-slate-700 focus:border-orange-400 rounded-xl px-3.5 py-3 text-slate-100 placeholder-slate-500 outline-none resize-none">${escapeHtml(entry.happened)}</textarea>
+            <textarea rows="3" data-fix-input="${entry.id}" data-fix-field="happened" placeholder="What did you see?" class="note-box-mobile w-full bg-slate-950 border border-slate-700 focus:border-orange-400 rounded-xl px-3.5 py-3 text-slate-100 placeholder-slate-500 outline-none resize-none">${escapeHtml(entry.happened)}</textarea>
             <div data-live-preview-fix="${entry.id}-happened" class="hidden rounded-xl bg-red-950/35 border border-red-500/40 px-3.5 py-2.5"></div>
           </div>
 
@@ -1011,7 +1042,14 @@
       container.querySelectorAll('select[data-fix-step]').forEach(sel => {
         sel.addEventListener('change', e => {
           const item = state.fixEntries.find(x => x.id === Number(e.target.dataset.fixStep));
-          if (item) { item.step = e.target.value; saveState(); }
+          if (item) { item.step = e.target.value; saveState(); updateStatsAndCounts(); }
+        });
+      });
+
+      container.querySelectorAll('select[data-fix-type]').forEach(sel => {
+        sel.addEventListener('change', e => {
+          const item = state.fixEntries.find(x => x.id === Number(e.target.dataset.fixType));
+          if (item) { item.type = e.target.value; saveState(); updateStatsAndCounts(); }
         });
       });
 
@@ -1032,7 +1070,7 @@
         ta.addEventListener('focus', e => { e.target.classList.add('note-box-expanded'); autoResizeTextarea(e.target, true); });
         ta.addEventListener('input', e => {
           const item = state.fixEntries.find(x => x.id === Number(e.target.dataset.fixInput));
-          if (item) { item[e.target.dataset.fixField] = e.target.value; saveState(); autoResizeTextarea(e.target); }
+          if (item) { item[e.target.dataset.fixField] = e.target.value; saveState(); autoResizeTextarea(e.target); updateStatsAndCounts(); }
         });
       });
 
@@ -1062,97 +1100,102 @@
     }
 
     // =========================================================================
-    // 7. CLAUDE FIX PDF -> JSON PARSER & PROMPT EXPORT
+    // 7. REPORT FOR GEMINI, PACK REQUEST AND LOADING
     // =========================================================================
-    function parseFixTextToJson(rawText) {
-      const text = String(rawText || '').trim();
-      if (!text) return [];
+    const oneLine = text => String(text || '').replace(/\s+/g, ' ').trim();
 
-      // Split on explicit Fix/Item markers or blank lines
-      const chunks = text
-        .split(/\n\s*\n|(?=(?:^|\n)\s*(?:Fix|Issue|Item)\s*#?\d+\s*[:\-–])/i)
-        .map(c => c.trim())
-        .filter(Boolean);
-
-      return chunks.map((chunk, i) => {
-        const stepMatch = chunk.match(/\b([A-F][1-9]|F1[0-3])\b/i);
-        const step = stepMatch ? stepMatch[1].toUpperCase() : 'General';
-        const expectedMatch = chunk.match(/(?:expected|should|target)\s*:\s*([^\n]+)/i);
-        const expected = expectedMatch ? expectedMatch[1].trim() : '';
-        const happened = chunk
-          .replace(/^(?:Fix|Issue|Item)\s*#?\d+\s*[:\-–]?\s*/i, '')
-          .replace(/(?:expected|should|target)\s*:\s*[^\n]+/i, '')
-          .replace(/\s+/g, ' ')
-          .trim();
-
-        return {
-          fixId: `FIX-${i + 1}`,
-          step,
-          status: 'open',
-          happened: happened || chunk.slice(0, 240),
-          expected
-        };
+    // Only what needs work goes in, so the prompt stays short.
+    function buildReport() {
+      const open = state.fixEntries.filter(f => f.status !== 'fixed' && (oneLine(f.happened) || oneLine(f.expected)));
+      const out = [];
+      CHECKLIST_SECTIONS.forEach(section => {
+        const lines = section.items
+          .filter(item => hasFinding(item.id))
+          .filter(item => !open.some(f => f.step === item.id && oneLine(f.happened) === oneLine(state.notes[item.id])))
+          .map(item => '- ' + item.id + ' [' + (TYPES[state.types[item.id]] || (state.checked[item.id] ? 'Passed, note' : 'Note')) + '] ' +
+            'Test: ' + item.text + ' | Saw: ' + (oneLine(state.notes[item.id]) || '(nothing written)'));
+        if (lines.length) out.push('## ' + section.title, ...lines);
       });
-    }
-
-    async function handlePdfUpload(file) {
-      if (!file) return;
-      if (!window.pdfjsLib) {
-        showToast('PDF reader library not loaded — paste text from the PDF below.', 'info');
-        return;
+      if (open.length) {
+        out.push('## Fix queue', ...open.map(f => '- ' + f.step + ' [' + (TYPES[f.type] || 'Bug') + ', ' + f.status + '] Saw: ' +
+          (oneLine(f.happened) || '-') + (oneLine(f.expected) ? ' | Expected: ' + oneLine(f.expected) : '')));
       }
-      try {
-        showToast('Reading PDF text...');
-        const arrayBuffer = await file.arrayBuffer();
-        const pdf = await window.pdfjsLib.getDocument({ data: arrayBuffer }).promise;
-        const pageTexts = [];
-        for (let p = 1; p <= pdf.numPages; p++) {
-          const page = await pdf.getPage(p);
-          const content = await page.getTextContent();
-          pageTexts.push(content.items.map(item => item.str).join(' '));
-        }
-        const extracted = pageTexts.join('\n\n').trim();
-        document.getElementById('pdfRawTextArea').value = extracted;
-        const parsed = parseFixTextToJson(extracted);
-        state.parsedFixesJson = parsed;
-        saveState();
-        document.getElementById('parsedJsonPreview').textContent = JSON.stringify(parsed, null, 2);
-        showToast(`Extracted ${parsed.length} fix item(s) from ${file.name} into JSON.`);
-      } catch (err) {
-        console.error(err);
-        showToast('Could not read PDF directly — paste the PDF text and tap Convert Text → JSON.', 'error');
-      }
+      const passed = ALL_STEP_IDS.filter(id => state.checked[id]);
+      const untested = ALL_STEP_IDS.filter(id => !state.checked[id] && !hasFinding(id));
+      return [
+        '# Test results: ' + state.pack.title + ' (round ' + state.pack.round + ')',
+        state.pack.versions,
+        ...(out.length ? out : ['No problems recorded.']),
+        '## Passed: ' + (passed.join(', ') || 'none'),
+        '## Not tested: ' + (untested.join(', ') || 'none')
+      ].filter(Boolean).join('\n');
     }
 
     function generatePromptAndNotesPack() {
-      const fixes = state.fixEntries.filter(f => (f.happened || '').trim() || (f.expected || '').trim());
-      const notedSteps = ALL_STEP_IDS
-        .filter(id => (state.notes[id] || '').trim())
-        .map(id => `- **${id}** (${state.checked[id] ? 'Checked' : 'Unchecked'}): ${(state.notes[id] || '').trim()}`);
-
       return [
-        '# DELTA BLADE — Field Export & Claude Prompt Request',
-        'Please review my field notes and JSON below, polish a focused prompt for Claude Code, and prepare a structured fix plan/PDF output.',
+        'Turn the test results below into ONE short, direct prompt that I will paste into Claude Code to fix my app.',
+        'One numbered task per problem. Keep the step IDs and round name. Say what happened and what should happen.',
+        'Do not add features I did not ask for. If a note is unclear, ask me first. Return only the prompt.',
+        'End the prompt with: "After fixing, give me a short PDF to read and a new DELTA BLADE test pack JSON."',
         '',
-        '## Field Notes',
-        notedSteps.length ? notedSteps.join('\n') : '_No step notes recorded yet._',
-        '',
-        '## Current Fix Entries',
-        fixes.length
-          ? fixes.map((f, i) => `${i + 1}. [${f.step}] (${f.status || 'open'}) — Happened: ${f.happened || '-'} | Expected: ${f.expected || '-'}`).join('\n')
-          : '_No fix entries yet._',
-        '',
-        '## Raw JSON Payload',
-        '```json',
-        JSON.stringify({
-          app: 'DELTA BLADE',
-          exportedAt: new Date().toISOString(),
-          checked: state.checked,
-          notes: state.notes,
-          fixEntries: state.fixEntries
-        }, null, 2),
-        '```'
+        buildReport()
       ].join('\n');
+    }
+
+    function makePackRequest() {
+      return [
+        'Make a DELTA BLADE test pack from the fix summary I paste after this message.',
+        'One folder (section) per fix. Each test is one thing I can do and check, in plain words.',
+        'Return ONLY JSON in this shape:',
+        '{"format":"delta-blade-pack","round":"R2","title":"Short name","versions":"","rule":"",',
+        ' "sections":[{"title":"Fix 1: name","items":[{"id":"1.1","text":"What to do and what should happen."}]}]}',
+        'Use a round name that has not been used before. Last round was: ' + state.pack.round,
+        '',
+        'Fix summary:'
+      ].join('\n');
+    }
+
+    // One door for every file or pasted text: a test pack, or a backup.
+    function loadAnyText(rawText) {
+      const text = String(rawText || '');
+      let data = null;
+      // Gemini often wraps JSON in words or code fences: try the whole text, then the outer brackets.
+      for (const [a, b] of [[0, text.length], [text.indexOf('{'), text.lastIndexOf('}') + 1]]) {
+        try { data = JSON.parse(text.slice(a, b)); break; } catch (_) {}
+      }
+      if (!data) { showToast('That is not a pack file. Nothing changed.', 'error'); return false; }
+      if (data.app === 'DELTA BLADE') { restoreBackup(data); return true; }
+      const pack = cleanPack(data);
+      if (!pack) { showToast('No tests found in it. Nothing changed.', 'error'); return false; }
+      switchPack(pack);
+      showToast('Loaded: ' + pack.title + ' (' + ALL_STEP_IDS.length + ' tests)');
+      return true;
+    }
+
+    // Adds what the backup has without overwriting anything on this device.
+    function restoreBackup(data) {
+      const pack = cleanPack(data.pack);
+      if (pack) switchPack(pack);
+      Object.entries(data.notes || {}).forEach(([id, v]) => { if (!(state.notes[id] || '').trim()) state.notes[id] = String(v); });
+      Object.entries(data.checked || {}).forEach(([id, v]) => { if (v) state.checked[id] = true; });
+      Object.entries(data.types || {}).forEach(([id, v]) => { if (!state.types[id] && TYPES[v]) state.types[id] = v; });
+      (data.fixEntries || []).forEach((f, i) => {
+        if (state.fixEntries.some(x => x.step === f.step && x.happened === f.happened && x.expected === f.expected)) return;
+        state.fixEntries.push({
+          id: Date.now() + i, step: String(f.step || 'General'), type: TYPES[f.type] ? f.type : 'bug',
+          status: ['open', 'testing', 'fixed'].includes(f.status) ? f.status : 'open',
+          happened: String(f.happened || ''), expected: String(f.expected || '')
+        });
+      });
+      (data.history || []).forEach(h => {
+        const old = cleanPack(h.pack);
+        if (old && old.round !== state.pack.round && !state.history.some(x => x.pack.round === old.round)) {
+          state.history.push({ ...blankResults(), ...h, pack: old });
+        }
+      });
+      saveState();
+      refreshAll();
+      showToast('Backup loaded.');
     }
 
     function copyTextFallback(text) {
@@ -1171,100 +1214,16 @@
     }
 
     function handleExportJsonOnly() {
-      const payload = {
-        app: 'DELTA BLADE',
-        schemaVersion: 1,
-        exportedAt: new Date().toISOString(),
-        checked: { ...state.checked },
-        notes: { ...state.notes },
-        fixEntries: state.fixEntries.map(f => ({
-          id: f.id,
-          step: f.step,
-          status: f.status || 'open',
-          happened: f.happened || '',
-          expected: f.expected || ''
-        }))
-      };
-      const stamp = new Date().toISOString().slice(0, 10);
-      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
+      const payload = { app: 'DELTA BLADE', schemaVersion: 2, exportedAt: new Date().toISOString(), ...state };
+      const url = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }));
       const a = document.createElement('a');
       a.href = url;
-      a.download = `delta-blade-notes-${stamp}.json`;
+      a.download = 'delta-blade-backup-' + new Date().toISOString().slice(0, 10) + '.json';
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
-      showToast('Exported JSON — your local notes remain intact.');
-    }
-
-    function mergeImportedJson(rawText) {
-      let parsed;
-      try {
-        parsed = JSON.parse(rawText);
-      } catch (_) {
-        showToast('Invalid JSON file — nothing changed.', 'error');
-        return;
-      }
-
-      let addedFixes = 0;
-      let addedNotes = 0;
-
-      if (parsed && parsed.notes && typeof parsed.notes === 'object') {
-        Object.entries(parsed.notes).forEach(([id, val]) => {
-          const clean = String(val || '').trim();
-          if (!clean) return;
-          const cur = String(state.notes[id] || '').trim();
-          if (!cur) {
-            state.notes[id] = clean;
-            addedNotes++;
-          } else if (cur !== clean && !cur.includes(clean)) {
-            state.notes[id] = `${cur}\n${clean}`;
-            addedNotes++;
-          }
-        });
-      }
-
-      if (parsed && parsed.checked && typeof parsed.checked === 'object') {
-        Object.entries(parsed.checked).forEach(([id, done]) => {
-          if (Boolean(done)) state.checked[id] = true;
-        });
-      }
-
-      const incoming = Array.isArray(parsed)
-        ? parsed
-        : (Array.isArray(parsed?.fixEntries) ? parsed.fixEntries : (Array.isArray(parsed?.fixes) ? parsed.fixes : []));
-
-      incoming.forEach((entry, idx) => {
-        if (!entry || typeof entry !== 'object') return;
-        const step = String(entry.step || 'General').trim() || 'General';
-        const happened = String(entry.happened || entry.whatHappened || entry.description || '').trim();
-        const expected = String(entry.expected || entry.whatExpected || '').trim();
-        const status = ['open', 'testing', 'fixed'].includes(entry.status) ? entry.status : 'open';
-        if (!happened && !expected) return;
-
-        const exists = state.fixEntries.some(f =>
-          (f.step || 'General') === step &&
-          (f.happened || '').trim() === happened &&
-          (f.expected || '').trim() === expected
-        );
-        if (exists) return;
-
-        state.fixEntries.unshift({
-          id: Date.now() + idx + Math.floor(Math.random() * 1000),
-          step,
-          status,
-          happened,
-          expected
-        });
-        addedFixes++;
-      });
-
-      saveState();
-      renderChecklist();
-      renderFixEntries();
-      updateStatsAndCounts();
-      showToast(`Imported JSON: +${addedFixes} fix task(s), +${addedNotes} note(s).`);
+      showToast('Backup saved.');
     }
 
     function escapeHtml(str) {
@@ -1300,16 +1259,6 @@
     // =========================================================================
     document.addEventListener('DOMContentLoaded', () => {
       initSpeechSupportBadge();
-      applyActiveView();
-
-      const toggleSessionBtn = document.getElementById('toggleSessionBtn');
-      const sessionBody = document.getElementById('sessionDetailsBody');
-      if (state.sessionOpen) sessionBody.classList.remove('hidden');
-      toggleSessionBtn.addEventListener('click', () => {
-        state.sessionOpen = !state.sessionOpen;
-        saveState();
-        sessionBody.classList.toggle('hidden', !state.sessionOpen);
-      });
 
       document.querySelectorAll('.view-tab').forEach(tab => {
         tab.addEventListener('click', () => {
@@ -1330,76 +1279,27 @@
 
       document.getElementById('addFixEntryBtn').addEventListener('click', () => {
         state.fixEntries.unshift({
-          id: Date.now() + Math.floor(Math.random() * 1000),
-          step: 'General',
-          status: 'open',
-          happened: '',
-          expected: ''
+          id: Date.now(), step: 'General', type: 'bug', status: 'open', happened: '', expected: ''
         });
         saveState();
         updateStatsAndCounts();
         renderFixEntries();
       });
 
-      // PDF -> JSON controls
-      const fixPdfInput = document.getElementById('fixPdfInput');
-      document.getElementById('pickPdfBtn').addEventListener('click', () => fixPdfInput.click());
-      fixPdfInput.addEventListener('change', e => {
-        if (e.target.files && e.target.files[0]) handlePdfUpload(e.target.files[0]);
+      document.getElementById('loadPackTextBtn').addEventListener('click', () => {
+        const box = document.getElementById('packTextArea');
+        if (loadAnyText(box.value)) box.value = '';
       });
-
-      if (Array.isArray(state.parsedFixesJson) && state.parsedFixesJson.length) {
-        document.getElementById('parsedJsonPreview').textContent = JSON.stringify(state.parsedFixesJson, null, 2);
-      }
-
-      document.getElementById('parsePdfTextBtn').addEventListener('click', () => {
-        const raw = document.getElementById('pdfRawTextArea').value;
-        const parsed = parseFixTextToJson(raw);
-        state.parsedFixesJson = parsed;
-        saveState();
-        document.getElementById('parsedJsonPreview').textContent = JSON.stringify(parsed, null, 2);
-        showToast(`Converted ${parsed.length} fix item(s) to JSON.`);
+      document.getElementById('copyMakePackBtn').addEventListener('click', () => {
+        if (copyTextFallback(makePackRequest())) showToast('Copied. Paste into Gemini, then paste the fix summary.');
       });
-
-      document.getElementById('loadParsedToQueueBtn').addEventListener('click', () => {
-        const raw = document.getElementById('pdfRawTextArea').value;
-        const parsed = state.parsedFixesJson.length ? state.parsedFixesJson : parseFixTextToJson(raw);
-        if (!parsed.length) {
-          showToast('No fix text to load yet.', 'error');
-          return;
-        }
-        mergeImportedJson(JSON.stringify(parsed));
-        state.view = 'fixes';
-        saveState();
-        applyActiveView();
-      });
-
-      document.getElementById('downloadParsedJsonBtn').addEventListener('click', () => {
-        const raw = document.getElementById('pdfRawTextArea').value;
-        const parsed = state.parsedFixesJson.length ? state.parsedFixesJson : parseFixTextToJson(raw);
-        const stamp = new Date().toISOString().slice(0, 10);
-        const blob = new Blob([JSON.stringify({ source: 'claude-fix-pdf', fixes: parsed }, null, 2)], { type: 'application/json;charset=utf-8' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `delta-blade-claude-fixes-${stamp}.json`;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
-        showToast('Downloaded Claude Fix JSON file.');
-      });
-
-      document.getElementById('copyParsedJsonBtn').addEventListener('click', () => {
-        const txt = document.getElementById('parsedJsonPreview').textContent || '[]';
-        if (copyTextFallback(txt)) showToast('Copied Fix JSON.');
-      });
+      document.getElementById('checkUpdateBtn').addEventListener('click', () => location.reload());
 
       // Bottom bar actions
       document.getElementById('copyPromptPackBtn').addEventListener('click', () => {
         const pack = generatePromptAndNotesPack();
         if (copyTextFallback(pack)) {
-          showToast('Copied Notes + JSON + Prompt starter — paste right here to polish!');
+          showToast('Copied. Paste it into Gemini.');
         } else {
           showToast('Could not auto-copy on this device.', 'error');
         }
@@ -1408,6 +1308,10 @@
       document.getElementById('exportJsonBtn').addEventListener('click', handleExportJsonOnly);
 
       const importJsonInput = document.getElementById('importJsonInput');
+      document.getElementById('pickPackBtn').addEventListener('click', () => {
+        importJsonInput.value = '';
+        importJsonInput.click();
+      });
       document.getElementById('importJsonBtn').addEventListener('click', () => {
         importJsonInput.value = '';
         importJsonInput.click();
@@ -1416,7 +1320,7 @@
         const file = e.target.files && e.target.files[0];
         if (!file) return;
         const reader = new FileReader();
-        reader.onload = ev => mergeImportedJson(ev.target.result || '');
+        reader.onload = ev => loadAnyText(ev.target.result);
         reader.onerror = () => showToast('Failed to read JSON file.', 'error');
         reader.readAsText(file);
       });
@@ -1434,19 +1338,15 @@
       document.getElementById('confirmResetBtn').addEventListener('click', () => {
         stopActiveVoice(true);
         state = getDefaultState();
+        usePack(state.pack);
         saveState();
-        applyActiveView();
-        renderChecklist();
-        renderFixEntries();
-        updateStatsAndCounts();
+        refreshAll();
         resetModal.classList.add('hidden');
         resetModal.classList.remove('flex');
         showToast('DELTA BLADE reset.');
       });
 
-      renderChecklist();
-      renderFixEntries();
-      updateStatsAndCounts();
+      refreshAll();
     });
   </script>
 </body>
