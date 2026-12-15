@@ -75,6 +75,12 @@ jobs:
             document.getElementById('stop').onclick=function(e){e.preventDefault();clearInterval(t);document.getElementById('t').textContent='';};
           </script></body></html>
           HTML
+          # DELTA BLADE: its own installable page at /blade/
+          mkdir -p site/blade
+          cp delta-blade.html site/blade/index.html
+          cp blade.webmanifest site/blade/
+          cp -r public/icons site/blade/icons
+
           touch site/.nojekyll
 
       - uses: actions/upload-pages-artifact@v3
