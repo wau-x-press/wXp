@@ -2,7 +2,7 @@
 <html lang="en" class="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-content" />
   <link rel="manifest" href="blade.webmanifest" />
   <link rel="apple-touch-icon" href="icons/icon-192.png" />
   <meta name="theme-color" content="#0e1b33" />
@@ -75,8 +75,12 @@
       font-size: 16px;
       line-height: 1.5;
       min-height: 48px;
-      transition: height .12s ease;
+      field-sizing: content;
     }
+    .note-box-open { min-height: 96px; }
+    #packTextArea { min-height: 110px; }
+    body.typing header { position: static; }
+    body.typing footer { display: none; }
     @media (min-width: 640px) {
       .note-box-mobile { font-size: 15px; }
     }
@@ -125,7 +129,7 @@
               DELTA BLADE
             </span>
             <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-teal-500/15 text-teal-300 border border-teal-500/30">
-              v2.1
+              v2.2
             </span>
             <span id="speechSupportBadge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-800 text-slate-300 border border-slate-700">
               Checking Mic...
@@ -607,6 +611,14 @@
       }
     }
 
+    // A phrase that repeats everything so far replaces it instead of being added again.
+    function joinSpeech(so_far, piece) {
+      const next = String(piece).trim();
+      if (!next) return so_far;
+      if (!so_far || next.toLowerCase().startsWith(so_far.toLowerCase())) return next;
+      return so_far + ' ' + next;
+    }
+
     function startRecognitionInstance(target) {
       if (!SpeechRecognition || !target || target.manualStopRequested || activeVoiceTarget !== target) return;
 
@@ -619,29 +631,20 @@
 
         rec.onresult = (event) => {
           if (!target || target.manualStopRequested || activeVoiceTarget !== target) return;
-          let finalChunk = '';
-          let interimChunk = '';
-          for (let i = event.resultIndex; i < event.results.length; i++) {
+          let finals = '';
+          let interim = '';
+          for (let i = 0; i < event.results.length; i++) {
             const piece = event.results[i][0]?.transcript || '';
-            if (event.results[i].isFinal) finalChunk += piece;
-            else interimChunk += piece;
+            if (event.results[i].isFinal) finals = joinSpeech(finals, piece);
+            else interim = joinSpeech(interim, piece);
           }
-          if (finalChunk.trim()) {
-            const cleanFinal = finalChunk.trim();
-            target.committedText = target.committedText ? `${target.committedText} ${cleanFinal}` : cleanFinal;
-          }
+          // Words still being recognised go in the box too, so Stop or a pause cannot lose them.
+          target.sessionText = joinSpeech(finals, interim);
           if (target.inputEl) {
-            target.inputEl.value = [target.baseText, target.committedText].filter(Boolean).join(' ').trim();
+            target.inputEl.value = [target.baseText, target.committedText, target.sessionText].filter(Boolean).join(' ');
             target.inputEl.dispatchEvent(new Event('input', { bubbles: true }));
-            autoResizeTextarea(target.inputEl, true);
           }
-          renderLiveTranscriptBanner(target, interimChunk.trim());
-        };
-
-        rec.onspeechend = () => {
-          if (target && !target.manualStopRequested && activeVoiceTarget === target) {
-            try { rec.stop(); } catch (_) {}
-          }
+          renderLiveTranscriptBanner(target, interim);
         };
 
         rec.onerror = (event) => {
@@ -657,6 +660,10 @@
 
         rec.onend = () => {
           if (recognition === rec) recognition = null;
+          if (target) {
+            target.committedText = [target.committedText, target.sessionText].filter(Boolean).join(' ');
+            target.sessionText = '';
+          }
           if (!target || target.manualStopRequested || activeVoiceTarget !== target) return;
           clearRestartTimer(target);
           target.restartTimer = setTimeout(() => {
@@ -722,6 +729,9 @@
     function autoResizeTextarea(el) {
       if (!el) return;
       const live = document.activeElement === el || (activeVoiceTarget && activeVoiceTarget.inputEl === el);
+      el.classList.toggle('note-box-open', Boolean(live));
+      // Chrome and Safari size the box themselves; measuring by hand is only for older browsers.
+      if (window.CSS && CSS.supports('field-sizing', 'content')) { el.style.height = ''; return; }
       el.style.height = 'auto';
       const fit = el.scrollHeight + 2;
       el.style.height = ((!live && !el.value.trim()) ? 48 : Math.max(live ? 96 : 48, fit)) + 'px';
@@ -844,7 +854,7 @@
                     <textarea
                       rows="1"
                       data-note-id="${item.id}"
-                      placeholder="Speak or type field notes for ${item.id}..."
+                      placeholder="Note..."
                       class="note-box-mobile w-full bg-slate-950/90 border border-slate-700/90 focus:border-teal-400 rounded-xl px-3.5 py-3 text-slate-100 placeholder-slate-500 outline-none resize-none"
                     >${escapeHtml(noteVal)}</textarea>
                     <div data-live-preview-item="${item.id}" class="hidden rounded-xl bg-red-950/35 border border-red-500/40 px-3.5 py-2.5"></div>
@@ -901,7 +911,7 @@
       container.querySelectorAll('textarea[data-note-id]').forEach(ta => {
         autoResizeTextarea(ta);
         ta.addEventListener('focus', e => autoResizeTextarea(e.target));
-        ta.addEventListener('blur', e => autoResizeTextarea(e.target));
+        ta.addEventListener('blur', e => setTimeout(() => autoResizeTextarea(ta), 250));
         ta.addEventListener('input', e => {
           state.notes[e.target.dataset.noteId] = e.target.value;
           saveState();
@@ -1050,7 +1060,7 @@
       container.querySelectorAll('textarea[data-fix-input]').forEach(ta => {
         autoResizeTextarea(ta);
         ta.addEventListener('focus', e => autoResizeTextarea(e.target));
-        ta.addEventListener('blur', e => autoResizeTextarea(e.target));
+        ta.addEventListener('blur', e => setTimeout(() => autoResizeTextarea(ta), 250));
         ta.addEventListener('input', e => {
           const item = state.fixEntries.find(x => x.id === Number(e.target.dataset.fixInput));
           if (item) { item[e.target.dataset.fixField] = e.target.value; saveState(); autoResizeTextarea(e.target); updateStatsAndCounts(); }
@@ -1181,6 +1191,11 @@
       showToast('Backup loaded.');
     }
 
+    async function copyText(text) {
+      try { await navigator.clipboard.writeText(text); return true; }
+      catch (_) { return copyTextFallback(text); }
+    }
+
     function copyTextFallback(text) {
       const ta = document.createElement('textarea');
       ta.value = text;
@@ -1240,6 +1255,20 @@
     // =========================================================================
     // 8. INITIALIZATION
     // =========================================================================
+    document.addEventListener('focusin', e => {
+      if (e.target.tagName === 'TEXTAREA') document.body.classList.add('typing');
+    });
+    document.addEventListener('focusout', () => setTimeout(() => {
+      document.body.classList.toggle('typing', document.activeElement?.tagName === 'TEXTAREA');
+    }, 250));
+    document.addEventListener('input', e => {
+      const el = e.target;
+      if (el.tagName !== 'TEXTAREA' || el.selectionStart < el.value.length - 1) return;
+      const screenHeight = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+      const hidden = el.getBoundingClientRect().bottom - screenHeight + 12;
+      if (hidden > 0) window.scrollBy(0, hidden);
+    });
+
     document.addEventListener('DOMContentLoaded', () => {
       initSpeechSupportBadge();
 
@@ -1273,18 +1302,24 @@
         const box = document.getElementById('packTextArea');
         if (loadAnyText(box.value)) box.value = '';
       });
-      document.getElementById('copyMakePackBtn').addEventListener('click', () => {
-        if (copyTextFallback(makePackRequest())) showToast('Copied. Paste into Gemini, then paste the fix summary.');
+      document.getElementById('copyMakePackBtn').addEventListener('click', async () => {
+        if (await copyText(makePackRequest())) showToast('Copied. Paste into Gemini, then paste the fix summary.');
       });
       document.getElementById('checkUpdateBtn').addEventListener('click', () => location.reload());
 
       // Bottom bar actions
-      document.getElementById('copyPromptPackBtn').addEventListener('click', () => {
+      document.getElementById('copyPromptPackBtn').addEventListener('click', async () => {
         const pack = generatePromptAndNotesPack();
-        if (copyTextFallback(pack)) {
-          showToast('Copied. Paste it into Gemini.');
+        if (await copyText(pack)) {
+          showToast('Copied all of it (' + pack.length + ' characters). Paste into Gemini.');
         } else {
-          showToast('Could not auto-copy on this device.', 'error');
+          state.view = 'round';
+          applyActiveView();
+          const box = document.getElementById('reportPreview');
+          box.textContent = pack;
+          getSelection().selectAllChildren(box);
+          box.scrollIntoView();
+          showToast('Copy was blocked. The text is selected: press Copy.', 'error');
         }
       });
 
