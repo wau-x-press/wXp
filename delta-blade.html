@@ -129,7 +129,7 @@
               DELTA BLADE
             </span>
             <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-teal-500/15 text-teal-300 border border-teal-500/30">
-              v2.3
+              v2.4
             </span>
             <span id="speechSupportBadge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-800 text-slate-300 border border-slate-700">
               Checking Mic...
@@ -248,8 +248,12 @@
   <!-- Sticky Bottom Action Bar -->
   <footer class="fixed bottom-0 inset-x-0 z-30 bg-blade-bg/95 backdrop-blur-md border-t border-blade-border">
     <div class="max-w-3xl mx-auto px-3 sm:px-4 py-2.5 flex items-center gap-2">
-      <button id="copyPromptPackBtn" type="button" class="flex-1 inline-flex items-center justify-center gap-2 px-3.5 py-3 rounded-xl bg-teal-500 hover:bg-teal-400 active:scale-[0.99] text-slate-950 font-extrabold text-xs sm:text-sm shadow-lg shadow-teal-500/20 transition-all min-h-[48px]">
-        <span>Copy for Gemini</span>
+      <button id="sendClaudeBtn" type="button" class="flex-1 inline-flex items-center justify-center gap-2 px-3.5 py-3 rounded-xl bg-teal-500 hover:bg-teal-400 active:scale-[0.99] text-slate-950 font-extrabold text-xs sm:text-sm shadow-lg shadow-teal-500/20 transition-all min-h-[48px]">
+        <span>Send to Claude</span>
+      </button>
+
+      <button id="copyPromptPackBtn" type="button" class="inline-flex items-center justify-center px-3 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 font-bold text-xs transition-all min-h-[48px]">
+        <span>Gemini</span>
       </button>
 
       <button id="exportJsonBtn" type="button" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-teal-300 font-bold text-xs sm:text-sm transition-all min-h-[48px]">
@@ -1215,6 +1219,28 @@
       return ok;
     }
 
+    // Compact file for Claude: only findings, with working rules on top. Save it in the BLADE folder.
+    function handleSendToClaude() {
+      const text = [
+        '# DELTA BLADE results for Claude Code',
+        'Rules: plan first, do not build until Caleb says go. One task per problem, keep step IDs and round name.',
+        'If one note holds several requests, split into sub-tasks (6.1a, 6.1b). Keep every size, number and name exactly. Add nothing not asked.',
+        'Group into batches by area (max 6 tasks), say BIG or SMALL and the model per batch. Do not ask questions: state assumptions in one line.',
+        'Kit and manual get the same fix. End with a short PDF and a new DELTA BLADE test pack JSON.',
+        '',
+        buildReport()
+      ].join('\n');
+      const url = URL.createObjectURL(new Blob([text], { type: 'text/markdown' }));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'blade-for-claude-' + String(state.pack.round || 'round').replace(/[^A-Za-z0-9_-]/g, '') + '.md';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Saved. Put it in the BLADE folder.');
+    }
+
     function handleExportJsonOnly() {
       const payload = { app: 'DELTA BLADE', schemaVersion: 2, exportedAt: new Date().toISOString(), ...state };
       const url = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }));
@@ -1328,6 +1354,7 @@
       });
 
       document.getElementById('exportJsonBtn').addEventListener('click', handleExportJsonOnly);
+      document.getElementById('sendClaudeBtn').addEventListener('click', handleSendToClaude);
 
       const importJsonInput = document.getElementById('importJsonInput');
       document.getElementById('pickPackBtn').addEventListener('click', () => {
