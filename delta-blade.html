@@ -129,7 +129,7 @@
               DELTA BLADE
             </span>
             <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-teal-500/15 text-teal-300 border border-teal-500/30">
-              v2.2
+              v2.3
             </span>
             <span id="speechSupportBadge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-800 text-slate-300 border border-slate-700">
               Checking Mic...
@@ -1128,7 +1128,11 @@
       return [
         'Turn the test results below into ONE short, direct prompt that I will paste into Claude Code to fix my app.',
         'One numbered task per problem. Keep the step IDs and round name. Say what happened and what should happen.',
-        'Do not add features I did not ask for. If a note is unclear, ask me first. Return only the prompt.',
+        'If one note holds several different requests, split them into separate sub-tasks (for example 6.1a, 6.1b, 6.1c). Never merge them into one task.',
+        'Keep every size, number, default and name I gave (for example 12 mm bars at 200 mm). Do not shorten or drop details.',
+        'Group the tasks into batches by area (floor and stumps, walls, windows and doors, stairs, roof, take-off and drawings), at most 6 tasks per batch, so I can paste one batch per Claude Code thread. Label each batch BIG or SMALL.',
+        'Do not add features I did not ask for. Do NOT ask me questions: if a note is unclear, pick the most sensible reading and list your assumptions in one line under that task. Return only the prompt.',
+        'Start the prompt with: "Plan first. Do not build until I say go."',
         'End the prompt with: "After fixing, give me a short PDF to read and a new DELTA BLADE test pack JSON."',
         '',
         buildReport()
